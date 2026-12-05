@@ -73,6 +73,59 @@ if [ -d "$LF" ]; then
     done
 fi
 
+# What the other System Settings pages will offer. Anything that is not WhiteSur or tackintosh
+# (and not hidden) is listed here as a WARNING, so a stock entry that slipped through is visible.
+SAF="/tmp/archiso-work/x86_64/airootfs"
+if [ -d "$SAF/usr/share" ]; then
+    stock_warn() { echo "[tackintosh] WARNING: stock entry still visible in Settings ($1): $2" | tee -a "$REPORT"; }
+    log "What System Settings will offer:"
+    shown=""
+    for d in "$SAF"/usr/share/icons/*/; do
+        n="$(basename "$d")"; f="${d}index.theme"
+        [ -f "$f" ] || continue
+        grep -q '^Hidden=true' "$f" && continue
+        if [ -d "${d}cursors" ]; then kind="pointers"; else kind="icons"; fi
+        shown="$shown $kind:$n"
+        case "$n" in WhiteSur*) ;; *) stock_warn "$kind" "$n" ;; esac
+    done
+    log "  icons and pointers:${shown:- none}"
+    shown=""
+    for d in "$SAF"/usr/share/plasma/desktoptheme/*/; do
+        n="$(basename "$d")"
+        if [ -f "${d}metadata.json" ]; then shown="$shown $n"; case "$n" in WhiteSur*) ;; *) stock_warn "Plasma style" "$n" ;; esac
+        elif [ -f "${d}metadata.desktop" ] && ! grep -q '^NoDisplay=true' "${d}metadata.desktop"; then shown="$shown $n"; case "$n" in WhiteSur*) ;; *) stock_warn "Plasma style" "$n" ;; esac
+        fi
+    done
+    log "  Plasma styles:${shown:- none}"
+    shown=""
+    for f in "$SAF"/usr/share/color-schemes/*.colors; do
+        [ -f "$f" ] || continue
+        n="$(basename "$f" .colors)"; shown="$shown $n"
+        case "$n" in WhiteSur*) ;; *) stock_warn "colors" "$n" ;; esac
+    done
+    log "  color schemes:${shown:- none}"
+    shown=""
+    for d in "$SAF"/usr/share/sddm/themes/*/; do
+        [ -d "$d" ] || continue
+        n="$(basename "$d")"; shown="$shown $n"
+        case "$n" in breeze) ;; *) stock_warn "login screen" "$n" ;; esac
+    done
+    log "  login screens:${shown:- none}"
+    shown=""
+    for d in "$SAF"/usr/share/aurorae/themes/*/; do [ -d "$d" ] && shown="$shown $(basename "$d")"; done
+    for f in "$SAF"/usr/lib/qt6/plugins/org.kde.kdecoration3/*.so; do
+        [ -f "$f" ] || continue
+        n="$(basename "$f" .so)"; shown="$shown $n(plugin)"
+        case "$n" in org.kde.kwin.aurorae) ;; *) stock_warn "window decoration" "$n" ;; esac
+    done
+    log "  window decorations:${shown:- none}"
+    if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.launchpad/metadata.json" ]; then
+        log "Launcher: Launchpad-style app grid is in the ISO"
+    else
+        log "Launcher: standard Application Dashboard (Launchpad widget not in this ISO)"
+    fi
+fi
+
 # Check that the installer made it into the ISO.
 AF="/tmp/archiso-work/x86_64/airootfs"
 if [ -x "$AF/usr/bin/calamares" ] && [ -f "$AF/usr/share/tackintosh/calamares/settings.conf" ]; then

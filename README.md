@@ -10,13 +10,15 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
-- Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Nothing else is listed there
+- A Launchpad-style launcher: click the logo in the top bar for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
+- Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Top bar with a logo menu, window menus, system tray and clock
 - Centered, floating dock
 - Window buttons on the left, with rounded corners
 - Inter as the system font, JetBrains Mono for code
 - Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
 - Original logo and wallpaper made for this project
+- A graphical installer (Calamares) to put tackintosh on a disk. Works on old BIOS computers and newer UEFI ones
 
 ## Download
 
@@ -34,11 +36,20 @@ If it won't boot, turn **Secure Boot** off in the BIOS settings and try again.
 
 ### In VirtualBox
 
-- For [VirtualBox](https://www.virtualbox.org/wiki/Downloads)
 - Set Type to **Linux** and Version to **Arch Linux (64-bit)**
 - Give it 4 GB of RAM, 2 or more CPUs, and no virtual hard disk
 - Leave **Enable EFI** off for **BIOS** systems
 - Virtualization (VT-x or AMD-V) must be switched on in your PC's BIOS, otherwise only 32-bit systems are offered
+
+## Install it on a disk
+
+Boot the ISO as before, then double-click **Install tackintosh** on the desktop (or open it from the app grid). The installer asks for your language, keyboard, where to install, and a name and password. Your first user can use `sudo`; the root account is locked.
+
+> **The installer can erase a disk.** Choose carefully on the "Where to install" step, and unplug drives you want to keep safe. Try it in VirtualBox first if you can.
+
+- **Dual boot:** if the disk already has Windows, choose "Install alongside". The boot menu (GRUB) lists both systems.
+- **If the installer window does not open:** start Konsole and run `tackintosh-installer`. The log is in `/tmp/tackintosh-installer.log`.
+- **After the first start:** a small background job sets up the package keys and picks fast download servers. It needs internet and runs once.
 
 ## Build it yourself
 
@@ -60,6 +71,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 | `scripts/ci-build.sh` | Runs inside the Arch container and calls `mkarchiso` |
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |
+| `launchpad/` | The Launchpad-style launcher widget (QML) |
 | `installer/` | Installer settings and branding, the clean-up that runs on the installed system, and the first-boot job |
 | `assets/layout.js` | The top bar and dock layout |
 | `assets/` | Logo, wallpaper, boot-menu picture and the live-session setup files |
@@ -67,12 +79,14 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 ### Customizing
 
 - **Light or dark:** both themes are always in the ISO and can be switched in System Settings > Appearance > Global Theme. To change which one it starts with, set `VARIANT` in `scripts/prepare.sh` to `"light"` or `"dark"`.
+- **Launcher:** the Launchpad grid is the `launchpad/` folder. To go back to the standard full-screen Application Dashboard, set `USE_LAUNCHPAD="no"` in `scripts/prepare.sh`.
 - **Apps:** edit the package list (`PKGS`) in `scripts/prepare.sh`.
 - **Panels and dock:** edit `assets/layout.js`.
 
 ## Known limitations
 
 - In the live session, changes are lost on shutdown. Install it to a disk to keep them
+- The Launchpad launcher is new: no drag-to-rearrange, folders or right-click menus yet
 - The installer is new and not yet tested on real hardware. Test it in VirtualBox first
 - GTK apps (such as Firefox) may not follow a theme switch made while the system is running
 - Plasma 6.8 is Wayland-only, so there is no X11 session

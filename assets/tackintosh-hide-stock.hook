@@ -1,0 +1,15 @@
+# remove from airootfs!
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Hiding KDE's stock icon and cursor themes from System Settings...
+When = PostTransaction
+Depends = bash
+Depends = sed
+Depends = coreutils
+Depends = grep
+Exec = /usr/bin/bash /usr/local/bin/tackintosh-hide-stock

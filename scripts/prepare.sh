@@ -7,6 +7,9 @@ set -euo pipefail
 # ------------------------------------------------------------------
 # The one setting you may want to change: "light" or "dark".
 VARIANT="light"
+# "yes": the top-bar launcher is the Launchpad-style app grid (launchpad/ folder).
+# "no": the standard full-screen Application Dashboard instead.
+USE_LAUNCHPAD="yes"
 # ------------------------------------------------------------------
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -319,6 +322,8 @@ step_config() {
         echo "[KDE]"
         echo "SingleClick=false"
         echo "LookAndFeelPackage=$LNF_ID"
+        echo "DefaultLightLookAndFeel=org.tackintosh.desktop"
+        echo "DefaultDarkLookAndFeel=org.tackintosh.desktop-dark"
         if [ -n "$KV" ] && [ "${KVANTUM_AVAILABLE:-1}" = 1 ]; then echo "widgetStyle=$KVSTYLE"; fi
         echo
         echo "[WM]"
@@ -435,18 +440,99 @@ EOF
     log "Global theme '$title' ($id): colors=${COLORS:-none} plasma=${PLASMA:-none} window=${AUR:-none} icons=${ICONS:-none} style=${KVSTYLE} panels=${opacity}"
 }
 
-# KDE's own global themes (Breeze, Breeze Dark, Breeze Twilight) come from Arch packages and
-# would show up in System Settings next to ours; picking one of them wipes out the WhiteSur
-# look. A theme is only listed if it ships a "defaults" or a "layouts" part, so we tell pacman
-# not to unpack those two parts of any stock theme. The rest of the Breeze package stays
-# (lock screen, Alt+Tab switcher, on-screen displays and so on still need it as a fallback).
+# KDE's own themes (Breeze, Breeze Dark, ...) come from Arch packages and would show up in
+# System Settings next to ours; picking one of them wipes out the WhiteSur look. Each Settings
+# page has its own way of listing things, so each gets its own way of hiding the stock entries:
+#   - tell pacman not to unpack the stock files (global themes, colors, login themes, ...)
+#   - mark themes that must stay installed as hidden (Plasma style fallback, icon and cursor themes)
 step_stock_themes() {
-    log "Hiding KDE's stock global themes"
-    local LF="usr/share/plasma/look-and-feel"
-    sed -i "/^\[options\]/a NoExtract = $LF/*/contents/defaults\nNoExtract = $LF/*/contents/layouts\nNoExtract = $LF/*/contents/layouts/*" \
-        "$PROFILE/pacman.conf"
-    grep -q 'NoExtract = usr/share/plasma/look-and-feel' "$PROFILE/pacman.conf" \
+    log "Hiding KDE's stock themes from System Settings"
+    local LF="usr/share/plasma/look-and-feel" PC="$PROFILE/pacman.conf" RULES
+    RULES="$(mktemp)"
+    {
+        # Global Theme page: a theme is only listed if it has a "defaults" or a "layouts" part.
+        echo "NoExtract = $LF/*/contents/defaults"
+        echo "NoExtract = $LF/*/contents/layouts"
+        echo "NoExtract = $LF/*/contents/layouts/*"
+        # Colors page: every packaged color scheme (our own are added separately).
+        echo "NoExtract = usr/share/color-schemes/*"
+        # Login Screen page: the other themes that ship with SDDM (we use Breeze, which stays).
+        echo "NoExtract = usr/share/sddm/themes/elarun*"
+        echo "NoExtract = usr/share/sddm/themes/maldives*"
+        echo "NoExtract = usr/share/sddm/themes/maya*"
+        # Plasma Style page: the two other Breeze styles. The "default" style (Breeze) has to stay
+        # because Plasma falls back to it, so its metadata is swapped for a hidden one below.
+        echo "NoExtract = usr/share/plasma/desktoptheme/breeze-dark*"
+        echo "NoExtract = usr/share/plasma/desktoptheme/breeze-light*"
+        echo "NoExtract = usr/share/plasma/desktoptheme/default/metadata.json"
+        # Window Decorations page: the Breeze window decoration.
+        echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"
+        echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"
+    } > "$RULES"
+    sed -i "/^\[options\]/r $RULES" "$PC"
+    rm -f "$RULES"
+    grep -q 'NoExtract = usr/share/plasma/look-and-feel' "$PC" \
         || warn "could not add the NoExtract rules to pacman.conf - the Breeze themes will show up in Settings"
+
+    # Hidden entry for the Breeze Plasma style that has to stay installed.
+    mkdir -p "$AIR/usr/share/plasma/desktoptheme/default"
+    printf '[Desktop Entry]\nName=Breeze\nNoDisplay=true\n' > "$AIR/usr/share/plasma/desktoptheme/default/metadata.desktop"
+
+    # Icon and cursor themes: marked "Hidden" when the build finishes installing packages.
+    install -Dm755 "$ASSETS/tackintosh-hide-stock.sh"   "$AIR/usr/local/bin/tackintosh-hide-stock"
+    install -Dm644 "$ASSETS/tackintosh-hide-stock.hook" "$AIR/etc/pacman.d/hooks/50-tackintosh-hide-stock.hook"
+}
+
+# Our own WhiteSur copy ships variants we do not use (scaled and "Liquid" ones, a dark-looking
+# "light" Plasma style, ...). Keep only what the two tackintosh themes need.
+step_prune_themes() {
+    log "Removing the WhiteSur variants that are not used"
+    local S="$AIR/usr/share" d f n
+    # Plasma Style: the light (WhiteSur-alt) and the dark style.
+    for d in "$S"/plasma/desktoptheme/*/; do
+        [ -d "$d" ] || continue
+        n="$(basename "$d")"
+        case "$n" in
+            WhiteSur-alt|WhiteSur-dark) ;;
+            WhiteSur*) rm -rf "$d" ;;
+        esac
+    done
+    # Window Decorations: WhiteSur and WhiteSur-dark, no scaled or Liquid copies.
+    for d in "$S"/aurorae/themes/*/; do
+        [ -d "$d" ] || continue
+        n="$(basename "$d")"
+        case "$n" in WhiteSur|WhiteSur-dark) ;; *) rm -rf "$d" ;; esac
+    done
+    # Colors: the light and the dark scheme.
+    for f in "$S"/color-schemes/*.colors; do
+        [ -f "$f" ] || continue
+        n="$(basename "$f" .colors)"
+        case "$n" in WhiteSur|WhiteSurDark) ;; *) rm -f "$f" ;; esac
+    done
+    # Icons: the plain "WhiteSur" set stays installed but is hidden; WhiteSur-light/-dark are offered.
+    if [ -f "$S/icons/WhiteSur/index.theme" ] && ! grep -q '^Hidden=' "$S/icons/WhiteSur/index.theme"; then
+        sed -i '0,/^\[Icon Theme\]/s//[Icon Theme]\nHidden=true/' "$S/icons/WhiteSur/index.theme"
+    fi
+}
+
+# ---------------------------------------------------------------- Launchpad-style launcher
+# The app grid that opens when you click the logo in the top bar. If the folder is missing, or
+# USE_LAUNCHPAD is "no", the standard Application Dashboard stays.
+step_launchpad() {
+    if [ "$USE_LAUNCHPAD" != "yes" ]; then
+        log "Launchpad launcher switched off - keeping $LAUNCHER"
+        return 0
+    fi
+    local SRC="$REPO/launchpad/org.tackintosh.launchpad"
+    if [ ! -d "$SRC" ]; then
+        warn "launchpad folder not found - keeping $LAUNCHER as the launcher"
+        return 0
+    fi
+    log "Adding the Launchpad-style launcher"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.launchpad"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+    LAUNCHER="org.tackintosh.launchpad"
 }
 
 # ---------------------------------------------------------------- panels, login screen, services
@@ -548,7 +634,9 @@ main() {
     step_branding
     step_packages
     step_stock_themes
+    step_launchpad
     step_themes
+    step_prune_themes
     step_config
     step_desktop_and_services
     step_installer

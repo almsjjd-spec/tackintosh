@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Full-screen app grid in the style of macOS Launchpad",
+        "EnabledByDefault": true,
+        "Icon": "view-app-grid",
+        "Id": "org.tackintosh.launchpad",
+        "License": "GPL-2.0+",
+        "Name": "Launchpad",
+        "Version": "1.0",
+        "Website": "https://github.com/almsjjd-spec/claude-help"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

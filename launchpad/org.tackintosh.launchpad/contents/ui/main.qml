@@ -1,0 +1,127 @@
+/*
+    tackintosh Launchpad: a full-screen app grid in the style of macOS Launchpad.
+    The panel button and the way the full-screen window is created follow Plasma's own
+    Application Dashboard (kickerdash), which is GPL-2.0-or-later.
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
+import org.kde.plasma.private.kicker as Kicker
+
+PlasmoidItem {
+    id: launchpad
+
+    // Show the button directly in the panel instead of opening a popup
+    // (the same trick the Application Dashboard uses).
+    preferredRepresentation: fullRepresentation
+    fullRepresentation: buttonComponent
+    compactRepresentation: null
+    switchWidth: 0
+    switchHeight: 0
+
+    Plasmoid.icon: Plasmoid.configuration.icon
+
+    // The flat, sorted list of every installed application.
+    property var allApps: null
+
+    function findAllApps() {
+        for (let i = 0; i < rootModelInstance.count; ++i) {
+            const m = rootModelInstance.modelForRow(i);
+            if (m && m.description === "KICKER_ALL_MODEL") {
+                allApps = m;
+                return;
+            }
+        }
+    }
+
+    Kicker.RootModel {
+        id: rootModelInstance
+
+        flat: true
+        sorted: true
+        showSeparators: false
+        showAllApps: true
+        showAllAppsCategorized: false
+        showTopLevelItems: false
+        showRecentApps: false
+        showRecentDocs: false
+        showRecentFolders: false
+        highlightNewlyInstalledApps: false
+        appletInterface: launchpad
+
+        onRefreshed: launchpad.findAllApps()
+        onCountChanged: launchpad.findAllApps()
+    }
+
+    Kicker.RunnerModel {
+        id: runnerModelInstance
+
+        appletInterface: launchpad
+        runners: [
+            "krunner_services",
+            "krunner_systemsettings",
+            "krunner_sessions",
+            "krunner_powerdevil",
+            "calculator",
+            "unitconverter"
+        ]
+    }
+
+    Component {
+        id: windowComponent
+
+        LaunchpadWindow {
+            rootModel: rootModelInstance
+            runnerModel: runnerModelInstance
+            appsModel: launchpad.allApps
+
+            onInteractionConcluded: toggle()
+        }
+    }
+
+    Component {
+        id: buttonComponent
+
+        MouseArea {
+            id: button
+
+            readonly property Kicker.DashboardWindow window: windowComponent.status === Component.Ready
+                ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
+                : null
+
+            Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+
+            hoverEnabled: true
+            onClicked: {
+                if (window) {
+                    window.toggle();
+                }
+            }
+
+            Connections {
+                target: Plasmoid
+                function onActivated() {
+                    if (button.window) {
+                        button.window.toggle();
+                    }
+                }
+            }
+
+            Kirigami.Icon {
+                anchors.fill: parent
+                source: Plasmoid.icon
+                active: button.containsMouse
+            }
+        }
+    }
+
+    Component.onCompleted: findAllApps()
+}

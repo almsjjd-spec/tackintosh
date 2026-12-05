@@ -91,7 +91,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 - GTK apps (such as Firefox) may not follow a theme switch made while the system is running
 - Plasma 6.8 is Wayland-only, so there is no X11 session
 - No zoom-on-hover effect for the dock, because Plasma 6.8 has no supported way to add it
-- Early alpha: some parts of the Mac look are still unconfirmed on real hardware
+- Early alpha: some parts of the Mac look still need refining.
 
 See the latest release for the current list.
 
@@ -107,6 +107,7 @@ See the latest release for the current list.
 - [KDE Plasma](https://kde.org/plasma-desktop/) and [Arch Linux](https://archlinux.org), including the `archiso` tooling
 - [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
 - Build scripts written with help from Claude (Anthropic)
+- ChatGPT (OpenAI) — Assisted with troubleshooting, code review, and project refinement.
 
 ## License
 

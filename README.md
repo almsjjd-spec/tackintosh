@@ -2,7 +2,7 @@
 
 A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, the Inter font, a menu-style top bar and a centered floating dock, and it boots from a USB stick.
 
-> **Status: alpha.** tackintosh is a live image only. You boot it from a USB stick and try it out. There is no installer yet, and nothing you do in it is saved after shutdown. Expect bugs.
+> **Status: alpha.** tackintosh is a new project. Expect bugs.
 
 <img width="1920" height="1080" alt="VirtualBox_tackintosh 0 0 3_30_11_2026_15_00_01" src="https://github.com/user-attachments/assets/7ce7fb99-0652-49b8-a1eb-e02d88dd7d99" />
 

@@ -161,6 +161,21 @@ fi
 AF="/tmp/archiso-work/x86_64/airootfs"
 if [ -x "$AF/usr/bin/calamares" ] && [ -f "$AF/usr/share/tackintosh/calamares/settings.conf" ]; then
     log "Installer: calamares is in the ISO"
+    if [ -x "$AF/usr/local/bin/tackintosh-installer" ]; then
+        log "Installer launcher: executable"
+    else
+        echo "[tackintosh] WARNING: installer launcher is NOT executable in the ISO" | tee -a "$REPORT"
+    fi
+    if grep -q 'initramfs' "$AF/usr/share/tackintosh/calamares/settings.conf"; then
+        echo "[tackintosh] WARNING: stale initramfs module reference found in Tackintosh settings" | tee -a "$REPORT"
+    else
+        log "Installer settings: no stale initramfs module reference"
+    fi
+    if ! cmp -s "$REPO/installer/calamares/settings.conf" "$AF/usr/share/tackintosh/calamares/settings.conf"; then
+        echo "[tackintosh] WARNING: ISO installer settings differ from repository source" | tee -a "$REPORT"
+    else
+        log "Installer settings: repository configuration verified in ISO"
+    fi
 else
     echo "[tackintosh] WARNING: no installer in this ISO (live-only image)" | tee -a "$REPORT"
 fi

@@ -704,6 +704,8 @@ EOF
         || warn "could not make the installer welcome picture"
 
     install -Dm755 "$REPO/installer/tackintosh-installer"         "$AIR/usr/local/bin/tackintosh-installer"
+    # Keep the launcher executable even if the source archive lost its Unix mode bit.
+    chmod 0755 "$AIR/usr/local/bin/tackintosh-installer"
     install -Dm755 "$REPO/installer/tackintosh-post-install.sh"   "$AIR/usr/local/bin/tackintosh-post-install"
     install -Dm755 "$REPO/installer/tackintosh-firstboot.sh"      "$AIR/usr/local/bin/tackintosh-firstboot"
     install -Dm644 "$REPO/installer/tackintosh-firstboot.service" "$AIR/etc/systemd/system/tackintosh-firstboot.service"

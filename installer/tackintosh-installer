@@ -29,11 +29,20 @@ if ! command -v calamares >/dev/null 2>&1 || [ ! -d "$SRC" ]; then
     exit 1
 fi
 
-# Use our settings, modules and branding instead of Calamares' examples.
-mkdir -p /etc/calamares
+# Replace stale/package example configuration with Tackintosh's complete configuration.
+# Calamares normally prefers /etc/calamares/settings.conf, but explicitly selecting
+# our config directory prevents it from silently falling back to the package defaults.
+rm -rf /etc/calamares
+install -d -m 0755 /etc/calamares
 cp -a "$SRC/." /etc/calamares/
 
-calamares "$@" >>"$LOG" 2>&1
+{
+    echo "Using Tackintosh Calamares configuration: $SRC"
+    echo "Settings file: $SRC/settings.conf"
+    grep -nE 'initramfs|initcpio' "$SRC/settings.conf" || true
+} >>"$LOG"
+
+calamares --config "$SRC" "$@" >>"$LOG" 2>&1
 code=$?
 if [ "$code" -ne 0 ]; then
     say_error "The installer stopped (code $code).\nDetails: $LOG"

@@ -87,7 +87,6 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 
 - In the live session, changes are lost on shutdown. Install it to a disk to keep them
 - The Launchpad launcher is new: no drag-to-rearrange, folders or right-click menus yet
-- The installer is new and not yet tested on real hardware. Test it in VirtualBox first
 - GTK apps (such as Firefox) may not follow a theme switch made while the system is running
 - Plasma 6.8 is Wayland-only, so there is no X11 session
 - No zoom-on-hover effect for the dock, because Plasma 6.8 has no supported way to add it

@@ -28,10 +28,19 @@ printf '%%wheel ALL=(ALL:ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/10-tackintosh-li
 chmod 440 /etc/sudoers.d/10-tackintosh-live
 
 # Live session only: put an "Install tackintosh" icon on the desktop.
+# Plasma only lets you open a launcher from the Desktop folder if it is trusted: it must be
+# executable, owned by you, and start with the "xdg-open" line. Without that you get a
+# permission error when you click it, so all of it is set here.
 if [ -f /usr/share/applications/tackintosh-installer.desktop ] && id liveuser >/dev/null 2>&1; then
     install -d -o liveuser -g liveuser /home/liveuser/Desktop
-    if [ ! -e /home/liveuser/Desktop/tackintosh-installer.desktop ]; then
-        install -m 755 -o liveuser -g liveuser /usr/share/applications/tackintosh-installer.desktop \
-            /home/liveuser/Desktop/tackintosh-installer.desktop
+    ICON=/home/liveuser/Desktop/tackintosh-installer.desktop
+    {
+        printf '#!/usr/bin/env xdg-open\n'
+        cat /usr/share/applications/tackintosh-installer.desktop
+    } > "$ICON"
+    chown liveuser:liveuser "$ICON"
+    chmod 755 "$ICON"
+    if command -v gio >/dev/null 2>&1; then
+        runuser -u liveuser -- gio set "$ICON" metadata::trusted true >/dev/null 2>&1 || true
     fi
 fi

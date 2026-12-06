@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = kwin
+
+[Action]
+Description = Shortening the big shake-to-find pointer by 1 second...
+When = PostTransaction
+Depends = bash
+Depends = grep
+Depends = coreutils
+Depends = findutils
+Exec = /usr/bin/bash /usr/local/bin/tackintosh-shakecursor

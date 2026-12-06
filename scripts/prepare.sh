@@ -69,6 +69,24 @@ step_branding() {
     fi
 
     install -Dm644 "$ASSETS/tackintosh.jpg" "$AIR/usr/share/backgrounds/tackintosh/tackintosh.jpg"
+    install -Dm644 "$ASSETS/tackintosh-alt.jpg" "$AIR/usr/share/backgrounds/tackintosh/tackintosh-alt.jpg"
+    # The two wallpapers System Settings offers, as proper wallpaper packages.
+    local wp wpname
+    for wp in tackintosh:tackintosh tackintosh-alt:"tackintosh alt"; do
+        wpname="${wp#*:}"; wp="${wp%%:*}"
+        install -Dm644 "$ASSETS/$wp.jpg" "$AIR/usr/share/wallpapers/$wp/contents/images/2560x1440.jpg"
+        cat > "$AIR/usr/share/wallpapers/$wp/metadata.json" <<EOF2
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Authors": [ { "Name": "tackintosh" } ],
+        "Id": "$wp",
+        "License": "GPL-2.0+",
+        "Name": "$wpname"
+    }
+}
+EOF2
+    done
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-logo.svg"
 
     mkdir -p "$AIR/etc"
@@ -348,6 +366,17 @@ step_config() {
         echo "contrastEnabled=true"
         echo "magiclampEnabled=true"
         echo "squashEnabled=false"
+        echo
+        # The desktop overview opens from the BOTTOM-left corner instead of the top-left one,
+        # so reaching for the logo no longer triggers it. Corner numbers: 0 top, 1 top-right,
+        # 2 right, 3 bottom-right, 4 bottom, 5 bottom-left, 6 left, 7 top-left.
+        echo "[Effect-overview]"
+        echo "BorderActivate=5"
+        echo
+        echo "[Effect-windowview]"
+        echo "BorderActivate=9"
+        echo "BorderActivateAll=9"
+        echo "BorderActivateClass=9"
     } > "$C/kwinrc"
 
     if [ -n "$PLASMA" ]; then printf '[Theme]\nname=%s\n' "$PLASMA" > "$C/plasmarc"; fi
@@ -360,6 +389,10 @@ step_config() {
     } > "$C/kcminputrc"
 
     printf '[Daemon]\nAutolock=false\nLockOnResume=false\n'           > "$C/kscreenlockerrc"
+
+    # Screen scale: 120% on the first login (see the script for how it works).
+    install -Dm755 "$ASSETS/tackintosh-default-scale.sh"      "$AIR/usr/local/bin/tackintosh-default-scale"
+    install -Dm644 "$ASSETS/tackintosh-default-scale.desktop" "$AIR/etc/xdg/autostart/tackintosh-default-scale.desktop"
     printf '[Basic Settings]\nIndexing-Enabled=false\n'                > "$C/baloofilerc"
     printf '[KSplash]\nEngine=none\nTheme=None\n'                     > "$C/ksplashrc"
     printf '[Formats]\nLANG=en_US.UTF-8\n'                            > "$C/plasma-localerc"
@@ -434,7 +467,7 @@ EOF
         if [ -n "$AUR" ]; then printf '[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__%s\n' "$AUR"; fi
     } > "$L/contents/defaults"
     cp "$ASSETS/layout.js" "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
-    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
+    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@APPLEMENU@|${APPLEMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
         "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
     make_preview "$L/contents/previews/preview.png" "$vw"
     log "Global theme '$title' ($id): colors=${COLORS:-none} plasma=${PLASMA:-none} window=${AUR:-none} icons=${ICONS:-none} style=${KVSTYLE} panels=${opacity}"
@@ -481,6 +514,12 @@ step_stock_themes() {
     # Icon and cursor themes: marked "Hidden" when the build finishes installing packages.
     install -Dm755 "$ASSETS/tackintosh-hide-stock.sh"   "$AIR/usr/local/bin/tackintosh-hide-stock"
     install -Dm644 "$ASSETS/tackintosh-hide-stock.hook" "$AIR/etc/pacman.d/hooks/50-tackintosh-hide-stock.hook"
+    # Shorter "shake to find the pointer" (patched when KWin is installed, and after KWin updates).
+    install -Dm755 "$ASSETS/tackintosh-shakecursor.sh"   "$AIR/usr/local/bin/tackintosh-shakecursor"
+    install -Dm644 "$ASSETS/tackintosh-shakecursor.hook" "$AIR/etc/pacman.d/hooks/51-tackintosh-shakecursor.hook"
+    # "Refresh Desktop" in the right-click menu, with the icons flashing like Windows.
+    install -Dm755 "$ASSETS/tackintosh-refresh-menu.sh"   "$AIR/usr/local/bin/tackintosh-refresh-menu"
+    install -Dm644 "$ASSETS/tackintosh-refresh-menu.hook" "$AIR/etc/pacman.d/hooks/52-tackintosh-refresh-menu.hook"
 }
 
 # Our own WhiteSur copy ships variants we do not use (scaled and "Liquid" ones, a dark-looking
@@ -502,6 +541,19 @@ step_prune_themes() {
         [ -d "$d" ] || continue
         n="$(basename "$d")"
         case "$n" in WhiteSur|WhiteSur-dark) ;; *) rm -rf "$d" ;; esac
+    done
+    # Remove the frosted band that WhiteSur's window decoration blurs below and beside every
+    # window (it can't be clicked, and resizing doesn't work from it). Title bar blur stays.
+    if command -v python3 >/dev/null 2>&1 && ls "$S"/aurorae/themes/*/decoration.svg >/dev/null 2>&1; then
+        python3 "$ASSETS/tackintosh-fix-blur.py" "$S"/aurorae/themes/*/decoration.svg \
+            || warn "could not remove the blur band around windows"
+    else
+        warn "python3 not found - the blur band around windows stays"
+    fi
+    # Wallpapers: only tackintosh and tackintosh alt (no Hanabi, WhiteSur, Next, ...).
+    for d in "$S"/wallpapers/*/; do
+        [ -d "$d" ] || continue
+        case "$(basename "$d")" in tackintosh|tackintosh-alt) ;; *) rm -rf "$d" ;; esac
     done
     # Colors: the light and the dark scheme.
     for f in "$S"/color-schemes/*.colors; do
@@ -535,6 +587,24 @@ step_launchpad() {
     LAUNCHER="org.tackintosh.launchpad"
 }
 
+# ---------------------------------------------------------------- logo menu (power buttons)
+# The tackintosh logo in the top-left corner opens a menu with Sleep / Restart / Shut Down /
+# Lock Screen / Log Out, in the same place as the Apple menu. If the folder is missing, the
+# logo keeps opening the launcher as before.
+step_applemenu() {
+    APPLEMENU=""
+    local SRC="$REPO/applemenu/org.tackintosh.applemenu"
+    if [ ! -d "$SRC" ]; then
+        warn "applemenu folder not found - the logo keeps opening the launcher (no power buttons)"
+        return 0
+    fi
+    log "Adding the logo menu with the shut down and restart buttons"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.applemenu"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+    APPLEMENU="org.tackintosh.applemenu"
+}
+
 # ---------------------------------------------------------------- panels, login screen, services
 step_desktop_and_services() {
     log "Installing panel layout, login screen and services"
@@ -550,7 +620,7 @@ step_desktop_and_services() {
     # Belt and braces: the shell's own default layout follows the variant this ISO boots with.
     local BOOT_OPACITY="translucent"
     install -Dm644 "$ASSETS/layout.js" "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
-    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
+    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@APPLEMENU@|${APPLEMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
         "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
 
     # Login screen
@@ -585,6 +655,23 @@ EOF
 }
 
 # ---------------------------------------------------------------- installer (Calamares)
+# Adds the task manager (Mission Center) if it was built; Ctrl+Shift+Esc opens it, like on Windows.
+step_taskmanager() {
+    local LOCAL_REPO="$REPO/build/localrepo"
+    if ! ls "$LOCAL_REPO"/mission-center-*.pkg.tar.* >/dev/null 2>&1; then
+        warn "Mission Center was not built - the ISO has no Windows-style task manager"
+        return 0
+    fi
+    log "Adding the task manager (Mission Center)"
+    if ! grep -q '^\[tackintosh-local\]' "$PROFILE/pacman.conf"; then
+        printf '\n[tackintosh-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$LOCAL_REPO" >> "$PROFILE/pacman.conf"
+    fi
+    printf 'mission-center\n' >> "$PROFILE/packages.x86_64"
+    mkdir -p "$AIR/etc/skel/.config"
+    printf '\n[services][io.missioncenter.MissionCenter.desktop]\n_launch=Ctrl+Shift+Esc,none,Mission Center\n' \
+        >> "$AIR/etc/skel/.config/kglobalshortcutsrc"
+}
+
 # Adds the graphical installer so the ISO can install tackintosh to a disk, not just run live.
 # If the installer package could not be built, the ISO is still built as a live-only image.
 step_installer() {
@@ -635,11 +722,13 @@ main() {
     step_packages
     step_stock_themes
     step_launchpad
+    step_applemenu
     step_themes
     step_prune_themes
     step_config
     step_desktop_and_services
     step_installer
+    step_taskmanager
     log "Profile ready"
 }
 

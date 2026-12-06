@@ -3,12 +3,29 @@
 LOG=/tmp/tackintosh-installer.log
 SRC=/usr/share/tackintosh/calamares
 
+say_error() {
+    # The icon has no terminal, so show problems in a window instead of failing silently.
+    if command -v kdialog >/dev/null 2>&1; then
+        kdialog --title "tackintosh installer" --error "$1" >/dev/null 2>&1 || true
+    fi
+    echo "$1" >&2
+}
+
 if [ "$(id -u)" -ne 0 ]; then
-    exec sudo -E "$0" "$@"
+    # Keep the screen settings so the installer window can open from the normal desktop.
+    if ! sudo -n true 2>/dev/null; then
+        say_error "Could not get administrator rights.\nRestart the live session and try again."
+        exit 1
+    fi
+    exec sudo -n env \
+        "DISPLAY=${DISPLAY:-}" "XAUTHORITY=${XAUTHORITY:-}" \
+        "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}" "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-}" \
+        "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-}" "QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-}" \
+        "$0" "$@"
 fi
 
 if ! command -v calamares >/dev/null 2>&1 || [ ! -d "$SRC" ]; then
-    echo "The installer is not part of this system." >&2
+    say_error "The installer is not part of this system."
     exit 1
 fi
 
@@ -16,4 +33,9 @@ fi
 mkdir -p /etc/calamares
 cp -a "$SRC/." /etc/calamares/
 
-exec calamares "$@" >>"$LOG" 2>&1
+calamares "$@" >>"$LOG" 2>&1
+code=$?
+if [ "$code" -ne 0 ]; then
+    say_error "The installer stopped (code $code).\nDetails: $LOG"
+fi
+exit "$code"

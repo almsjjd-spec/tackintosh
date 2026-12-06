@@ -4,7 +4,7 @@
 // Anything that might not exist on a given Plasma version is wrapped in
 // safe() so one unsupported setting can never leave you with a blank desktop.
 
-var WALLPAPER = "file:///usr/share/backgrounds/tackintosh/tackintosh.jpg";
+var WALLPAPER = "file:///usr/share/wallpapers/tackintosh";
 
 function safe(fn) {
     try { fn(); } catch (e) { /* ignore and carry on */ }
@@ -44,17 +44,23 @@ var FAVORITES = [
     "tackintosh-fastfetch.desktop",
     "systemsettings.desktop"
 ];
-var logo = top.addWidget(LAUNCHER);
+// The logo in the corner is the tackintosh menu (sleep, restart, shut down...), like the
+// Apple menu. The app grid then lives in the dock, like Launchpad. APPLEMENU is filled in
+// when the ISO is built; if the menu widget is missing it is the launcher itself, as before.
+var APPLEMENU = "@APPLEMENU@";
+var logo = top.addWidget(APPLEMENU);
 safe(function () {
     logo.currentConfigGroup = ["General"];
     logo.writeConfig("icon", "tackintosh-logo");
-    logo.writeConfig("alphaSort", true);
-    if (LAUNCHER === "org.kde.plasma.kickoff") {
-        logo.writeConfig("applicationsDisplay", 0);   // 0 = grid
-        logo.writeConfig("favoritesDisplay", 0);      // 0 = grid
-        logo.writeConfig("favorites", FAVORITES);
-    } else {
-        logo.writeConfig("favoriteApps", FAVORITES);
+    if (APPLEMENU === LAUNCHER) {
+        logo.writeConfig("alphaSort", true);
+        if (LAUNCHER === "org.kde.plasma.kickoff") {
+            logo.writeConfig("applicationsDisplay", 0);   // 0 = grid
+            logo.writeConfig("favoritesDisplay", 0);      // 0 = grid
+            logo.writeConfig("favorites", FAVORITES);
+        } else {
+            logo.writeConfig("favoriteApps", FAVORITES);
+        }
     }
 });
 
@@ -78,11 +84,29 @@ dock.height = 64;
 safe(function () { dock.alignment = "center"; });
 safe(function () { dock.lengthMode = "fit"; });
 safe(function () { dock.floating = true; });
-safe(function () { dock.hiding = "none"; });
+// The dock slides away whenever a window touches it (including a maximized or full-screen
+// window) and comes back when you move the mouse to the bottom edge of the screen.
+safe(function () { dock.hiding = "dodgewindows"; });
 safe(function () { dock.opacity = "@PANEL_OPACITY@"; });
 // fallback bounds in case "fit" is not available on this Plasma version
 safe(function () { dock.minimumLength = 320; });
 safe(function () { dock.maximumLength = 900; });
+
+if (APPLEMENU !== LAUNCHER) {
+    var launchpad = dock.addWidget(LAUNCHER);
+    safe(function () {
+        launchpad.currentConfigGroup = ["General"];
+        launchpad.writeConfig("icon", "view-app-grid");
+        launchpad.writeConfig("alphaSort", true);
+        if (LAUNCHER === "org.kde.plasma.kickoff") {
+            launchpad.writeConfig("applicationsDisplay", 0);
+            launchpad.writeConfig("favoritesDisplay", 0);
+            launchpad.writeConfig("favorites", FAVORITES);
+        } else {
+            launchpad.writeConfig("favoriteApps", FAVORITES);
+        }
+    });
+}
 
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 safe(function () {

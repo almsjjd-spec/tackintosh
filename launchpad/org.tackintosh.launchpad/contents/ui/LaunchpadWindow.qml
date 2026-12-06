@@ -129,10 +129,13 @@ Kicker.DashboardWindow {
                 onAccepted: root.launchFirstResult()
 
                 Keys.onPressed: event => {
-                    if (event.key === Qt.Key_PageDown) {
+                    // Left / Right turn the pages while the search box is empty; once you
+                    // type something they move the cursor in the text as usual.
+                    const noText = !root.searching;
+                    if (event.key === Qt.Key_PageDown || (noText && event.key === Qt.Key_Right)) {
                         grid.snapTo(grid.currentPage + 1);
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_PageUp) {
+                    } else if (event.key === Qt.Key_PageUp || (noText && event.key === Qt.Key_Left)) {
                         grid.snapTo(grid.currentPage - 1);
                         event.accepted = true;
                     }
@@ -195,15 +198,21 @@ Kicker.DashboardWindow {
                     }
                 }
 
-                // Mouse wheel / touchpad: one page per scroll.
-                WheelHandler {
-                    target: null
-                    onWheel: event => {
+                // Mouse wheel / touchpad: one page per scroll. This sits on top of the grid
+                // (the grid would otherwise swallow the wheel) and lets clicks pass through.
+                MouseArea {
+                    anchors.fill: parent
+                    z: 10
+                    acceptedButtons: Qt.NoButton
+                    onWheel: wheel => {
+                        wheel.accepted = true;
                         if (wheelLock.running) {
+                            // still the same scroll (or its touchpad glide): keep waiting
+                            wheelLock.restart();
                             return;
                         }
-                        const d = Math.abs(event.angleDelta.y) >= Math.abs(event.angleDelta.x)
-                            ? event.angleDelta.y : event.angleDelta.x;
+                        const d = Math.abs(wheel.angleDelta.y) >= Math.abs(wheel.angleDelta.x)
+                            ? wheel.angleDelta.y : wheel.angleDelta.x;
                         if (d < 0) {
                             grid.snapTo(grid.currentPage + 1);
                         } else if (d > 0) {
@@ -216,7 +225,7 @@ Kicker.DashboardWindow {
                 Timer {
                     id: wheelLock
 
-                    interval: 350
+                    interval: 250
                 }
 
                 // Page dots.

@@ -42,6 +42,17 @@ else
     rm -rf "$REPO/build/localrepo"
 fi
 
+# The task manager (Mission Center) also comes from the AUR. If it fails, the ISO is still built.
+log "Building the task manager (Mission Center) from the AUR"
+if bash "$REPO/scripts/build-mission-center.sh" "$REPO/build/localrepo" > "$OUT/logs/mission-center-build.log" 2>&1; then
+    log "Task manager package built"
+else
+    {
+        echo "[tackintosh] WARNING: the task manager could not be built. Last 30 lines of its log:"
+        tail -n 30 "$OUT/logs/mission-center-build.log"
+    } | tee -a "$REPORT"
+fi
+
 bash "$REPO/scripts/prepare.sh" "$PROFILE"
 
 log "Building the ISO - this is the long part (20-40 minutes)"
@@ -123,6 +134,26 @@ if [ -d "$SAF/usr/share" ]; then
         log "Launcher: Launchpad-style app grid is in the ISO"
     else
         log "Launcher: standard Application Dashboard (Launchpad widget not in this ISO)"
+    fi
+    if ls "$SAF"/usr/bin/missioncenter >/dev/null 2>&1; then
+        log "Task manager: Mission Center is in the ISO (Ctrl+Shift+Esc)"
+    else
+        log "WARNING: Mission Center is NOT in the ISO"
+    fi
+    if [ -f "$SAF/usr/share/tackintosh/refresh-menu.patched" ]; then
+        log "Desktop menu: Refresh added (icons flash when refreshed)"
+    else
+        log "WARNING: Refresh was NOT added to the desktop right-click menu (see the build log)"
+    fi
+    if [ -f "$SAF/usr/share/tackintosh/shakecursor.patched" ]; then
+        log "Shake cursor: big pointer shortened by 1 second"
+    else
+        log "WARNING: shake cursor timing was NOT changed (see the build log)"
+    fi
+    if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.applemenu/metadata.json" ]; then
+        log "Logo menu: shut down / restart menu is in the ISO"
+    else
+        log "WARNING: logo menu (shut down / restart) is NOT in the ISO"
     fi
 fi
 

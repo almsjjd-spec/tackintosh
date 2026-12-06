@@ -55,10 +55,10 @@ Boot the ISO as before, then double-click **Install tackintosh** on the desktop 
 
 You don't need Linux. GitHub builds the ISO for you:
 
-1. Copy this repo to your own GitHub account. Keep it **Public**, because free private repos don't have enough storage for the ISO.
-2. Create a file named `.github/workflows/build.yml` and paste in the contents of `WORKFLOW-build.yml`.
-3. Open the **Actions** tab, choose **Build tackintosh ISO**, and click **Run workflow**.
-4. After 20 to 40 minutes, download the `tackintosh-iso` artifact from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists anything that didn't install.
+1. Copy this repo to your own GitHub account (**Fork** it, or use **Use this template** if it is offered). Keep it **Public**, because free private repos don't have enough storage for the ISO. The build workflow, `.github/workflows/build.yml`, comes with the copy.
+2. Open the **Actions** tab. If GitHub asks, click the button to enable workflows on your copy.
+3. Choose **Build tackintosh ISO** and click **Run workflow**.
+4. When the build finishes (this takes a while), download the `tackintosh-iso` artifact from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists anything that didn't install.
 5. Building it yourself may be better as the main branch gets updated before a **release**.
 
 ### How it works
@@ -67,7 +67,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 
 | Path | What it does |
 | --- | --- |
-| `WORKFLOW-build.yml` | The GitHub Actions workflow (goes in `.github/workflows/build.yml`) |
+| `.github/workflows/build.yml` | The GitHub Actions workflow that starts the build |
 | `scripts/ci-build.sh` | Runs inside the Arch container and calls `mkarchiso` |
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |

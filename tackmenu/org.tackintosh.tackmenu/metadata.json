@@ -7,7 +7,7 @@
             }
         ],
         "Category": "System Information",
-        "Description": "The logo menu in the top-left corner: sleep, restart, shut down, lock and log out, like the Apple menu",
+        "Description": "The logo menu in the top-left corner: sleep, restart, shut down, lock and log out",
         "EnabledByDefault": true,
         "Icon": "system-shutdown",
         "Id": "org.tackintosh.tackmenu",

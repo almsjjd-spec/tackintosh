@@ -45,14 +45,14 @@ var FAVORITES = [
     "systemsettings.desktop"
 ];
 // The logo in the corner is the tackintosh menu (sleep, restart, shut down...), like the
-// Apple menu. The app grid then lives in the dock, like Launchpad. APPLEMENU is filled in
+// Apple menu. The app grid then lives in the dock, like Launchpad. TACKMENU is filled in
 // when the ISO is built; if the menu widget is missing it is the launcher itself, as before.
-var APPLEMENU = "@APPLEMENU@";
-var logo = top.addWidget(APPLEMENU);
+var TACKMENU = "@TACKMENU@";
+var logo = top.addWidget(TACKMENU);
 safe(function () {
     logo.currentConfigGroup = ["General"];
     logo.writeConfig("icon", "tackintosh-logo");
-    if (APPLEMENU === LAUNCHER) {
+    if (TACKMENU === LAUNCHER) {
         logo.writeConfig("alphaSort", true);
         if (LAUNCHER === "org.kde.plasma.kickoff") {
             logo.writeConfig("applicationsDisplay", 0);   // 0 = grid
@@ -92,7 +92,7 @@ safe(function () { dock.opacity = "@PANEL_OPACITY@"; });
 safe(function () { dock.minimumLength = 320; });
 safe(function () { dock.maximumLength = 900; });
 
-if (APPLEMENU !== LAUNCHER) {
+if (TACKMENU !== LAUNCHER) {
     var launchpad = dock.addWidget(LAUNCHER);
     safe(function () {
         launchpad.currentConfigGroup = ["General"];

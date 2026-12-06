@@ -150,7 +150,7 @@ if [ -d "$SAF/usr/share" ]; then
     else
         log "WARNING: shake cursor timing was NOT changed (see the build log)"
     fi
-    if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.applemenu/metadata.json" ]; then
+    if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.tackmenu/metadata.json" ]; then
         log "Logo menu: shut down / restart menu is in the ISO"
     else
         log "WARNING: logo menu (shut down / restart) is NOT in the ISO"

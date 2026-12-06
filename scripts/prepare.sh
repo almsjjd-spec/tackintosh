@@ -467,7 +467,7 @@ EOF
         if [ -n "$AUR" ]; then printf '[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__%s\n' "$AUR"; fi
     } > "$L/contents/defaults"
     cp "$ASSETS/layout.js" "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
-    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@APPLEMENU@|${APPLEMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
+    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
         "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
     make_preview "$L/contents/previews/preview.png" "$vw"
     log "Global theme '$title' ($id): colors=${COLORS:-none} plasma=${PLASMA:-none} window=${AUR:-none} icons=${ICONS:-none} style=${KVSTYLE} panels=${opacity}"
@@ -591,18 +591,18 @@ step_launchpad() {
 # The tackintosh logo in the top-left corner opens a menu with Sleep / Restart / Shut Down /
 # Lock Screen / Log Out, in the same place as the Apple menu. If the folder is missing, the
 # logo keeps opening the launcher as before.
-step_applemenu() {
-    APPLEMENU=""
-    local SRC="$REPO/applemenu/org.tackintosh.applemenu"
+step_tackmenu() {
+    TACKMENU=""
+    local SRC="$REPO/tackmenu/org.tackintosh.tackmenu"
     if [ ! -d "$SRC" ]; then
-        warn "applemenu folder not found - the logo keeps opening the launcher (no power buttons)"
+        warn "tackmenu folder not found - the logo keeps opening the launcher (no power buttons)"
         return 0
     fi
     log "Adding the logo menu with the shut down and restart buttons"
-    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.applemenu"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.tackmenu"
     mkdir -p "$DST"
     cp -a "$SRC/." "$DST/"
-    APPLEMENU="org.tackintosh.applemenu"
+    TACKMENU="org.tackintosh.tackmenu"
 }
 
 # ---------------------------------------------------------------- panels, login screen, services
@@ -620,7 +620,7 @@ step_desktop_and_services() {
     # Belt and braces: the shell's own default layout follows the variant this ISO boots with.
     local BOOT_OPACITY="translucent"
     install -Dm644 "$ASSETS/layout.js" "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
-    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@APPLEMENU@|${APPLEMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
+    sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
         "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
 
     # Login screen
@@ -722,7 +722,7 @@ main() {
     step_packages
     step_stock_themes
     step_launchpad
-    step_applemenu
+    step_tackmenu
     step_themes
     step_prune_themes
     step_config

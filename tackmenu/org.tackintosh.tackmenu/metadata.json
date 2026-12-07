@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "The logo menu in the top-left corner: sleep, restart, shut down, lock and log out",
+        "EnabledByDefault": true,
+        "Icon": "system-shutdown",
+        "Id": "org.tackintosh.tackmenu",
+        "License": "GPL-2.0+",
+        "Name": "tackintosh menu",
+        "Version": "1.0",
+        "Website": "https://github.com/almsjjd-spec/tackintosh"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

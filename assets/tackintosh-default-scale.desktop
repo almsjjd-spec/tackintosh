@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=tackintosh default screen scale
-Exec=/usr/local/bin/tackintosh-default-scale
-OnlyShowIn=KDE;
-X-KDE-autostart-phase=2
-NoDisplay=true

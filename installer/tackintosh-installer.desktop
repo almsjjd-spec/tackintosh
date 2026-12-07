@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Install tackintosh
-Comment=Install tackintosh on this computer
-Exec=/usr/bin/bash /usr/local/bin/tackintosh-installer
-Icon=system-software-install
-Terminal=false
-Categories=System;
-StartupNotify=true

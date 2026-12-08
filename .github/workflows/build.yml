@@ -1,5 +1,5 @@
 name: Build tackintosh ISO
-
+ 
 on:
   workflow_dispatch:
     inputs:
@@ -7,7 +7,7 @@ on:
         description: "Build Calamares and Mission Center again instead of using the saved copies"
         type: boolean
         default: false
-
+ 
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,16 +17,16 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h /
-
+ 
       - name: Get the project files
         uses: actions/checkout@v4
-
+ 
       # Calamares and Mission Center take the longest to build. Finished copies are saved between
       # builds. The saved set is replaced every week, and whenever the build scripts change.
       - name: Work out the saved-packages name
         id: pk
         run: echo "week=$(date +%G-W%V)" >> "$GITHUB_OUTPUT"
-
+ 
       - name: Get the saved Calamares and Mission Center packages
         id: pkrestore
         if: ${{ !inputs.rebuild_packages }}
@@ -36,7 +36,7 @@ jobs:
           key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
           restore-keys: |
             aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-
-
+ 
       - name: Build the ISO inside an Arch Linux container
         run: |
           docker run --rm --privileged \
@@ -44,13 +44,13 @@ jobs:
             -v "$GITHUB_WORKSPACE:/repo" \
             archlinux:latest \
             bash /repo/scripts/ci-build.sh
-
+ 
       - name: Make the saved packages readable
         if: always()
         run: |
           sudo chown -R "$USER" pkgcache || true
           ls -la pkgcache || true
-
+ 
       # Only saved when something was built fresh (a saved copy that was reused needs no new save).
       - name: Save the Calamares and Mission Center packages
         if: ${{ success() && hashFiles('pkgcache/fresh-build') != '' }}
@@ -58,24 +58,31 @@ jobs:
         with:
           path: pkgcache
           key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
-
+ 
       - name: Make the results readable
         if: always()
         run: |
           sudo chown -R "$USER" out || true
           ls -lh out || true
-
+ 
+      # Version = the number of this workflow run, e.g. run 9 is v0.0.9-alpha.
+      - name: Give the ISO its version name
+        run: |
+          name="tackintosh-x86-64-v0.0.${{ github.run_number }}-alpha"
+          mv out/*.iso "out/$name.iso"
+          echo "ISO_NAME=$name" >> "$GITHUB_ENV"
+ 
       - name: Upload the ISO
         uses: actions/upload-artifact@v4
         with:
-          name: tackintosh-iso
+          name: ${{ env.ISO_NAME }}
           path: |
             out/*.iso
             out/build-report.txt
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
-
+ 
       - name: Upload the build report (also when the build failed)
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,3 +92,4 @@ jobs:
             out/build-report.txt
             out/logs/*.log
           if-no-files-found: ignore
+ 

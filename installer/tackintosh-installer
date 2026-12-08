@@ -33,7 +33,15 @@ fi
 mkdir -p /etc/calamares
 cp -a "$SRC/." /etc/calamares/
 
-calamares "$@" >>"$LOG" 2>&1
+# The installer hides "Erase disk" and friends while a partition on the disk is in use.
+# Release anything opened from the file manager (nothing on the disk is changed).
+findmnt -rno SOURCE,TARGET | while read -r src dir; do
+    case "$src:$dir" in /dev/*:/run/media/*|/dev/*:/media/*|/dev/*:/mnt/*) umount "$(printf '%b' "$dir")" || true ;; esac
+done
+swapoff -a || true
+lsblk -f >"$LOG" 2>&1
+
+calamares -d "$@" >>"$LOG" 2>&1
 code=$?
 if [ "$code" -ne 0 ]; then
     say_error "The installer stopped (code $code).\nDetails: $LOG"

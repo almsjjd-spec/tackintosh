@@ -88,6 +88,7 @@ step_branding() {
 EOF2
     done
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-logo.svg"
+    install -Dm644 "$ASSETS/tackintosh-launchpad.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-launchpad.svg"
 
     mkdir -p "$AIR/etc"
     echo "tackintosh" > "$AIR/etc/hostname"
@@ -388,6 +389,10 @@ step_config() {
         # The desktop overview opens from the BOTTOM-left corner instead of the top-left one,
         # so reaching for the logo no longer triggers it. Corner numbers: 0 top, 1 top-right,
         # 2 right, 3 bottom-right, 4 bottom, 5 bottom-left, 6 left, 7 top-left.
+        echo "[Effect-shakecursor]"
+        echo "Magnification=3"
+        echo "OverMagnification=0"
+        echo
         echo "[Effect-overview]"
         echo "BorderActivate=5"
         echo
@@ -416,7 +421,7 @@ step_config() {
     printf '[Formats]\nLANG=en_US.UTF-8\n'                            > "$C/plasma-localerc"
     printf '[Wallet]\nEnabled=false\n'                                > "$C/kwalletrc"
     # Spotlight-style search on Super+Space, Super+Q closes a window.
-    printf '[services][org.kde.krunner.desktop]\n_launch=Meta+Space\\tAlt+F2\\tSearch,Alt+Space\\tAlt+F2\\tSearch,KRunner\n\n[kwin]\nWindow Close=Alt+F4\\tMeta+Q,Alt+F4,Close Window\n' > "$C/kglobalshortcutsrc"
+    printf '[services][org.kde.krunner.desktop]\n_launch=Meta+Space\\tAlt+Space\\tAlt+F2\\tSearch\n\n[kwin]\nWindow Close=Alt+F4\\tMeta+Q,Alt+F4,Close Window\n' > "$C/kglobalshortcutsrc"
 
     local PREFER_DARK=0
     if [ "$VW" = "dark" ]; then PREFER_DARK=1; fi
@@ -719,7 +724,7 @@ step_taskmanager() {
     fi
     printf 'mission-center\n' >> "$PROFILE/packages.x86_64"
     mkdir -p "$AIR/etc/skel/.config"
-    printf '\n[services][io.missioncenter.MissionCenter.desktop]\n_launch=Ctrl+Shift+Esc,none,Mission Center\n' \
+    printf '\n[services][io.missioncenter.MissionCenter.desktop]\n_launch=Ctrl+Shift+Esc\n' \
         >> "$AIR/etc/skel/.config/kglobalshortcutsrc"
 }
 

@@ -1,51 +1,34 @@
 #!/usr/bin/env python3
-"""Removes the blur from the empty margins around windows.
-
-WhiteSur's window decoration asks KWin to blur 29 px beside the window and 12 px below it,
-which shows up as a frosted band at the bottom of every window that can't be clicked or
-used to resize the window. This keeps the blur only for the title bar (mask-top and its
-corners) and empties the side and bottom masks. The invisible "bounds" shapes are left
-alone, so the decoration keeps its layout.
+"""Fixes two things in WhiteSur's window frame:
+1. the light 12 px strip painted below every window (it looks like extra padding);
+2. the blur masks, which show as pale sharp corners behind the rounded top corners.
 """
-import re
 import sys
+import xml.etree.ElementTree as ET
 
-EMPTY = ("mask-bottom", "mask-bottomleft", "mask-bottomright", "mask-left", "mask-right")
+ET.register_namespace("", "http://www.w3.org/2000/svg")
+ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
 
-
-def degenerate(d):
-    m = re.match(r"\s*([mM])\s*(-?[\d.]+)[\s,]+(-?[\d.]+)", d)
-    return "%s%s %s z" % (m.group(1), m.group(2), m.group(3)) if m else d
-
-
-def fix_group(text, gid):
-    start = text.find('id="%s"' % gid)
-    if start < 0:
-        return text, 0
-    g0 = text.rfind("<g", 0, start)
-    g1 = text.find("</g>", start)
-    block = text[g0:g1]
-    changed = 0
-
-    def repl(m):
-        nonlocal changed
-        tag = m.group(0)
-        if 'fill="none"' in tag or " d=" not in tag:
-            return tag
-        new = re.sub(r'\bd="([^"]*)"', lambda x: 'd="%s"' % degenerate(x.group(1)), tag, count=1)
-        if new != tag:
-            changed += 1
-        return new
-
-    block = re.sub(r"<path\b[^>]*?/>", repl, block, flags=re.S)
-    return text[:g0] + block + text[g1:], changed
-
-
-total = 0
 for path in sys.argv[1:]:
-    text = open(path, encoding="utf-8").read()
-    for gid in EMPTY:
-        text, n = fix_group(text, gid)
-        total += n
-    open(path, "w", encoding="utf-8").write(text)
-print("emptied %d blur shapes in %d file(s)" % (total, len(sys.argv) - 1))
+    tree = ET.parse(path)
+    strips = masks = 0
+    for parent in list(tree.getroot().iter()):
+        for child in list(parent):
+            if child.get("id", "").startswith("mask-"):
+                parent.remove(child)
+                masks += 1
+    for group in tree.getroot().iter():
+        gid = group.get("id", "")
+        if not gid.startswith(("decoration-bottom", "decoration-inactive-bottom")):
+            continue
+        for shape in group.iter():
+            if shape.get("fill", "").lower() == "#f5f5f5":
+                shape.set("fill", "#000000")
+                shape.set("opacity", ".10")
+                strips += 1
+            elif shape.get("fill") == "#000000" and shape.get("opacity") in (".15", ".08"):
+                shape.set("opacity", "0")
+    tree.write(path, encoding="utf-8", xml_declaration=True)
+    print("%s: %d strips fixed, %d blur masks removed" % (path, strips, masks))
+    if not strips:
+        print("WARNING: bottom strip not found in " + path)

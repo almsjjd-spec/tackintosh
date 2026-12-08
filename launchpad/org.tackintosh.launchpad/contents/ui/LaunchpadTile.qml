@@ -19,12 +19,34 @@ MouseArea {
     property var sourceModel: null
     property int iconSize: 64
 
+    property bool draggable: false
+    property bool held: false
+    property point start
+
     signal launched()
+    signal dragged(real px, real py)
+    signal dropped(real px, real py)
+
+    preventStealing: draggable
+    onPressed: mouse => start = Qt.point(mouse.x, mouse.y)
+    onPositionChanged: mouse => {
+        if (!draggable || !pressed) return;
+        if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
+        held = true;
+        dragged(mouse.x, mouse.y);
+    }
+    onReleased: mouse => {
+        if (!held) return;
+        dropped(mouse.x, mouse.y);
+        // cleared after the click event, so a drop never starts the app
+        Qt.callLater(() => held = false);
+    }
+    onCanceled: held = false
 
     hoverEnabled: true
 
     onClicked: {
-        if (sourceModel && sourceModel.trigger(index, "", null)) {
+        if (!held && sourceModel && sourceModel.trigger(index, "", null)) {
             launched();
         }
     }

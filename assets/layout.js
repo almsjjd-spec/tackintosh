@@ -96,7 +96,7 @@ if (TACKMENU !== LAUNCHER) {
     var launchpad = dock.addWidget(LAUNCHER);
     safe(function () {
         launchpad.currentConfigGroup = ["General"];
-        launchpad.writeConfig("icon", "view-app-grid");
+        launchpad.writeConfig("icon", "tackintosh-launchpad");
         launchpad.writeConfig("alphaSort", true);
         if (LAUNCHER === "org.kde.plasma.kickoff") {
             launchpad.writeConfig("applicationsDisplay", 0);

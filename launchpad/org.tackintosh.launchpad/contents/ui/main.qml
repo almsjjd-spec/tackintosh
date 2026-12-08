@@ -80,6 +80,8 @@ PlasmoidItem {
             rootModel: rootModelInstance
             runnerModel: runnerModelInstance
             appsModel: launchpad.allApps
+            savedLayout: Plasmoid.configuration.slots
+            onLayoutEdited: layout => Plasmoid.configuration.slots = layout
 
             onInteractionConcluded: toggle()
         }
@@ -130,6 +132,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 anchors.margins: Kirigami.Units.smallSpacing
                 source: Plasmoid.icon
+                roundToIconSize: false
                 active: button.containsMouse
             }
         }

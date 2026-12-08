@@ -31,29 +31,86 @@ mkdir -p "$REPO/build"
 cp -r /usr/share/archiso/configs/releng "$PROFILE"
 sed -i 's/^CheckSpace/#CheckSpace/' "$PROFILE/pacman.conf"
 
+# ---- slow packages (Calamares and Mission Center come from the AUR and take a long time to build)
+# A finished copy of each is kept between builds (the workflow saves ./pkgcache). A saved copy is
+# only used when it still installs on today's Arch and none of its libraries went missing;
+# otherwise the package is built again from scratch. FORCE_REBUILD=1 always builds again.
+PKGCACHE="$REPO/pkgcache"
+LOCAL="$REPO/build/localrepo"
+mkdir -p "$PKGCACHE" "$OUT/logs"
+rm -f "$PKGCACHE/fresh-build"     # a marker from an older build must not count as new
+
+# cached_ok <package>: prints the reason and returns 1 if the saved copy cannot be used.
+cached_ok() {
+    local name="$1" f p missing=""
+    if [ "${FORCE_REBUILD:-0}" = "1" ]; then echo "a fresh build was requested"; return 1; fi
+    f="$(ls "$PKGCACHE/$name"-[0-9]*.pkg.tar.* 2>/dev/null | head -n1 || true)"
+    if [ -z "$f" ]; then echo "no saved copy yet"; return 1; fi
+    if ! pacman -U --noconfirm --needed "$f" >"$OUT/logs/cache-$name.log" 2>&1; then
+        echo "the saved copy no longer installs on the current Arch"; return 1
+    fi
+    while IFS= read -r p; do
+        [ -f "$p" ] && [ ! -L "$p" ] || continue
+        head -c 4 "$p" 2>/dev/null | grep -q 'ELF' || continue
+        if ldd "$p" 2>/dev/null | grep -q 'not found'; then missing="$p"; break; fi
+    done < <(pacman -Qlq "$name" 2>/dev/null)
+    if [ -n "$missing" ]; then echo "the saved copy needs a library that Arch has since changed ($missing)"; return 1; fi
+    return 0
+}
+
+# save_to_cache <package>: keeps the freshly built package for the next build.
+save_to_cache() {
+    local name="$1" f
+    rm -f "$PKGCACHE/$name"-[0-9]*.pkg.tar.*
+    for f in "$LOCAL/$name"-[0-9]*.pkg.tar.*; do
+        [ -f "$f" ] && cp "$f" "$PKGCACHE/"
+    done
+    touch "$PKGCACHE/fresh-build"
+}
+
 # The installer (Calamares) is not in Arch's normal repositories, so build it from the AUR.
 # If that fails, the ISO is still built, just without the installer.
-mkdir -p "$OUT/logs"
-log "Building the installer (Calamares) from the AUR"
-if bash "$REPO/scripts/build-calamares.sh" "$REPO/build/localrepo" > "$OUT/logs/calamares-build.log" 2>&1; then
-    log "Installer package built"
+if reason="$(cached_ok calamares)"; then
+    mkdir -p "$LOCAL"
+    cp "$PKGCACHE"/calamares-[0-9]*.pkg.tar.* "$LOCAL/"
+    log "Installer (Calamares): using the copy saved from an earlier build ($(basename "$(ls "$PKGCACHE"/calamares-[0-9]*.pkg.tar.* | head -n1)"))"
 else
-    {
-        echo "[tackintosh] WARNING: the installer could not be built. Last 40 lines of its log:"
-        tail -n 40 "$OUT/logs/calamares-build.log"
-    } | tee -a "$REPORT"
-    rm -rf "$REPO/build/localrepo"
+    log "Installer (Calamares): building it from the AUR ($reason)"
+    if bash "$REPO/scripts/build-calamares.sh" "$LOCAL" > "$OUT/logs/calamares-build.log" 2>&1; then
+        log "Installer package built"
+        save_to_cache calamares
+    else
+        {
+            echo "[tackintosh] WARNING: the installer could not be built. Last 40 lines of its log:"
+            tail -n 40 "$OUT/logs/calamares-build.log"
+        } | tee -a "$REPORT"
+        rm -rf "$LOCAL"
+    fi
 fi
 
 # The task manager (Mission Center) also comes from the AUR. If it fails, the ISO is still built.
-log "Building the task manager (Mission Center) from the AUR"
-if bash "$REPO/scripts/build-mission-center.sh" "$REPO/build/localrepo" > "$OUT/logs/mission-center-build.log" 2>&1; then
-    log "Task manager package built"
+if reason="$(cached_ok mission-center)"; then
+    mkdir -p "$LOCAL"
+    cp "$PKGCACHE"/mission-center-[0-9]*.pkg.tar.* "$LOCAL/"
+    log "Task manager (Mission Center): using the copy saved from an earlier build ($(basename "$(ls "$PKGCACHE"/mission-center-[0-9]*.pkg.tar.* | head -n1)"))"
 else
-    {
-        echo "[tackintosh] WARNING: the task manager could not be built. Last 30 lines of its log:"
-        tail -n 30 "$OUT/logs/mission-center-build.log"
-    } | tee -a "$REPORT"
+    log "Task manager (Mission Center): building it from the AUR ($reason)"
+    if bash "$REPO/scripts/build-mission-center.sh" "$LOCAL" > "$OUT/logs/mission-center-build.log" 2>&1; then
+        log "Task manager package built"
+        save_to_cache mission-center
+    else
+        {
+            echo "[tackintosh] WARNING: the task manager could not be built. Last 30 lines of its log:"
+            tail -n 30 "$OUT/logs/mission-center-build.log"
+        } | tee -a "$REPORT"
+    fi
+fi
+
+# One package list for the ISO build (the build scripts make it too, but not when both copies came from the saved ones).
+if ls "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1; then
+    rm -f "$LOCAL"/tackintosh-local.db* "$LOCAL"/tackintosh-local.files*
+    repo-add "$LOCAL/tackintosh-local.db.tar.gz" "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1 \
+        || echo "[tackintosh] WARNING: could not make the local package list" | tee -a "$REPORT"
 fi
 
 bash "$REPO/scripts/prepare.sh" "$PROFILE"

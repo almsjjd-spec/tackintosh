@@ -2,6 +2,11 @@ name: Build tackintosh ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      rebuild_packages:
+        description: "Build Calamares and Mission Center again instead of using the saved copies"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -16,12 +21,43 @@ jobs:
       - name: Get the project files
         uses: actions/checkout@v4
 
+      # Calamares and Mission Center take the longest to build. Finished copies are saved between
+      # builds. The saved set is replaced every week, and whenever the build scripts change.
+      - name: Work out the saved-packages name
+        id: pk
+        run: echo "week=$(date +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Get the saved Calamares and Mission Center packages
+        id: pkrestore
+        if: ${{ !inputs.rebuild_packages }}
+        uses: actions/cache/restore@v4
+        with:
+          path: pkgcache
+          key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
+          restore-keys: |
+            aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-
+
       - name: Build the ISO inside an Arch Linux container
         run: |
           docker run --rm --privileged \
+            -e FORCE_REBUILD="${{ inputs.rebuild_packages && '1' || '0' }}" \
             -v "$GITHUB_WORKSPACE:/repo" \
             archlinux:latest \
             bash /repo/scripts/ci-build.sh
+
+      - name: Make the saved packages readable
+        if: always()
+        run: |
+          sudo chown -R "$USER" pkgcache || true
+          ls -la pkgcache || true
+
+      # Only saved when something was built fresh (a saved copy that was reused needs no new save).
+      - name: Save the Calamares and Mission Center packages
+        if: ${{ success() && hashFiles('pkgcache/fresh-build') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: pkgcache
+          key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
 
       - name: Make the results readable
         if: always()

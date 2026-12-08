@@ -18,7 +18,10 @@ PlasmoidItem {
     id: root
 
     Plasmoid.icon: Plasmoid.configuration.icon
-    toolTipMainText: "tackintosh"
+    // No tooltip on hover: both texts are set to an empty string on purpose. (If the sub text
+    // is left unset, Plasma shows the description from metadata.json instead.)
+    toolTipMainText: ""
+    toolTipSubText: ""
 
     Sessions.SessionManagement {
         id: session

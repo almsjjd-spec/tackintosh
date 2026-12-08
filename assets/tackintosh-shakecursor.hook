@@ -10,5 +10,5 @@ When = PostTransaction
 Depends = bash
 Depends = grep
 Depends = coreutils
-Depends = findutils
+Depends = binutils
 Exec = /usr/bin/bash /usr/local/bin/tackintosh-shakecursor

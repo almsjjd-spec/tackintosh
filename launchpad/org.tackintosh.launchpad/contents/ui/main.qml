@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
 
@@ -94,9 +95,12 @@ PlasmoidItem {
                 ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
                 : null
 
+            // Fill the whole height of the dock (a square), so the icon is as big as the
+            // other apps in the dock instead of a small fixed size.
+            Layout.fillHeight: true
             Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
             Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+            Layout.preferredWidth: Math.max(Kirigami.Units.iconSizes.medium, height)
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
 
             hoverEnabled: true
@@ -115,8 +119,16 @@ PlasmoidItem {
                 }
             }
 
+            // The name shown when you hover over the icon, like for the other dock apps.
+            PlasmaCore.ToolTipArea {
+                anchors.fill: parent
+                mainText: "Launchpad"
+                subText: ""
+            }
+
             Kirigami.Icon {
                 anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
                 source: Plasmoid.icon
                 active: button.containsMouse
             }

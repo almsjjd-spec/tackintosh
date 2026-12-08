@@ -231,7 +231,9 @@ get_theme() {
         warn "could not download $name from $url"
         return 0
     fi
-    if runuser -u builder -- env HOME="$H" bash -c "cd '$H/src/$name' && bash ./install.sh" \
+    # TERM must be set: the WhiteSur GTK installer runs "setterm" for its spinner, and without a
+    # terminal type (as in this build container) it stops silently right after its first message.
+    if runuser -u builder -- env HOME="$H" TERM=xterm bash -c "cd '$H/src/$name' && bash ./install.sh" \
             </dev/null >"$LOGDIR/$name-install.log" 2>&1; then
         log "installed $name"
     else
@@ -259,6 +261,22 @@ step_themes() {
     if [ -d "$H/.config/Kvantum" ]; then
         cp -a "$H/.config/Kvantum/." "$AIR/usr/share/Kvantum/"
         rm -f "$AIR/usr/share/Kvantum/kvantum.kvconfig"
+    fi
+
+    # The WhiteSur widget style blurs a see-through background behind the WHOLE window, square
+    # corners and the strip below the window included. That is the odd blur band at the bottom
+    # of windows and the little blurry sharp corners at the top. Windows are solid instead
+    # (menus and the top bar / dock keep their frosted look).
+    local kv
+    for kv in "$AIR"/usr/share/Kvantum/*/*.kvconfig; do
+        [ -f "$kv" ] || continue
+        sed -i -E 's/^(translucent_windows|blurring|blur_translucent)=.*/\1=false/' "$kv"
+    done
+
+    # The GTK theme gives GTK apps (Firefox, Mission Center, ...) the WhiteSur look and the
+    # red/yellow/green window buttons. Without it they look like plain GNOME apps.
+    if ! ls "$H"/.themes/WhiteSur-Light >/dev/null 2>&1; then
+        warn "the WhiteSur GTK theme was not built - GTK apps will NOT have the traffic-light buttons"
     fi
 
     # Absolute links that point into the build user's home must point at /usr/share instead.
@@ -424,6 +442,37 @@ step_config() {
     if [ -n "$CURSOR" ]; then printf '[Icon Theme]\nInherits=%s\n' "$CURSOR" > "$AIR/etc/skel/.icons/default/index.theme"; fi
 }
 
+# ---------------------------------------------------------------- GTK4 / libadwaita apps
+# Mission Center and other new GNOME-style apps ignore the normal GTK theme: they only read
+# ~/.config/gtk-4.0/gtk.css. WhiteSur's installer can write that file (the "-l" option); it
+# is also where the red/yellow/green window buttons for those apps come from.
+step_gtk4() {
+    if ! ls "$H"/.themes/WhiteSur-Light >/dev/null 2>&1; then
+        warn "no WhiteSur GTK theme - skipping the styling of GTK4 apps"
+        return 0
+    fi
+    log "Styling GTK4 / libadwaita apps (window buttons)"
+    rm -rf "$H/.config/gtk-4.0"
+    if ! runuser -u builder -- env HOME="$H" TERM=xterm bash -c "cd '$H/src/WhiteSur-gtk-theme' && bash ./install.sh -l" \
+            </dev/null >"$LOGDIR/WhiteSur-gtk-libadwaita.log" 2>&1; then
+        warn "the GTK4 styling reported a problem (see logs/WhiteSur-gtk-libadwaita.log)"
+        tail -n 8 "$LOGDIR/WhiteSur-gtk-libadwaita.log" | sed 's/^/    /' | tee -a "$REPORT"
+    fi
+    local G="$H/.config/gtk-4.0" D="$AIR/etc/skel/.config/gtk-4.0"
+    if [ -f "$G/gtk-Light.css" ] && [ -f "$G/gtk-Dark.css" ]; then
+        mkdir -p "$D"
+        cp -a "$G/gtk-Light.css" "$G/gtk-Dark.css" "$D/"
+        [ -d "$G/assets" ]         && cp -a "$G/assets"         "$D/"
+        [ -d "$G/windows-assets" ] && cp -a "$G/windows-assets" "$D/"
+        # light by default, the dark file is added on top when a dark look is chosen
+        ln -sfn gtk-Light.css "$D/gtk.css"
+        ln -sfn gtk-Dark.css  "$D/gtk-dark.css"
+        log "GTK4 apps now use the WhiteSur look with traffic-light buttons"
+    else
+        warn "the GTK4 styling files were not created - Mission Center keeps its default window buttons"
+    fi
+}
+
 # ---------------------------------------------------------------- global themes (light + dark)
 # make_preview <output.png> <light|dark>: a small picture for the Global Theme list.
 make_preview() {
@@ -515,6 +564,8 @@ step_stock_themes() {
     install -Dm755 "$ASSETS/tackintosh-hide-stock.sh"   "$AIR/usr/local/bin/tackintosh-hide-stock"
     install -Dm644 "$ASSETS/tackintosh-hide-stock.hook" "$AIR/etc/pacman.d/hooks/50-tackintosh-hide-stock.hook"
     # Shorter "shake to find the pointer" (patched when KWin is installed, and after KWin updates).
+    # It needs objdump and readelf (binutils) to find the right spot in KWin.
+    printf 'binutils\n' >> "$PROFILE/packages.x86_64"
     install -Dm755 "$ASSETS/tackintosh-shakecursor.sh"   "$AIR/usr/local/bin/tackintosh-shakecursor"
     install -Dm644 "$ASSETS/tackintosh-shakecursor.hook" "$AIR/etc/pacman.d/hooks/51-tackintosh-shakecursor.hook"
     # "Refresh Desktop" in the right-click menu, with the icons flashing like Windows.
@@ -710,6 +761,19 @@ EOF
     install -Dm644 "$REPO/installer/tackintosh-installer.desktop" "$AIR/usr/share/applications/tackintosh-installer.desktop"
 }
 
+# mkarchiso copies airootfs without keeping file modes: everything ends up 644 unless it is
+# listed in profiledef.sh. That is why the installer said "missing executable permissions".
+step_permissions() {
+    log "Setting executable permissions"
+    local f n=0
+    for f in "$AIR"/usr/local/bin/*; do
+        [ -f "$f" ] || continue
+        printf 'file_permissions+=(["/usr/local/bin/%s"]="0:0:755")\n' "$(basename "$f")" >> "$PROFILE/profiledef.sh"
+        n=$((n + 1))
+    done
+    log "$n programs in /usr/local/bin are marked executable"
+}
+
 main() {
     PROFILE="${1:?usage: prepare.sh <profile-dir>}"
     AIR="$PROFILE/airootfs"
@@ -729,6 +793,8 @@ main() {
     step_desktop_and_services
     step_installer
     step_taskmanager
+    step_gtk4
+    step_permissions
     log "Profile ready"
 }
 

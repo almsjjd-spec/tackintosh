@@ -15,6 +15,9 @@ pacman-key --init
 pacman-key --populate archlinux
 sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
 pacman -Syu --noconfirm --needed archiso git sassc glib2 gtk3 libxml2 imagemagick which sudo base-devel
+# On current Arch the glib-compile-resources tool lives in glib2-devel. The GTK theme installer
+# needs it and silently gave up without it, so GTK apps got no WhiteSur look.
+pacman -S --noconfirm --needed glib2-devel || true
 # A normal user for building themes and packages (they refuse to run as root).
 id builder >/dev/null 2>&1 || useradd -m builder
 printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/builder

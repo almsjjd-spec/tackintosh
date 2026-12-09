@@ -10,13 +10,13 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
-- A Launchpad-style launcher: click the logo in the top bar for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
+- A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Top bar with a logo menu, window menus, system tray and clock
 - Centered, floating dock
-- Window buttons on the left, with rounded corners
+- Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
-- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
+- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
 - Original logo and wallpaper made for this project
 - A graphical installer (Calamares) to put tackintosh on a disk. Works on old BIOS computers and newer UEFI ones
 
@@ -37,9 +37,9 @@ If it won't boot, turn **Secure Boot** off in the BIOS settings and try again.
 ### In VirtualBox
 
 - Set Type to **Linux** and Version to **Arch Linux (64-bit)**
-- Give it 4 GB of RAM, 2 or more CPUs, and no virtual hard disk
+- Give it 4 GB of RAM, 2 or more CPUs, and a virtual hard disk with enough storage if you want to install the iso
 - Leave **Enable EFI** off for **BIOS** systems
-- Virtualization (VT-x or AMD-V) must be switched on in your PC's BIOS, otherwise only 32-bit systems are offered
+- Virtualization (VT-x or AMD-V) must be switched on in your PC's BIOS
 
 ## Install it on a disk
 

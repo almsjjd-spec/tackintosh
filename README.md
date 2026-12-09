@@ -96,9 +96,8 @@ See the latest release for the current list.
 
 ## Roadmap
 
-- Full-screen app grid (Application Dashboard) as the launcher
-- App name shown next to the logo in the top bar
 - WhiteSur login screen
+- A way to update **tackintosh** when people have already installed the os, An app that checks the os and the repo to download and install updates whenever the user likes it
 
 ## Credits
 
@@ -106,7 +105,6 @@ See the latest release for the current list.
 - [KDE Plasma](https://kde.org/plasma-desktop/) and [Arch Linux](https://archlinux.org), including the `archiso` tooling
 - [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
 - Build scripts written with help from Claude (Anthropic)
-- ChatGPT (OpenAI) — Assisted with troubleshooting, code review, and project refinement.
 
 ## License
 

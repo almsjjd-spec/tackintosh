@@ -29,10 +29,30 @@ Get the latest `.iso` from the [Releases](../../releases) page. Each release lis
 **Requirements:** a 64-bit PC, 4 GB of RAM or more, and a USB stick of 4 GB or more. Everything on the stick will be erased.
 
 1. **Write the ISO to the USB stick.** On Windows use [Rufus](https://rufus.ie) and choose **"Write in DD Image mode"** when it asks. [Balena Etcher](https://etcher.balena.io) also works.
-2. **Boot from the stick.** Restart and tap the boot-menu key as the logo appears. It depends on the maker: F12 on Dell, Lenovo and Acer, F9 on HP, F8 or Esc on ASUS, F11 or F12 on MSI and Gigabyte.
+2. **Boot from the stick.** Restart and tap the boot-menu key as the logo appears. The key depends on the maker, see [Boot keys by maker](#boot-keys-by-maker).
 3. **Pick "tackintosh live session"** in the menu and wait one to three minutes. It signs in automatically as `liveuser`, which has no password.
 
 If it won't boot, turn **Secure Boot** off in the BIOS settings and try again.
+
+### Boot keys by maker
+
+Tap the key over and over right after pressing the power button. On many laptops the F-keys need **Fn** held too (for example Fn+F12). If Windows starts too fast to catch it, hold **Shift** while clicking **Restart** in Windows, then choose **Use a device** or **Troubleshoot → UEFI Firmware Settings**.
+
+| Maker | Boot menu | BIOS / UEFI settings | Good to know |
+|---|---|---|---|
+| HP | Esc, then F9 | Esc, then F10 | Turn off **Fast Boot**. If tackintosh isn't listed, use **Customized Boot** and enter `\EFI\tackintosh\grubx64.efi` |
+| Dell | F12 | F2 | **Boot Sequence → Add Boot Option** can add tackintosh by hand |
+| Lenovo | F12 (Fn+F12) | F1 or F2 | Some IdeaPads have a small **Novo** pinhole button instead. Turn off **OS Optimized Defaults** if Secure Boot can't be switched off |
+| Acer | F12 | F2 | Turn on **F12 Boot Menu** in the BIOS first. Set a **Supervisor Password** before Secure Boot can be changed (you can clear it again after) |
+| ASUS | Esc (laptops), F8 (desktops) | F2 or Del | Secure Boot → set **OS Type** to **Other OS**. Turn off **Fast Boot** |
+| MSI | F11 | Del | Turn off **Fast Boot** / **MSI Fast Boot** |
+| Gigabyte / Aorus | F12 | Del | Secure Boot sits under **Boot → Windows 8/10 Features → Other OS** on many boards |
+| ASRock | F11 | F2 or Del | Turn off **Fast Boot** |
+| Toshiba / Dynabook | F12 | F2 | |
+| Samsung | F10 or Esc | F2 | Turn off **Fast BIOS Mode** |
+| Huawei / Honor | F12 | F2 | |
+| Microsoft Surface | Hold **Volume Down**, press power | Hold **Volume Up**, press power | Set Secure Boot to **None** |
+| Intel Mac | Hold **Option (⌥)** | (none) | Apple-silicon Macs (M1 and newer) can't run tackintosh |
 
 ### In VirtualBox
 
@@ -48,6 +68,7 @@ Boot the ISO as before, then double-click **Install tackintosh** on the desktop 
 > **The installer can erase a disk.** Choose carefully on the "Where to install" step, and unplug drives you want to keep safe. Try it in VirtualBox first if you can.
 
 - **Dual boot:** if the disk already has Windows, choose "Install alongside". The boot menu (GRUB) lists both systems.
+- **Windows still starts after installing?** Some computers (HP laptops especially) put Windows back in first place. Tap the boot-menu key once (see [Boot keys by maker](#boot-keys-by-maker)) and pick **tackintosh**; from then on tackintosh puts itself back at the top of the boot list every time it starts. If tackintosh isn't in that menu, open the BIOS settings, turn **Secure Boot** and **Fast Boot** off, and check the "Good to know" column for your maker. In Windows, turning off **Fast Startup** (Power Options) also helps. Prefer Windows as the default? Run `sudo systemctl disable tackintosh-bootorder.service`.
 - **If the installer window does not open:** start Konsole and run `tackintosh-installer`. The log is in `/tmp/tackintosh-installer.log`.
 - **After the first start:** a small background job sets up the package keys and picks fast download servers. It needs internet and runs once.
 

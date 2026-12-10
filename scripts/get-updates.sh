@@ -3,22 +3,51 @@
 # Run this in Konsole on the installed system (it asks for your password):
 #   curl -fsSL https://raw.githubusercontent.com/almsjjd-spec/tackintosh/main/scripts/get-updates.sh | sudo bash
 # It adds the [tackintosh] update repository, updates the system and installs tackintosh's parts
-# (Software Update and the HP boot-order fix).
-set -euo pipefail
+# (Software Update, the theme package and the HP boot-order fix).
+#
+# Older installs have tackintosh's theme, wallpapers and settings on disk as loose files that no
+# package owns. Installing tackintosh-desktop would stop with "exists in filesystem" for every one
+# of them, so tackintosh's parts are installed in a separate step that takes those files over.
+set -uo pipefail
 URL="https://almsjjd-spec.github.io/tackintosh/repo"
 B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"
 E2="# <<< tackintosh: update repository <<<"
 
-if [ "$(id -u)" -ne 0 ]; then echo "Please run it with sudo (see the top of this script)."; exit 1; fi
-if [ -d /run/archiso ]; then echo "This is the live session. Install tackintosh on a disk first."; exit 1; fi
+say()  { echo; echo "==> $*"; }
+fail() { echo; echo "ERROR: $*"; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail "Please run it with sudo (see the top of this script)."
+[ -d /run/archiso ]  && fail "This is the live session. Install tackintosh on a disk first."
+
+# A lock left behind by a crash or a failed update blocks everything. Only remove it when idle.
+if [ -e /var/lib/pacman/db.lck ]; then
+    pgrep -x pacman >/dev/null 2>&1 \
+        && fail "Another program is installing software right now. Try again when it has finished."
+    rm -f /var/lib/pacman/db.lck
+fi
 
 # Replace any older [tackintosh] block (an earlier version of this script used another address).
+say "Setting up the tackintosh update repository"
 tmp="$(mktemp)"
 awk -v b="$B2" -v e="$E2" '$0 == b { skip = 1; next } skip { if ($0 == e) skip = 0; next } { print }' \
     /etc/pacman.conf > "$tmp"
 printf '\n%s\n[tackintosh]\nSigLevel = Optional TrustAll\nServer = %s\n%s\n' "$B2" "$URL" "$E2" >> "$tmp"
 cat "$tmp" > /etc/pacman.conf
 rm -f "$tmp"
-pacman -Syu --needed --noconfirm tackintosh
+
+# 1. Bring the rest of the system up to date first, so step 2 only touches tackintosh's parts.
+say "Updating the system"
+pacman -Sy --noconfirm || fail "The package lists could not be downloaded. Check the internet connection."
+if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
+    pacman -S --noconfirm archlinux-keyring || fail "The package keys could not be updated."
+fi
+pacman -Su --noconfirm --ignore tackintosh,tackintosh-desktop,tackintosh-update,tackintosh-bootorder \
+    || fail "The system update stopped. Run it again, or run: sudo pacman -Syu"
+
+# 2. tackintosh's own parts. They take over the loose files from the older install.
+say "Installing tackintosh's parts"
+pacman -S --noconfirm --needed --overwrite '*' tackintosh \
+    || fail "tackintosh's parts could not be installed. Run: sudo pacman -S --overwrite '*' tackintosh"
+
 echo
-echo "Done. Software Update is in the app grid and in the logo menu after your next login."
+echo "Done. Restart the computer. Software Update is in the tackintosh logo menu."

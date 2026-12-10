@@ -1,18 +1,28 @@
 name: Publish tackintosh updates
 
-# Builds everything in packages/ and puts it in the [tackintosh] package repository
-# (the release called "repo" on this GitHub page). Installed tackintosh computers get these
-# through the Software Update app. Runs by itself when something in packages/ changes.
+# Builds everything in packages/ and publishes the [tackintosh] package repository on
+# GitHub Pages (https://<owner>.github.io/<repo>/repo). Installed tackintosh computers get
+# these through Software Update. It is not a release, so nobody downloads it by mistake.
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+# Runs by itself when something in packages/ changes.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "packages/**"
+      - "desktop-package/**"
+      - "assets/**"
+      - "launchpad/**"
+      - "tackmenu/**"
+      - "scripts/prepare.sh"
       - "scripts/build-tackintosh-packages.sh"
+      - "scripts/build-desktop-package.sh"
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: publish-repo
@@ -21,45 +31,86 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Get the project files (with history, for the version numbers)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Mission Center - reuse the published copy if the AUR version hasn't changed
+        id: mc
+        run: |
+          mkdir -p repo-out
+          ver="$(curl -fsSL 'https://aur.archlinux.org/rpc/v5/info?arg[]=mission-center' \
+                 | python3 -c 'import json,sys; r=json.load(sys.stdin)["results"]; print(r[0]["Version"] if r else "")' || true)"
+          owner="${GITHUB_REPOSITORY%%/*}"; name="${GITHUB_REPOSITORY#*/}"
+          file="mission-center-$ver-x86_64.pkg.tar.zst"
+          if [ -n "$ver" ] && curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file"; then
+            echo "Reusing $file"; echo "build=0" >> "$GITHUB_OUTPUT"
+          else
+            rm -f "repo-out/$file"; echo "Mission Center $ver will be built"; echo "build=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build the packages inside an Arch Linux container
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo" archlinux:latest bash -c '
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -e BUILD_MC="${{ steps.mc.outputs.build }}" archlinux:latest bash -c '
             set -e
+            pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null
             pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
             bash /repo/scripts/build-tackintosh-packages.sh /repo/repo-out "${{ github.repository }}"
+            # The theme, apps and settings (runs the same prepare.sh as the ISO build).
+            bash /repo/scripts/build-desktop-package.sh /repo/repo-out
+            # Mission Center (task manager), so installed computers get its updates too.
+            if [ "$BUILD_MC" = 1 ]; then
+              bash /repo/scripts/build-mission-center.sh /repo/repo-out \
+                || echo "WARNING: Mission Center could not be built - it is left out this time"
+            fi
             cd /repo/repo-out
+            rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
             repo-add tackintosh.db.tar.gz *.pkg.tar.zst
           '
           sudo chown -R "$USER" repo-out
-          cd repo-out
-          # pacman asks for tackintosh.db and tackintosh.files; GitHub can't store links, so real copies.
-          rm -f tackintosh.db tackintosh.files
-          cp tackintosh.db.tar.gz tackintosh.db
-          cp tackintosh.files.tar.gz tackintosh.files
-          rm -f tackintosh.db.tar.gz.old tackintosh.files.tar.gz.old
-          ls -lh
 
-      - name: Publish to the "repo" release
+      - name: Lay out the website
+        run: |
+          mkdir -p site/repo
+          cd repo-out
+          # GitHub Pages can't serve links, so tackintosh.db and tackintosh.files are real copies.
+          cp *.pkg.tar.zst tackintosh.db.tar.gz tackintosh.files.tar.gz ../site/repo/
+          cp tackintosh.db.tar.gz ../site/repo/tackintosh.db
+          cp tackintosh.files.tar.gz ../site/repo/tackintosh.files
+          cd ../site
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>tackintosh update repository</title>'
+            echo '<body style="font-family:sans-serif;max-width:40em;margin:3em auto;line-height:1.5">'
+            echo '<h1>tackintosh update repository</h1>'
+            echo '<p>This is where installed tackintosh computers get their updates (through the Software Update app).'
+            echo 'There is nothing to download here. To get tackintosh, go to the'
+            echo '<a href="https://github.com/${{ github.repository }}/releases">releases page</a>.</p>'
+            echo '<ul>'; for f in repo/*.pkg.tar.zst; do echo "<li>${f#repo/}</li>"; done; echo '</ul>'
+          } > index.html
+          find . -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publish on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Remove the old "repo" release (the repository moved to GitHub Pages)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view repo >/dev/null 2>&1; then
-            gh release create repo --title "tackintosh update repository" --latest=false \
-              --notes "Packages for the Software Update app. Not an ISO: download tackintosh from the other releases."
+          if gh release view repo >/dev/null 2>&1; then
+            gh release delete repo --cleanup-tag -y && echo "Old repo release removed"
+          else
+            echo "No old repo release"
           fi
-          # Packages first, then the package list, so the list never points at a missing file.
-          gh release upload repo repo-out/*.pkg.tar.zst --clobber
-          gh release upload repo repo-out/tackintosh.db repo-out/tackintosh.files \
-            repo-out/tackintosh.db.tar.gz repo-out/tackintosh.files.tar.gz --clobber
-          # Remove old versions that the new list no longer uses.
-          gh release view repo --json assets -q '.assets[].name' | while read -r a; do
-            [ -e "repo-out/$a" ] || gh release delete-asset repo "$a" -y
-          done
-          echo "Published:"; ls repo-out

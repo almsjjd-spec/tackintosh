@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tackintosh Settings Update
+Comment=Asks once after an update whether to apply new tackintosh default settings
+Exec=tackintosh-defaults --login
+Icon=preferences-desktop-theme-global
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

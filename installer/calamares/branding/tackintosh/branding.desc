@@ -17,11 +17,11 @@ strings:
     versionedName:       "tackintosh"
     shortVersionedName:  "tackintosh"
     bootloaderEntryName: "tackintosh"
-    productUrl:          "https://github.com/almsjjd-spec/claude-help"
-    supportUrl:          "https://github.com/almsjjd-spec/claude-help/issues"
-    knownIssuesUrl:      "https://github.com/almsjjd-spec/claude-help/issues"
-    releaseNotesUrl:     "https://github.com/almsjjd-spec/claude-help/releases"
-    donateUrl:           "https://github.com/almsjjd-spec/claude-help"
+    productUrl:          "https://github.com/almsjjd-spec/tackintosh"
+    supportUrl:          "https://github.com/almsjjd-spec/tackintosh/issues"
+    knownIssuesUrl:      "https://github.com/almsjjd-spec/tackintosh/issues"
+    releaseNotesUrl:     "https://github.com/almsjjd-spec/tackintosh/releases"
+    donateUrl:           "https://github.com/almsjjd-spec/tackintosh"
 
 # logo.svg and welcome.jpg are copied in when the ISO is built (see scripts/prepare.sh).
 images:

@@ -1,0 +1,27 @@
+# tackintosh-desktop: everything tackintosh adds to Arch (theme, WhiteSur, Launchpad, logo menu,
+# wallpapers, logo, settings for new users, small fixes and their pacman hooks) plus
+# "tackintosh Settings Update", which offers new default settings to existing users.
+#
+# Not built with makepkg alone: scripts/build-desktop-package.sh puts the files together first
+# (from scripts/prepare.sh) and fills in pkgver and _stage.
+pkgname=tackintosh-desktop
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="tackintosh's look, apps, settings and fixes"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-2.0-or-later')
+depends=('bash' 'python' 'python-pyqt6' 'binutils' 'kwin' 'plasma-desktop')
+install=tackintosh-desktop.install
+options=('!strip' '!debug')
+_stage=''
+source=('tackintosh-defaults' 'tackintosh-defaults.desktop' 'tackintosh-defaults-autostart.desktop')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+    [ -d "$_stage/usr" ] || { echo "no staged files - run scripts/build-desktop-package.sh"; return 1; }
+    cp -a "$_stage/." "$pkgdir/"
+    install -Dm755 tackintosh-defaults "$pkgdir/usr/bin/tackintosh-defaults"
+    install -Dm644 tackintosh-defaults.desktop "$pkgdir/usr/share/applications/tackintosh-defaults.desktop"
+    install -Dm644 tackintosh-defaults-autostart.desktop "$pkgdir/etc/xdg/autostart/tackintosh-defaults.desktop"
+}

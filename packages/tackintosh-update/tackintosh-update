@@ -71,6 +71,42 @@ def tackintosh_names():
     return set()
 
 
+def _repo_info(name):
+    try:
+        r = subprocess.run(["pacman", "--dbpath", DBPATH, "-Si", name],
+                           capture_output=True, text=True, timeout=30, env=check_env())
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    info = {}
+    for line in r.stdout.splitlines():
+        if ":" in line and not line.startswith(" "):
+            k, v = line.split(":", 1)
+            info[k.strip()] = v.strip()
+    return info if r.returncode == 0 else {}
+
+
+def _installed(name):
+    try:
+        return subprocess.run(["pacman", "-Q", name], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def missing_parts():
+    """tackintosh's own parts that aren't installed yet (they come with the next update)."""
+    meta = _repo_info("tackintosh")
+    if not meta:
+        return []
+    found = []
+    deps = [d for d in meta.get("Depends On", "").split() if d != "None"]
+    for name in deps + ["tackintosh"]:
+        name = re.split(r"[<>=]", name)[0]
+        if not _installed(name):
+            info = meta if name == "tackintosh" else _repo_info(name)
+            found.append((name, "not installed", info.get("Version", "")))
+    return found
+
+
 def plural(n, word):
     return f"{n} {word}" + ("" if n == 1 else "s")
 
@@ -84,8 +120,10 @@ def background_check():
         r = subprocess.run(["checkupdates"], env=check_env(), capture_output=True, text=True, timeout=900)
     except (OSError, subprocess.SubprocessError):
         return 0
-    updates = parse_updates(r.stdout)
-    if r.returncode != 0 or not updates:
+    if r.returncode not in (0, 2):
+        return 0
+    updates = parse_updates(r.stdout) + missing_parts()
+    if not updates:
         return 0
     # Only one notification per set of updates.
     key = hashlib.sha1("\n".join(sorted(" ".join(u) for u in updates)).encode()).hexdigest()
@@ -278,11 +316,13 @@ def run_window():
             state["last_check"] = when.toString(Qt.DateFormat.ISODate)
             save_state(state)
             self.updates = parse_updates(out)
-            if code == 2 or (code == 0 and not self.updates):
+            if code in (0, 2):
+                self.updates += missing_parts()
+            if code in (0, 2) and not self.updates:
                 self.show_state("tackintosh is up to date.",
                                 "Last checked " + when.toString("dddd, d MMMM 'at' h:mm ap") + ".",
                                 first=("Close", self.close), second=("Check Again", self.check))
-            elif code == 0:
+            elif code in (0, 2):
                 self.show_available()
             else:
                 self.show_state("Software Update can't check for updates right now.",
@@ -378,6 +418,9 @@ def run_window():
                 load = load_state()
                 load.pop("notified", None)
                 save_state(load)
+                if any(u[0] == "tackintosh-desktop" for u in self.updates) and shutil.which("tackintosh-defaults"):
+                    # New tackintosh settings: it lists exactly what would change and asks first.
+                    subprocess.Popen(["tackintosh-defaults", "--login"], start_new_session=True)
                 if self.restart:
                     self.show_state("Updates installed.", "Restart the computer to finish updating.",
                                     first=("Restart…", self.reboot), second=("Later", self.close), progress=100)

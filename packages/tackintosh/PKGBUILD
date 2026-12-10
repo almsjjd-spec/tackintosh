@@ -1,0 +1,10 @@
+# The "tackintosh" package holds nothing itself: it pulls in all of tackintosh's own parts.
+# Add a new part here (in depends) and every installed tackintosh gets it with its next update.
+pkgname=tackintosh
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="tackintosh: all of its own parts"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-2.0-or-later')
+depends=('tackintosh-update' 'tackintosh-bootorder' 'tackintosh-desktop')

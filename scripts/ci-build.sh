@@ -125,7 +125,30 @@ if ls "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1; then
         || echo "[tackintosh] WARNING: could not make the local package list" | tee -a "$REPORT"
 fi
 
+# Remember which files Arch's live profile brings, so the desktop package below can tell
+# tackintosh's own files apart from them.
+(cd "$PROFILE/airootfs" && find . -mindepth 1 \( -type f -o -type l \) | sed 's|^\./||' | sort) \
+    > "$REPO/build/releng-airootfs.list"
+
 bash "$REPO/scripts/prepare.sh" "$PROFILE"
+
+# tackintosh-desktop: everything prepare.sh just added (theme, Launchpad, menu, settings, fixes)
+# becomes one package, so installed computers get changes to it through Software Update.
+# If it can't be built, the files simply stay in the ISO the old way.
+log "tackintosh-desktop: packaging the theme, apps and settings"
+if bash "$REPO/scripts/build-desktop-package.sh" "$LOCAL" "$PROFILE" "$REPO/build/releng-airootfs.list" \
+        > "$OUT/logs/desktop-package.log" 2>&1; then
+    log "$(grep -h 'built tackintosh-desktop\|moved ' "$OUT/logs/desktop-package.log" | tr '\n' ' ')"
+    rm -f "$LOCAL"/tackintosh-local.db* "$LOCAL"/tackintosh-local.files*
+    repo-add "$LOCAL/tackintosh-local.db.tar.gz" "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1 \
+        || echo "[tackintosh] WARNING: could not update the local package list" | tee -a "$REPORT"
+else
+    {
+        echo "[tackintosh] WARNING: tackintosh-desktop could not be packaged - its files stay in the ISO,"
+        echo "[tackintosh]          but installed computers won't get theme and menu changes as updates. Last 30 lines:"
+        tail -n 30 "$OUT/logs/desktop-package.log"
+    } | tee -a "$REPORT"
+fi
 
 # Software Update goes into the ISO. When it is installed, it also adds the [tackintosh]
 # repository to the system's pacman.conf, so installed computers can get updates.
@@ -133,8 +156,20 @@ if ls "$LOCAL"/tackintosh-update-*.pkg.tar.* >/dev/null 2>&1; then
     if ! grep -q '^\[tackintosh-local\]' "$PROFILE/pacman.conf"; then
         printf '\n[tackintosh-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$LOCAL" >> "$PROFILE/pacman.conf"
     fi
-    printf 'tackintosh-update\n' >> "$PROFILE/packages.x86_64"
-    log "Adding Software Update"
+    # Every part of tackintosh that was built (Software Update, boot-order fix, ...) goes in.
+    for d in "$REPO"/packages/*/ "$REPO"/desktop-package/; do
+        n="$(basename "$d")"
+        [ "$n" = desktop-package ] && n=tackintosh-desktop
+        # The "tackintosh" package needs all the parts; leave it out if one of them is missing.
+        if [ "$n" = tackintosh ] && ! ls "$LOCAL"/tackintosh-desktop-[0-9]*.pkg.tar.* >/dev/null 2>&1; then
+            log "Leaving out the tackintosh package (tackintosh-desktop is missing)"
+            continue
+        fi
+        if ls "$LOCAL/$n"-[0-9]*.pkg.tar.* >/dev/null 2>&1; then
+            printf '%s\n' "$n" >> "$PROFILE/packages.x86_64"
+            log "Adding $n"
+        fi
+    done
 else
     echo "[tackintosh] WARNING: Software Update was not built - this ISO can't update itself" | tee -a "$REPORT"
 fi
@@ -238,6 +273,16 @@ if [ -d "$SAF/usr/share" ]; then
         log "Software Update: in the ISO, and the [tackintosh] update repository is set up"
     else
         log "WARNING: Software Update or the [tackintosh] repository is missing from the ISO"
+    fi
+    if [ -d "$SAF/var/lib/pacman/local" ] && ls -d "$SAF"/var/lib/pacman/local/tackintosh-desktop-* >/dev/null 2>&1; then
+        log "tackintosh-desktop: installed as a package (theme, menu and settings get updates)"
+    else
+        log "WARNING: tackintosh-desktop is not installed as a package - theme changes won't arrive as updates"
+    fi
+    if [ -L "$SAF/etc/systemd/system/multi-user.target.wants/tackintosh-bootorder.service" ]; then
+        log "HP fix: tackintosh-bootorder.service is in the ISO and switched on"
+    else
+        log "WARNING: the HP boot-order fix (tackintosh-bootorder.service) is missing from the ISO"
     fi
     if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.tackmenu/metadata.json" ]; then
         log "Logo menu: shut down / restart menu is in the ISO"

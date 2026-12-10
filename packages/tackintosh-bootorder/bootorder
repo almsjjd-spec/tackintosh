@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Puts the tackintosh boot entry first in the UEFI boot order, and adds the entry again
+# if the computer's firmware deleted it. Runs once each time tackintosh starts.
+set -uo pipefail
+export LC_ALL=C
+LOADER='\EFI\tackintosh\grubx64.efi'
+
+say() { echo "tackintosh-bootorder: $*"; }
+
+[ -d /sys/firmware/efi ] || { say "not started in UEFI mode, nothing to do"; exit 0; }
+# In the live session it does nothing, except when the installer runs it right after installing.
+[ -d /run/archiso ] && [ -z "${TACK_BOOTORDER_NOW:-}" ] && exit 0
+command -v efibootmgr >/dev/null || { say "efibootmgr is missing"; exit 0; }
+
+list="$(efibootmgr -v 2>/dev/null)" || { say "can't read the boot list"; exit 0; }
+
+# tackintosh entries: the ones that start \EFI\tackintosh\..., or are simply called tackintosh.
+ours="$(printf '%s\n' "$list" | grep -iE '^Boot[0-9A-F]{4}' \
+        | grep -iE '\\EFI\\tackintosh\\|^Boot[0-9A-F]{4}\*?[[:space:]]+tackintosh([[:space:]]|$)' \
+        | sed -E 's/^Boot([0-9A-Fa-f]{4}).*/\1/' | tr 'a-f' 'A-F')"
+current="$(printf '%s\n' "$list" | sed -n 's/^BootCurrent: *//p' | tr 'a-f' 'A-F')"
+
+pick=""
+if [ -n "$current" ] && printf '%s\n' "$ours" | grep -qx "$current"; then
+    pick="$current"                                  # the entry we started from right now
+elif [ -n "$ours" ]; then
+    pick="$(printf '%s\n' "$ours" | head -n1)"
+fi
+
+# The firmware deleted our entry: add it again, pointing at the EFI partition we use.
+if [ -z "$pick" ]; then
+    esp=""
+    for m in /boot/efi /efi /boot; do
+        if [ "$(findmnt -no FSTYPE "$m" 2>/dev/null)" = "vfat" ]; then esp="$m"; break; fi
+    done
+    if [ -z "$esp" ] || [ ! -f "$esp/EFI/tackintosh/grubx64.efi" ]; then
+        say "no tackintosh entry and no tackintosh boot loader found, leaving the boot list alone"
+        exit 0
+    fi
+    part="$(findmnt -no SOURCE "$esp")"
+    disk="/dev/$(lsblk -no PKNAME "$part" | head -n1)"
+    num="$(cat "/sys/class/block/$(basename "$part")/partition" 2>/dev/null)"
+    if [ -z "$num" ] || [ "$disk" = "/dev/" ]; then say "can't work out the EFI partition"; exit 0; fi
+    efibootmgr --quiet --create --disk "$disk" --part "$num" --label tackintosh --loader "$LOADER" \
+        || { say "could not add the tackintosh entry"; exit 0; }
+    say "added the tackintosh entry again"
+    list="$(efibootmgr -v 2>/dev/null)"
+    pick="$(printf '%s\n' "$list" | grep -iE '\\EFI\\tackintosh\\' \
+            | sed -E 's/^Boot([0-9A-Fa-f]{4}).*/\1/' | tr 'a-f' 'A-F' | head -n1)"
+    [ -n "$pick" ] || exit 0
+fi
+
+order="$(printf '%s\n' "$list" | sed -n 's/^BootOrder: *//p' | tr 'a-f' 'A-F')"
+first="${order%%,*}"
+if [ "$first" = "$pick" ]; then
+    say "tackintosh ($pick) is already first"
+    exit 0
+fi
+rest="$(printf '%s' "$order" | tr ',' '\n' | grep -vx "$pick" | paste -sd, -)"
+new="$pick${rest:+,$rest}"
+if efibootmgr --quiet --bootorder "$new"; then
+    say "boot order was $order, now $new"
+else
+    say "could not change the boot order"
+fi
+exit 0

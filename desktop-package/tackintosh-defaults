@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+# tackintosh Settings Update: offers new tackintosh default settings to an existing account.
+#
+# New users get tackintosh's settings from /etc/skel when the account is made. Later changes to
+# those defaults would never reach existing accounts, so this tool compares:
+#   the new defaults            /usr/share/tackintosh/defaults/<light|dark>/
+#   the defaults last offered   ~/.local/share/tackintosh/defaults/baseline/
+#   your current settings       ~/.config/..., ~/.gtkrc-2.0, ...
+# and lists every single setting that would change (file, section, setting, your value, new
+# value). Only what you tick is changed, and a backup is made first. A setting you changed
+# yourself is only offered when tackintosh changed that same default.
+#
+#   tackintosh-defaults --login   at login: asks only when there's something new (autostart)
+#   tackintosh-defaults --open    always opens the window
+#   tackintosh-defaults --list    prints what would change, changes nothing
+# SPDX-License-Identifier: GPL-2.0-or-later
+import filecmp
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+DEFAULTS = "/usr/share/tackintosh/defaults"
+LAYOUT = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
+STATE = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share"), "tackintosh/defaults")
+BACKUPS = os.path.join(os.path.dirname(STATE), "settings-backups")
+LIVE = os.path.isdir("/run/archiso")
+HEADER = re.compile(r"^\s*(\[.*\])\s*$")
+NOT_SETTINGS = (".local/", ".cache/")
+WHOLE_FILE_SUFFIXES = (".css", ".json", ".jsonc", ".js", ".svg", ".png", ".jpg", ".qml")
+
+NAMES = {
+    ".config/kdeglobals": "Colors, fonts, icons and app style",
+    ".config/kwinrc": "Windows, window buttons and effects",
+    ".config/plasmarc": "Plasma style (top bar and dock look)",
+    ".config/kcminputrc": "Mouse pointer",
+    ".config/kscreenlockerrc": "Screen locking",
+    ".config/baloofilerc": "File search indexing",
+    ".config/ksplashrc": "Splash screen after login",
+    ".config/plasma-localerc": "Language and formats",
+    ".config/kwalletrc": "Password wallet",
+    ".config/kglobalshortcutsrc": "Keyboard shortcuts",
+    ".config/gtk-3.0/settings.ini": "GTK 3 apps (look and fonts)",
+    ".config/gtk-4.0/settings.ini": "GTK 4 apps (look and fonts)",
+    ".config/gtk-4.0/gtk.css": "GTK 4 apps (window buttons and colors)",
+    ".config/Kvantum/kvantum.kvconfig": "App style (Kvantum)",
+    ".config/fastfetch/config.jsonc": "Fastfetch",
+    ".gtkrc-2.0": "GTK 2 apps (look and fonts)",
+    ".icons/default/index.theme": "Pointer in older apps",
+}
+
+
+# ------------------------------------------------------------------ settings files
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def is_ini(path):
+    if path.endswith(WHOLE_FILE_SUFFIXES):
+        return False
+    text = read_text(path) or ""
+    return path.endswith(".gtkrc-2.0") or any(HEADER.match(l) for l in text.splitlines()[:200])
+
+
+def parse_ini(path):
+    """{(section, key): value}, in file order. Lines before the first [section] use section ''."""
+    out = {}
+    text = read_text(path)
+    if text is None:
+        return out
+    group = ""
+    for line in text.splitlines():
+        m = HEADER.match(line)
+        if m:
+            group = m.group(1)
+            continue
+        s = line.strip()
+        if not s or s[0] in "#;" or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        out[(group, k.strip())] = v.strip()
+    return out
+
+
+def set_ini(path, group, key, value):
+    lines = (read_text(path) or "").splitlines()
+    heads = [(i, HEADER.match(l).group(1)) for i, l in enumerate(lines) if HEADER.match(l)]
+    start = end = None
+    if group == "":
+        start, end = 0, (heads[0][0] if heads else len(lines))
+    else:
+        for n, (i, h) in enumerate(heads):
+            if h == group:
+                start, end = i + 1, (heads[n + 1][0] if n + 1 < len(heads) else len(lines))
+                break
+    new_line = f"{key}={value}"
+    if start is None:                       # section missing: add it at the end
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines += [group, new_line]
+    else:
+        for i in range(start, end):
+            t = lines[i].strip()
+            if t and t[0] not in "#;" and "=" in t and t.split("=", 1)[0].strip() == key:
+                lines[i] = new_line
+                break
+        else:
+            at = end
+            while at > start and not lines[at - 1].strip():
+                at -= 1
+            lines.insert(at, new_line)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def same_file(a, b):
+    try:
+        return filecmp.cmp(a, b, shallow=False)
+    except OSError:
+        return False
+
+
+# ------------------------------------------------------------------ what would change
+def variant():
+    v = parse_ini(os.path.join(HOME, ".config/kdeglobals")).get(("[KDE]", "LookAndFeelPackage"), "")
+    if v.endswith("-dark") and os.path.isdir(os.path.join(DEFAULTS, "dark")):
+        return "dark"
+    return "light"
+
+
+def new_version():
+    return (read_text(os.path.join(DEFAULTS, "version")) or "").strip()
+
+
+def applied_version():
+    return (read_text(os.path.join(STATE, "applied-version")) or "").strip()
+
+
+def find_changes():
+    """List of dicts: kind ini|file|layout|scale, rel, group, key, now, new, checked."""
+    items = []
+    src = os.path.join(DEFAULTS, variant())
+    base_dir = os.path.join(STATE, "baseline")
+    have_base = os.path.isdir(base_dir)
+    for root, _dirs, files in os.walk(src):
+        for name in sorted(files):
+            new = os.path.join(root, name)
+            rel = os.path.relpath(new, src)
+            if rel.startswith(NOT_SETTINGS):
+                continue
+            base = os.path.join(base_dir, rel)
+            cur = os.path.join(HOME, rel)
+            if is_ini(new):
+                nv, bv, cv = parse_ini(new), parse_ini(base), parse_ini(cur)
+                for (g, k), v in nv.items():
+                    if have_base and bv.get((g, k)) == v:
+                        continue                # tackintosh didn't change this one: yours stays
+                    if cv.get((g, k)) == v:
+                        continue                # already set
+                    items.append(dict(kind="ini", rel=rel, group=g, key=k, now=cv.get((g, k)), new=v,
+                                      checked=True))
+            else:
+                if have_base and same_file(base, new):
+                    continue
+                if same_file(cur, new):
+                    continue
+                items.append(dict(kind="file", rel=rel, group="", key="", now=os.path.exists(cur),
+                                  new=None, checked=True))
+    # Top bar and dock: never ticked by default, because it removes your own panels and widgets.
+    base_layout = os.path.join(STATE, "baseline-layout.js")
+    if os.path.exists(LAYOUT) and os.path.exists(base_layout) and not same_file(base_layout, LAYOUT):
+        items.append(dict(kind="layout", rel="", group="", key="", now=None, new=None, checked=False))
+    # Screen scale: only when tackintosh's default scale changed.
+    new_scale = (read_text(os.path.join(DEFAULTS, "scale")) or "").strip()
+    old_scale = (read_text(os.path.join(STATE, "baseline-scale")) or "").strip()
+    if new_scale and old_scale and new_scale != old_scale:
+        items.append(dict(kind="scale", rel="", group="", key="", now=None, new=new_scale, checked=True))
+    return items
+
+
+def describe(item):
+    """(where, setting, now, new) in words."""
+    if item["kind"] == "layout":
+        return ("Top bar and dock", "Rebuild them with the tackintosh layout",
+                "your panels", "tackintosh layout (removes widgets and panels you added)")
+    if item["kind"] == "scale":
+        pct = f"{round(float(item['new']) * 100)}%" if item["new"].replace(".", "", 1).isdigit() else item["new"]
+        return ("Displays", "Scale of every screen", "your scale", pct)
+    where = NAMES.get(item["rel"], item["rel"])
+    if item["kind"] == "file":
+        return (where, f"Whole file ~/{item['rel']}", "your version" if item["now"] else "missing",
+                "tackintosh version")
+    section = " › ".join(re.findall(r"\[([^\]]*)\]", item["group"])) or "(top)"
+    return (where, f"{section} › {item['key']}", "not set" if item["now"] is None else item["now"], item["new"])
+
+
+# ------------------------------------------------------------------ applying
+def save_state():
+    os.makedirs(STATE, exist_ok=True)
+    base = os.path.join(STATE, "baseline")
+    shutil.rmtree(base, ignore_errors=True)
+    shutil.copytree(os.path.join(DEFAULTS, variant()), base, symlinks=True,
+                    ignore=shutil.ignore_patterns(".local"))
+    if os.path.exists(LAYOUT):
+        shutil.copyfile(LAYOUT, os.path.join(STATE, "baseline-layout.js"))
+    scale = os.path.join(DEFAULTS, "scale")
+    if os.path.exists(scale):
+        shutil.copyfile(scale, os.path.join(STATE, "baseline-scale"))
+    with open(os.path.join(STATE, "applied-version"), "w") as f:
+        f.write(new_version() + "\n")
+
+
+def apply(items):
+    """Backs up every file that changes, then changes only the given items. Returns the backup folder."""
+    stamp = time.strftime("%Y-%m-%d_%H%M%S")
+    backup = os.path.join(BACKUPS, stamp)
+    src = os.path.join(DEFAULTS, variant())
+    for rel in sorted({i["rel"] for i in items if i["rel"]}):
+        cur = os.path.join(HOME, rel)
+        if os.path.exists(cur):
+            os.makedirs(os.path.dirname(os.path.join(backup, rel)), exist_ok=True)
+            shutil.copy2(cur, os.path.join(backup, rel))
+    for i in items:
+        if i["kind"] == "ini":
+            set_ini(os.path.join(HOME, i["rel"]), i["group"], i["key"], i["new"])
+        elif i["kind"] == "file":
+            dst = os.path.join(HOME, i["rel"])
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(src, i["rel"]), dst)
+        elif i["kind"] == "layout":
+            apply_layout(backup)
+        elif i["kind"] == "scale":
+            apply_scale(i["new"])
+    for cmd in (["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],):
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return backup
+
+
+def apply_layout(backup):
+    appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
+    if os.path.exists(appletsrc):
+        os.makedirs(os.path.join(backup, ".config"), exist_ok=True)
+        shutil.copy2(appletsrc, os.path.join(backup, ".config", os.path.basename(appletsrc)))
+    script = "panels().forEach(function (p) { p.remove(); });\n" + (read_text(LAYOUT) or "")
+    try:
+        subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript",
+                        script], capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def apply_scale(scale):
+    try:
+        out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
+        outs = [l.split()[2] for l in re.sub(r"\x1b\[[0-9;]*m", "", out).splitlines()
+                if l.startswith("Output:") and len(l.split()) > 2]
+        if outs:
+            subprocess.run(["kscreen-doctor"] + [f"output.{o}.scale.{scale}" for o in outs],
+                           capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+# ------------------------------------------------------------------ window
+def run_window(items):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QFont, QIcon
+    from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTreeWidget,
+                                 QTreeWidgetItem, QVBoxLayout, QWidget)
+
+    app = QApplication(sys.argv)
+    app.setApplicationDisplayName("tackintosh Settings Update")
+    app.setDesktopFileName("tackintosh-defaults")
+
+    win = QWidget()
+    win.setWindowTitle("tackintosh Settings Update")
+    win.setWindowIcon(QIcon.fromTheme("preferences-desktop-theme-global"))
+    win.resize(780, 560)
+    lay = QVBoxLayout(win)
+    lay.setContentsMargins(24, 20, 24, 18)
+    lay.setSpacing(12)
+
+    title = QLabel("tackintosh has new default settings")
+    f = title.font()
+    f.setPointSizeF(f.pointSizeF() * 1.35)
+    f.setWeight(QFont.Weight.DemiBold)
+    title.setFont(f)
+    lay.addWidget(title)
+    files = len({describe(i)[0] for i in items})
+    intro = QLabel(
+        f"These are all the settings in your account that would change: {len(items)} "
+        f"setting{'s' if len(items) != 1 else ''} in {files} area{'s' if files != 1 else ''}. "
+        "<b>Only ticked settings change.</b> Everything else stays exactly as you have it. "
+        "Before anything changes, the affected files are copied to "
+        "<i>~/.local/share/tackintosh/settings-backups/</i>.")
+    intro.setWordWrap(True)
+    lay.addWidget(intro)
+
+    tree = QTreeWidget()
+    tree.setHeaderLabels(["Setting", "Your setting now", "New setting"])
+    tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+    tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+    tree.header().setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
+    tree.setColumnWidth(1, 170)
+    tree.setColumnWidth(2, 170)
+    tree.setUniformRowHeights(True)
+    groups = {}
+    rows = []
+    for i in items:
+        where, setting, now, new = describe(i)
+        top = groups.get(where)
+        if top is None:
+            top = QTreeWidgetItem([where, "", ""])
+            top.setFlags(top.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
+            bf = top.font(0)
+            bf.setWeight(QFont.Weight.DemiBold)
+            top.setFont(0, bf)
+            tree.addTopLevelItem(top)
+            groups[where] = top
+        row = QTreeWidgetItem([setting, str(now), str(new)])
+        for c, text in enumerate((setting, str(now), str(new))):
+            row.setToolTip(c, text)
+        row.setFlags(row.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+        row.setCheckState(0, Qt.CheckState.Checked if i["checked"] else Qt.CheckState.Unchecked)
+        top.addChild(row)
+        rows.append((row, i))
+    for where, top in groups.items():
+        top.setText(0, f"{where}  ({top.childCount()})")
+        top.setFirstColumnSpanned(True)
+        top.setExpanded(top.childCount() <= 8)
+    lay.addWidget(tree, 1)
+
+    note = QLabel("Not Now asks again at the next login. Keep My Settings changes nothing and doesn't ask "
+                  "about these again. Settings you untick are kept as they are and aren't asked about again.")
+    note.setWordWrap(True)
+    note.setEnabled(False)
+    lay.addWidget(note)
+
+    row_l = QHBoxLayout()
+    later = QPushButton("Not Now")
+    keep = QPushButton("Keep My Settings")
+    go = QPushButton("Apply Ticked Settings")
+    go.setDefault(True)
+    row_l.addWidget(later)
+    row_l.addStretch(1)
+    row_l.addWidget(keep)
+    row_l.addWidget(go)
+    lay.addLayout(row_l)
+
+    def keep_all():
+        save_state()
+        win.close()
+
+    def do_apply():
+        chosen = [i for r, i in rows if r.checkState(0) == Qt.CheckState.Checked]
+        backup = apply(chosen) if chosen else ""
+        save_state()
+        tree.hide()
+        note.hide()
+        title.setText("Settings updated" if chosen else "Nothing was changed")
+        intro.setText(
+            (f"{len(chosen)} setting{'s' if len(chosen) != 1 else ''} changed. A copy of your previous files is in "
+             f"<i>{backup.replace(HOME, '~')}</i>. Log out and back in to see every change.")
+            if chosen else "Your settings stay as they are.")
+        keep.hide()
+        later.hide()
+        go.setText("Close")
+        go.clicked.disconnect()
+        go.clicked.connect(win.close)
+        if chosen:
+            out = QPushButton("Log Out…")
+            out.clicked.connect(lambda: subprocess.Popen(
+                ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptLogout"]))
+            row_l.insertWidget(2, out)
+
+    later.clicked.connect(win.close)
+    keep.clicked.connect(keep_all)
+    go.clicked.connect(do_apply)
+    win.show()
+    return app.exec()
+
+
+def run_nothing_window():
+    from PyQt6.QtWidgets import QApplication, QMessageBox
+    app = QApplication(sys.argv)
+    app.setApplicationDisplayName("tackintosh Settings Update")
+    QMessageBox.information(None, "tackintosh Settings Update",
+                            "Your settings already have all of tackintosh's current defaults.")
+    return 0
+
+
+def main():
+    if LIVE or not os.path.isdir(DEFAULTS):
+        return 0
+    mode = sys.argv[1] if len(sys.argv) > 1 else "--open"
+    if mode == "--login" and new_version() and new_version() == applied_version():
+        return 0
+    items = find_changes()
+    if mode == "--list":
+        for i in items:
+            print(" | ".join(str(x) for x in describe(i)), "" if i["checked"] else "(not ticked)")
+        print(f"{len(items)} change(s); variant {variant()}; defaults {new_version()}, account {applied_version() or 'never'}")
+        return 0
+    if not items:
+        save_state()
+        return run_nothing_window() if mode == "--open" else 0
+    if mode == "--login":
+        time.sleep(8)            # let the desktop finish starting
+    return run_window(items)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

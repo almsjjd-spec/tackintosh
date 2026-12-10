@@ -9,7 +9,8 @@ set -euo pipefail
 
 OUT="${1:?usage: build-tackintosh-packages.sh <out-dir> [owner/repo]}"
 GH="${2:-${TACK_GITHUB_REPO:-almsjjd-spec/tackintosh}}"
-REPO_URL="https://github.com/$GH/releases/download/repo"
+OWNER="${GH%%/*}"; NAME="${GH#*/}"
+REPO_URL="https://${OWNER,,}.github.io/$NAME/repo"   # GitHub Pages, not a release
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 H=/home/builder
 

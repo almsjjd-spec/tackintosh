@@ -82,6 +82,11 @@ SDDM
     systemctl enable tackintosh-firstboot.service >/dev/null 2>&1 \
         || ln -sfn /etc/systemd/system/tackintosh-firstboot.service \
                    /etc/systemd/system/multi-user.target.wants/tackintosh-firstboot.service
+    # --- Keep tackintosh first in the UEFI boot list (some HP/Lenovo/Dell firmware and
+    #     Windows updates put Windows Boot Manager back in front).
+    systemctl enable tackintosh-bootorder.service >/dev/null 2>&1 \
+        || ln -sfn /usr/lib/systemd/system/tackintosh-bootorder.service \
+                   /etc/systemd/system/multi-user.target.wants/tackintosh-bootorder.service
     log "live-session leftovers removed"
 }
 
@@ -90,6 +95,9 @@ finish() {
     # you created has administrator rights (sudo).
     passwd -l root >/dev/null 2>&1 || true
     chsh -s /bin/bash root >/dev/null 2>&1 || true
+
+    # The bootloader was just installed: make sure its entry exists and is first.
+    TACK_BOOTORDER_NOW=1 /usr/lib/tackintosh-bootorder/bootorder || true
 
     # The installer is not needed on the installed system.
     pacman -Rdd --noconfirm calamares >/dev/null 2>&1 || true

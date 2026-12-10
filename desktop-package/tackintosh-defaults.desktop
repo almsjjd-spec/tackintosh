@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=tackintosh Settings Update
+Comment=Review and apply new tackintosh default settings for your account
+Exec=tackintosh-defaults --open
+Icon=preferences-desktop-theme-global
+Terminal=false
+Categories=Settings;
+Keywords=defaults;settings;theme;reset;

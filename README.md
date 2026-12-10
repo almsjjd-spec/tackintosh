@@ -77,7 +77,23 @@ Boot the ISO as before, then double-click **Install tackintosh** on the desktop 
 
 An installed tackintosh updates itself: open **Software Update** from the app grid (or the logo menu). It lists what's new, asks for your password and installs everything: Arch's packages and tackintosh's own. It also checks once a day and shows a notification when updates are ready. If the kernel or the desktop was updated, it offers to restart.
 
-tackintosh's own updates come from the `[tackintosh]` package repository, which is the release called **repo** on this page. The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes.
+What updates bring:
+
+| Part | Package |
+|---|---|
+| Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
+| Software Update | `tackintosh-update` |
+| Keeping tackintosh first in the boot list (HP fix) | `tackintosh-bootorder` |
+| Mission Center (task manager) | `mission-center` |
+| Everything from Arch (kernel, Plasma, Firefox, drivers, ...) | Arch's own repositories |
+
+Only the live USB parts (live user, installer, first-boot setup) still need a new ISO.
+
+**Your own settings:** an update never changes the settings in your account by itself. When tackintosh's default settings change, **tackintosh Settings Update** opens after the update (or at the next login) and lists every setting that would change: where it is, your current value and the new value. Only ticked settings change, and the files are backed up to `~/.local/share/tackintosh/settings-backups/` first. Settings you changed yourself are only offered when tackintosh changed that same default. The top bar and dock layout is never ticked by default, because rebuilding it removes widgets you added. You can open it any time from the app grid.
+
+New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
+
+tackintosh's own updates come from the `[tackintosh]` package repository at https://almsjjd-spec.github.io/tackintosh/repo (GitHub Pages, so it never shows up under Releases). The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes. One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
 **Installed tackintosh before Software Update existed?** Run this once in Konsole:
 

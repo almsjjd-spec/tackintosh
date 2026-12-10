@@ -1,0 +1,19 @@
+# Re-applies tackintosh's system-wide fixes right away when the package is installed or updated
+# (they also run from their pacman hooks whenever KWin, Plasma or other packages update).
+_fixes() {
+    local s
+    for s in tackintosh-hide-stock tackintosh-shakecursor tackintosh-refresh-menu; do
+        [ -f "/usr/local/bin/$s" ] && /usr/bin/bash "/usr/local/bin/$s" >/dev/null 2>&1 || true
+    done
+    gtk-update-icon-cache -q -f /usr/share/icons/WhiteSur* >/dev/null 2>&1 || true
+}
+
+post_install() {
+    _fixes
+}
+
+post_upgrade() {
+    _fixes
+    echo "tackintosh's settings for your account are offered separately: at the next login,"
+    echo "\"tackintosh Settings Update\" lists exactly what would change and asks first."
+}

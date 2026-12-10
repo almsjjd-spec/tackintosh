@@ -30,10 +30,34 @@ if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
     pacman -S --noconfirm archlinux-keyring || fail "The package keys could not be updated."
 fi
 
+# The "tackintosh" package pulls in all of tackintosh's parts, so new parts arrive with updates.
+have_meta=0
+pacman -Si tackintosh >/dev/null 2>&1 && have_meta=1
+
 stage "Downloading updates"
-pacman -Suw --noconfirm || fail "The updates could not be downloaded. Check the internet connection and try again."
+if [ "$have_meta" = 1 ]; then
+    pacman -Suw --noconfirm --needed tackintosh \
+        || fail "The updates could not be downloaded. Check the internet connection and try again."
+else
+    pacman -Suw --noconfirm || fail "The updates could not be downloaded. Check the internet connection and try again."
+fi
 
 stage "Installing updates"
-pacman -Su --noconfirm || fail "An update needs a choice that can't be made here. Open Konsole and run: sudo pacman -Syu"
+# 1. Arch's packages and the parts that are already installed.
+pacman -Su --noconfirm --ignore tackintosh \
+    || fail "An update needs a choice that can't be made here. Open Konsole and run: sudo pacman -Syu"
+
+# 2. tackintosh's own parts, including new ones. On a computer installed before a part was a
+#    package, its files are already on disk without an owner; the package takes them over. This
+#    runs on its own, after everything else is up to date, so only tackintosh's files are affected.
+if [ "$have_meta" = 1 ]; then
+    stage "Installing tackintosh's parts"
+    over=()
+    for p in $(pacman -Si tackintosh | sed -n 's/^Depends On *: *//p') tackintosh; do
+        pacman -Q "$p" >/dev/null 2>&1 || over=(--overwrite '*')
+    done
+    pacman -S --noconfirm --needed "${over[@]}" tackintosh \
+        || fail "tackintosh's own parts could not be installed. Open Konsole and run: sudo pacman -S tackintosh"
+fi
 
 echo "::done"

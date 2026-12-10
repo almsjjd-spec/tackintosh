@@ -14,7 +14,7 @@ depends=('pacman' 'pacman-contrib' 'fakeroot' 'python' 'python-pyqt6' 'polkit' '
          'libnotify' 'bash' 'sed' 'gawk' 'grep' 'coreutils' 'diffutils')
 install=tackintosh-update.install
 # Where the [tackintosh] repository lives (filled in by the build script from the GitHub repo).
-_repo_url='https://github.com/almsjjd-spec/tackintosh/releases/download/repo'
+_repo_url='https://almsjjd-spec.github.io/tackintosh/repo'
 source=('tackintosh-update' 'helper' 'repo-setup' 'org.tackintosh.update.policy'
         'tackintosh-update.desktop' 'tackintosh-update-check.service' 'tackintosh-update-check.timer')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')

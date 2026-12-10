@@ -97,13 +97,21 @@ PlasmoidItem {
                 ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
                 : null
 
-            // Fill the whole height of the dock (a square), so the icon is as big as the
-            // other apps in the dock instead of a small fixed size.
-            Layout.fillHeight: true
-            Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
-            Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
-            Layout.preferredWidth: Math.max(Kirigami.Units.iconSizes.medium, height)
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+            // A square exactly as thick as the dock, so the icon is as big as the other apps in
+            // the dock. The size comes only from the dock's thickness (never from the button's
+            // own size), so it can't drift when the theme, wallpaper or panel is redrawn.
+            readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+            readonly property real side: Math.max(Kirigami.Units.iconSizes.smallMedium,
+                                                  vertical ? launchpad.width : launchpad.height)
+
+            Layout.fillHeight: !vertical
+            Layout.fillWidth: vertical
+            Layout.minimumWidth: vertical ? -1 : side
+            Layout.preferredWidth: vertical ? -1 : side
+            Layout.maximumWidth: vertical ? -1 : side
+            Layout.minimumHeight: vertical ? side : -1
+            Layout.preferredHeight: vertical ? side : -1
+            Layout.maximumHeight: vertical ? side : -1
 
             hoverEnabled: true
             onClicked: {

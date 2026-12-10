@@ -93,7 +93,7 @@ Only the live USB parts (live user, installer, first-boot setup) still need a ne
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
-tackintosh's own updates come from the `[tackintosh]` package repository at https://almsjjd-spec.github.io/tackintosh/repo (GitHub Pages, so it never shows up under Releases). The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes. One-time setup: **Settings → Pages → Source: GitHub Actions**.
+tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes.
 
 **Installed tackintosh before Software Update existed?** Run this once in Konsole:
 

@@ -1,0 +1,65 @@
+name: Publish tackintosh updates
+
+# Builds everything in packages/ and puts it in the [tackintosh] package repository
+# (the release called "repo" on this GitHub page). Installed tackintosh computers get these
+# through the Software Update app. Runs by itself when something in packages/ changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "scripts/build-tackintosh-packages.sh"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-repo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the project files (with history, for the version numbers)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the packages inside an Arch Linux container
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" archlinux:latest bash -c '
+            set -e
+            pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
+            bash /repo/scripts/build-tackintosh-packages.sh /repo/repo-out "${{ github.repository }}"
+            cd /repo/repo-out
+            repo-add tackintosh.db.tar.gz *.pkg.tar.zst
+          '
+          sudo chown -R "$USER" repo-out
+          cd repo-out
+          # pacman asks for tackintosh.db and tackintosh.files; GitHub can't store links, so real copies.
+          rm -f tackintosh.db tackintosh.files
+          cp tackintosh.db.tar.gz tackintosh.db
+          cp tackintosh.files.tar.gz tackintosh.files
+          rm -f tackintosh.db.tar.gz.old tackintosh.files.tar.gz.old
+          ls -lh
+
+      - name: Publish to the "repo" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view repo >/dev/null 2>&1; then
+            gh release create repo --title "tackintosh update repository" --latest=false \
+              --notes "Packages for the Software Update app. Not an ISO: download tackintosh from the other releases."
+          fi
+          # Packages first, then the package list, so the list never points at a missing file.
+          gh release upload repo repo-out/*.pkg.tar.zst --clobber
+          gh release upload repo repo-out/tackintosh.db repo-out/tackintosh.files \
+            repo-out/tackintosh.db.tar.gz repo-out/tackintosh.files.tar.gz --clobber
+          # Remove old versions that the new list no longer uses.
+          gh release view repo --json assets -q '.assets[].name' | while read -r a; do
+            [ -e "repo-out/$a" ] || gh release delete-asset repo "$a" -y
+          done
+          echo "Published:"; ls repo-out

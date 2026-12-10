@@ -20,6 +20,8 @@ jobs:
  
       - name: Get the project files
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: the Software Update package's version number comes from it
  
       # Calamares and Mission Center take the longest to build. Finished copies are saved between
       # builds. The saved set is replaced every week, and whenever the build scripts change.
@@ -41,6 +43,7 @@ jobs:
         run: |
           docker run --rm --privileged \
             -e FORCE_REBUILD="${{ inputs.rebuild_packages && '1' || '0' }}" \
+            -e TACK_GITHUB_REPO="${{ github.repository }}" \
             -v "$GITHUB_WORKSPACE:/repo" \
             archlinux:latest \
             bash /repo/scripts/ci-build.sh

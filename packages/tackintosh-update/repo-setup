@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Keeps /etc/pacman.conf ready for tackintosh updates. Safe to run any number of times.
+#  - hides KDE's stock themes when Plasma packages update (the same rules the ISO build uses)
+#  - adds the [tackintosh] package repository, where tackintosh's own updates come from
+# "repo-setup --remove" takes both out again.
+set -euo pipefail
+CONF="${PACMAN_CONF:-/etc/pacman.conf}"
+URL="@REPO_URL@"
+B1="# >>> tackintosh: hide KDE stock themes (kept by tackintosh-update) >>>"
+E1="# <<< tackintosh: hide KDE stock themes <<<"
+B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"
+E2="# <<< tackintosh: update repository <<<"
+
+[ -f "$CONF" ] || exit 0
+tmp="$(mktemp)"
+trap 'rm -f "$tmp" "$tmp.rules" "$tmp.2"' EXIT
+
+# Take out whatever an earlier run (or the one-time setup script) added.
+awk -v b1="$B1" -v e1="$E1" -v b2="$B2" -v e2="$E2" '
+    $0 == b1 || $0 == b2 { skip = 1; next }
+    skip { if ($0 == e1 || $0 == e2) skip = 0; next }
+    { print }' "$CONF" > "$tmp"
+
+if [ "${1:-}" != "--remove" ]; then
+    LF="usr/share/plasma/look-and-feel"
+    {
+        echo "$B1"
+        for r in "$LF/*/contents/defaults" "$LF/*/contents/layouts" "$LF/*/contents/layouts/*" \
+                 "usr/share/color-schemes/*" \
+                 "usr/share/sddm/themes/elarun*" "usr/share/sddm/themes/maldives*" "usr/share/sddm/themes/maya*" \
+                 "usr/share/plasma/desktoptheme/breeze-dark*" "usr/share/plasma/desktoptheme/breeze-light*" \
+                 "usr/share/plasma/desktoptheme/default/metadata.json" \
+                 "usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so" \
+                 "usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"; do
+            echo "NoExtract = $r"
+        done
+        echo "$E1"
+    } > "$tmp.rules"
+    awk -v f="$tmp.rules" '
+        { print }
+        /^\[options\][[:space:]]*$/ && !done { while ((getline l < f) > 0) print l; done = 1 }' "$tmp" > "$tmp.2"
+    mv "$tmp.2" "$tmp"
+fi
+
+# No growing pile of empty lines at the end.
+sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
+
+if [ "${1:-}" != "--remove" ]; then
+    printf '\n%s\n[tackintosh]\nSigLevel = Optional TrustAll\nServer = %s\n%s\n' "$B2" "$URL" "$E2" >> "$tmp"
+fi
+
+cmp -s "$tmp" "$CONF" || cat "$tmp" > "$CONF"

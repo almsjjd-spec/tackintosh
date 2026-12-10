@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Software Update's installer part. Runs as administrator (started through pkexec, which asks
+# for your password). Prints "::stage", "::error" and "::done" lines for the app to show.
+set -uo pipefail
+export LC_ALL=C
+
+stage() { echo "::stage $*"; }
+fail()  { echo "::error $*"; exit 1; }
+
+[ "${1:-}" = "upgrade" ] || { echo "usage: $0 upgrade" >&2; exit 2; }
+[ "$(id -u)" -eq 0 ]     || fail "Software Update needs administrator rights."
+[ -d /run/archiso ]      && fail "Updates can't be installed in the live session."
+
+stage "Preparing"
+# A lock left behind by a crash would block every update. Only remove it when nothing is running.
+if [ -e /var/lib/pacman/db.lck ]; then
+    if pgrep -x pacman >/dev/null 2>&1; then
+        fail "Another program is installing software right now. Try again when it has finished."
+    fi
+    rm -f /var/lib/pacman/db.lck
+fi
+/usr/lib/tackintosh-update/repo-setup || true
+
+stage "Getting the latest package lists"
+pacman -Sy --noconfirm || fail "The package lists could not be downloaded. Check the internet connection and try again."
+
+# The keyring goes first, so packages signed with new keys are accepted.
+if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
+    stage "Updating the package keys"
+    pacman -S --noconfirm archlinux-keyring || fail "The package keys could not be updated."
+fi
+
+stage "Downloading updates"
+pacman -Suw --noconfirm || fail "The updates could not be downloaded. Check the internet connection and try again."
+
+stage "Installing updates"
+pacman -Su --noconfirm || fail "An update needs a choice that can't be made here. Open Konsole and run: sudo pacman -Syu"
+
+echo "::done"

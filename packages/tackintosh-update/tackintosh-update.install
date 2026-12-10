@@ -1,0 +1,17 @@
+# Runs when the package is installed, updated or removed.
+post_install() {
+    # Adds the [tackintosh] repository to /etc/pacman.conf and keeps KDE's stock themes hidden
+    # when Plasma updates (same rules the ISO build uses).
+    /usr/lib/tackintosh-update/repo-setup || true
+    # Daily check for updates in the background (shows a notification when there are some).
+    systemctl --global enable tackintosh-update-check.timer >/dev/null 2>&1 || true
+}
+
+post_upgrade() {
+    post_install
+}
+
+pre_remove() {
+    systemctl --global disable tackintosh-update-check.timer >/dev/null 2>&1 || true
+    /usr/lib/tackintosh-update/repo-setup --remove || true
+}

@@ -18,6 +18,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Inter as the system font, JetBrains Mono for code
 - Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
 - Original logo and wallpaper made for this project
+- Software Update: one app that installs system and tackintosh updates, with a daily check
 - A graphical installer (Calamares) to put tackintosh on a disk. Works on old BIOS computers and newer UEFI ones
 
 ## Download
@@ -71,6 +72,18 @@ Boot the ISO as before, then double-click **Install tackintosh** on the desktop 
 - **Windows still starts after installing?** Some computers (HP laptops especially) put Windows back in first place. Tap the boot-menu key once (see [Boot keys by maker](#boot-keys-by-maker)) and pick **tackintosh**; from then on tackintosh puts itself back at the top of the boot list every time it starts. If tackintosh isn't in that menu, open the BIOS settings, turn **Secure Boot** and **Fast Boot** off, and check the "Good to know" column for your maker. In Windows, turning off **Fast Startup** (Power Options) also helps. Prefer Windows as the default? Run `sudo systemctl disable tackintosh-bootorder.service`.
 - **If the installer window does not open:** start Konsole and run `tackintosh-installer`. The log is in `/tmp/tackintosh-installer.log`.
 - **After the first start:** a small background job sets up the package keys and picks fast download servers. It needs internet and runs once.
+
+## Updates
+
+An installed tackintosh updates itself: open **Software Update** from the app grid (or the logo menu). It lists what's new, asks for your password and installs everything: Arch's packages and tackintosh's own. It also checks once a day and shows a notification when updates are ready. If the kernel or the desktop was updated, it offers to restart.
+
+tackintosh's own updates come from the `[tackintosh]` package repository, which is the release called **repo** on this page. The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes.
+
+**Installed tackintosh before Software Update existed?** Run this once in Konsole:
+
+```
+curl -fsSL https://raw.githubusercontent.com/almsjjd-spec/tackintosh/main/scripts/get-updates.sh | sudo bash
+```
 
 ## Build it yourself
 

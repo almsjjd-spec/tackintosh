@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+# tackintosh Software Update.
+#   tackintosh-update           opens the window: checks, lists and installs updates
+#   tackintosh-update --check   background check (daily timer): shows a notification if there are updates
+# SPDX-License-Identifier: GPL-2.0-or-later
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+VERSION = "@VERSION@"
+HELPER = "/usr/lib/tackintosh-update/helper"
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "tackintosh-update")
+DBPATH = os.path.join(CACHE, "db")          # checkupdates' private copy of the package lists
+STATEFILE = os.path.join(CACHE, "state.json")
+LIVE = os.path.isdir("/run/archiso")
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+UPDATE_LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)")
+STEP_LINE = re.compile(r"^(?:\(\s*\d+/\d+\)\s+)?(upgrading|installing|reinstalling|downgrading|removing)\s+(\S+?)(?:\.\.\.)?\s*$")
+# Updating any of these only fully takes effect after a restart.
+RESTART = re.compile(r"^(linux(-lts|-zen|-hardened)?|linux-firmware.*|systemd|glibc|mesa|kwin|plasma-workspace|"
+                     r"plasma-desktop|qt6-base|sddm|amd-ucode|intel-ucode|nvidia.*|tackintosh-desktop)$")
+
+
+def load_state():
+    try:
+        with open(STATEFILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    try:
+        os.makedirs(CACHE, exist_ok=True)
+        with open(STATEFILE, "w") as f:
+            json.dump(state, f)
+    except OSError:
+        pass
+
+
+def check_env():
+    env = dict(os.environ)
+    env["CHECKUPDATES_DB"] = DBPATH
+    env["LC_ALL"] = "C"
+    return env
+
+
+def parse_updates(text):
+    found = []
+    for line in ANSI.sub("", text).splitlines():
+        m = UPDATE_LINE.match(line.strip())
+        if m:
+            found.append(m.groups())
+    return found
+
+
+def tackintosh_names():
+    """Names of the packages that come from the [tackintosh] repository."""
+    try:
+        r = subprocess.run(["pacman", "--dbpath", DBPATH, "-Slq", "tackintosh"],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode == 0:
+            return set(r.stdout.split())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return set()
+
+
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+# ------------------------------------------------------------------ background check
+def background_check():
+    if LIVE or not shutil.which("checkupdates"):
+        return 0
+    os.makedirs(CACHE, exist_ok=True)
+    try:
+        r = subprocess.run(["checkupdates"], env=check_env(), capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    updates = parse_updates(r.stdout)
+    if r.returncode != 0 or not updates:
+        return 0
+    # Only one notification per set of updates.
+    key = hashlib.sha1("\n".join(sorted(" ".join(u) for u in updates)).encode()).hexdigest()
+    state = load_state()
+    if state.get("notified") == key:
+        return 0
+    state["notified"] = key
+    save_state(state)
+    try:
+        res = subprocess.run(["notify-send", "--app-name=Software Update", "--icon=system-software-update",
+                              "--action=open=Update…", "Software updates are available",
+                              plural(len(updates), "update") + " ready to install."],
+                             capture_output=True, text=True, timeout=12 * 3600)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    if res.stdout.strip() == "open":
+        subprocess.Popen(["tackintosh-update"], start_new_session=True)
+    return 0
+
+
+# ------------------------------------------------------------------ window
+def run_window():
+    from PyQt6.QtCore import QDateTime, QProcess, QProcessEnvironment, Qt, QTimer
+    from PyQt6.QtGui import QFont, QFontDatabase, QIcon
+    from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
+                                 QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+
+    class Window(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Software Update")
+            self.setWindowIcon(QIcon.fromTheme("system-software-update"))
+            self.resize(620, 460)
+            self.setMinimumSize(520, 360)
+            self.updates = []
+            self.proc = None
+            self.installing = False
+            self.buffer = ""
+
+            outer = QVBoxLayout(self)
+            outer.setContentsMargins(28, 24, 28, 20)
+            outer.setSpacing(14)
+
+            head = QHBoxLayout()
+            head.setSpacing(18)
+            icon = QLabel()
+            icon.setPixmap(QIcon.fromTheme("tackintosh-logo", QIcon.fromTheme("system-software-update")).pixmap(72, 72))
+            icon.setAlignment(Qt.AlignmentFlag.AlignTop)
+            head.addWidget(icon)
+            col = QVBoxLayout()
+            col.setSpacing(4)
+            title = QLabel("Software Update")
+            f = title.font()
+            f.setPointSizeF(f.pointSizeF() * 1.5)
+            f.setWeight(QFont.Weight.DemiBold)
+            title.setFont(f)
+            col.addWidget(title)
+            self.status = QLabel()
+            self.status.setWordWrap(True)
+            fs = self.status.font()
+            fs.setWeight(QFont.Weight.Medium)
+            self.status.setFont(fs)
+            col.addWidget(self.status)
+            self.sub = QLabel()
+            self.sub.setWordWrap(True)
+            self.sub.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self.sub.setEnabled(False)   # the theme's softer grey text
+            col.addWidget(self.sub)
+            col.addStretch(1)
+            head.addLayout(col, 1)
+            outer.addLayout(head)
+
+            self.progress = QProgressBar()
+            self.progress.setTextVisible(False)
+            self.progress.setFixedHeight(8)
+            outer.addWidget(self.progress)
+
+            self.tree = QTreeWidget()
+            self.tree.setHeaderLabels(["Update", "Installed", "New"])
+            self.tree.setRootIsDecorated(False)
+            self.tree.setSelectionMode(QTreeWidget.SelectionMode.NoSelection)
+            self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+            self.tree.header().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+            outer.addWidget(self.tree, 1)
+
+            self.log = QPlainTextEdit()
+            self.log.setReadOnly(True)
+            self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+            self.log.setMaximumBlockCount(5000)
+            outer.addWidget(self.log, 1)
+
+            self.spacer = QWidget()
+            outer.addWidget(self.spacer, 1)
+
+            row = QHBoxLayout()
+            self.details_btn = QPushButton("Show Details")
+            self.details_btn.setFlat(True)
+            self.details_btn.clicked.connect(self.toggle_details)
+            row.addWidget(self.details_btn)
+            row.addStretch(1)
+            self.second = QPushButton()
+            self.first = QPushButton()
+            self.first.setDefault(True)
+            row.addWidget(self.second)
+            row.addWidget(self.first)
+            outer.addLayout(row)
+
+            self.log.hide()
+            QTimer.singleShot(0, self.check)
+
+        # -------------------------------------------------- helpers
+        def button(self, btn, spec):
+            try:
+                btn.clicked.disconnect()
+            except TypeError:
+                pass
+            if spec:
+                btn.setText(spec[0])
+                btn.clicked.connect(spec[1])
+                btn.show()
+            else:
+                btn.hide()
+
+        def show_state(self, status, sub="", first=None, second=None, progress=None, tree=False):
+            self.status.setText(status)
+            self.sub.setText(sub)
+            self.sub.setVisible(bool(sub))
+            self.button(self.first, first)
+            self.button(self.second, second)
+            if progress is None:
+                self.progress.hide()
+            else:
+                self.progress.show()
+                if progress == "busy":
+                    self.progress.setRange(0, 0)
+                else:
+                    self.progress.setRange(0, 100)
+                    self.progress.setValue(progress)
+            self.tree.setVisible(tree)
+            self.spacer.setVisible(not tree and not self.log.isVisible())
+            self.details_btn.setVisible(bool(self.log.toPlainText().strip()))
+
+        def toggle_details(self):
+            self.log.setVisible(not self.log.isVisible())
+            self.details_btn.setText("Hide Details" if self.log.isVisible() else "Show Details")
+            self.spacer.setVisible(not self.tree.isVisible() and not self.log.isVisible())
+
+        def add_log(self, text):
+            if text:
+                self.log.appendPlainText(text.rstrip("\n"))
+                self.details_btn.show()
+
+        # -------------------------------------------------- checking
+        def check(self):
+            self.log.clear()
+            self.log.hide()
+            self.details_btn.setText("Show Details")
+            if LIVE:
+                self.show_state("Updates aren't available in the live session.",
+                                "Install tackintosh on a disk first (double-click Install tackintosh on the "
+                                "desktop). The installed system can update itself.",
+                                first=("Close", self.close))
+                return
+            if not shutil.which("checkupdates"):
+                self.show_state("Software Update is missing a part it needs.",
+                                "Open Konsole and run: sudo pacman -S pacman-contrib",
+                                first=("Close", self.close))
+                return
+            os.makedirs(CACHE, exist_ok=True)
+            self.show_state("Checking for updates…", progress="busy")
+            self.proc = QProcess(self)
+            env = QProcessEnvironment.systemEnvironment()
+            env.insert("CHECKUPDATES_DB", DBPATH)
+            env.insert("LC_ALL", "C")
+            self.proc.setProcessEnvironment(env)
+            self.proc.finished.connect(self.check_done)
+            self.proc.errorOccurred.connect(lambda _e: self.check_done(1, None))
+            self.proc.start("checkupdates", [])
+
+        def check_done(self, code, _status):
+            if self.proc is None:
+                return
+            out = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
+            err = bytes(self.proc.readAllStandardError()).decode(errors="replace")
+            self.proc = None
+            self.add_log(ANSI.sub("", err + out))
+            state = load_state()
+            when = QDateTime.currentDateTime()
+            state["last_check"] = when.toString(Qt.DateFormat.ISODate)
+            save_state(state)
+            self.updates = parse_updates(out)
+            if code == 2 or (code == 0 and not self.updates):
+                self.show_state("tackintosh is up to date.",
+                                "Last checked " + when.toString("dddd, d MMMM 'at' h:mm ap") + ".",
+                                first=("Close", self.close), second=("Check Again", self.check))
+            elif code == 0:
+                self.show_available()
+            else:
+                self.show_state("Software Update can't check for updates right now.",
+                                "Make sure this computer is connected to the internet, then try again.",
+                                first=("Try Again", self.check), second=("Close", self.close))
+
+        def show_available(self, note=""):
+            ours = tackintosh_names()
+            tack = [u for u in self.updates if u[0] in ours or u[0].startswith("tackintosh")]
+            system = [u for u in self.updates if u not in tack]
+            self.tree.clear()
+            for label, group in (("tackintosh", tack), ("System and apps", system)):
+                if not group:
+                    continue
+                top = QTreeWidgetItem([f"{label} ({len(group)})", "", ""])
+                f = top.font(0)
+                f.setWeight(QFont.Weight.DemiBold)
+                top.setFont(0, f)
+                top.setFirstColumnSpanned(True)
+                self.tree.addTopLevelItem(top)
+                for name, old, new in sorted(group):
+                    top.addChild(QTreeWidgetItem(["   " + name, old, new]))
+                top.setExpanded(True)
+            parts = []
+            if tack:
+                parts.append(plural(len(tack), "tackintosh update"))
+            if system:
+                parts.append(plural(len(system), "system and app update"))
+            sub = note or (" and ".join(parts) + ". Your files and settings stay as they are.")
+            self.show_state(plural(len(self.updates), "update") + " available.", sub,
+                            first=("Update Now", self.install), second=("Later", self.close), tree=True)
+
+        # -------------------------------------------------- installing
+        def install(self):
+            self.installing = True
+            self.done_steps = 0
+            self.error = ""
+            self.buffer = ""
+            self.restart = any(RESTART.match(u[0]) for u in self.updates)
+            self.log.clear()
+            self.show_state("Installing updates…",
+                            "Enter your password if you're asked. Keep the computer on until this has finished.",
+                            progress="busy")
+            self.proc = QProcess(self)
+            self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            self.proc.readyReadStandardOutput.connect(self.install_output)
+            self.proc.finished.connect(self.install_done)
+            self.proc.errorOccurred.connect(self.install_failed_to_start)
+            self.proc.start("pkexec", [HELPER, "upgrade"])
+
+        def install_failed_to_start(self, err):
+            if err == QProcess.ProcessError.FailedToStart:
+                self.proc = None
+                self.installing = False
+                self.show_state("Software Update couldn't ask for your password.",
+                                "Open Konsole and run: sudo pacman -Syu",
+                                first=("Close", self.close))
+
+        def install_output(self):
+            if self.proc is None:
+                return
+            self.buffer += bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
+            *lines, self.buffer = self.buffer.split("\n")
+            for line in lines:
+                line = ANSI.sub("", line).rstrip("\r")
+                if line.startswith("::stage "):
+                    self.sub.setText(line[8:] + "…")
+                    self.sub.show()
+                    continue
+                if line.startswith("::error "):
+                    self.error = line[8:]
+                    continue
+                if line == "::done":
+                    continue
+                self.add_log(line)
+                if STEP_LINE.match(line):
+                    self.done_steps += 1
+                    total = max(len(self.updates), self.done_steps, 1)
+                    self.progress.setRange(0, 100)
+                    self.progress.setValue(min(99, int(self.done_steps * 100 / total)))
+
+        def install_done(self, code, _status):
+            if self.proc is None:
+                return
+            self.install_output()
+            if self.buffer.strip():
+                self.add_log(self.buffer)
+            self.proc = None
+            self.installing = False
+            if code in (126, 127) and not self.done_steps and not self.error:
+                self.show_available("The update was cancelled. Nothing was changed.")
+            elif code == 0:
+                load = load_state()
+                load.pop("notified", None)
+                save_state(load)
+                if self.restart:
+                    self.show_state("Updates installed.", "Restart the computer to finish updating.",
+                                    first=("Restart…", self.reboot), second=("Later", self.close), progress=100)
+                else:
+                    self.show_state("tackintosh is up to date.", "All updates were installed.",
+                                    first=("Done", self.close), progress=100)
+            else:
+                self.show_state("The update couldn't be finished.",
+                                (self.error or "Something went wrong while installing.")
+                                + " Show Details has the full report.",
+                                first=("Try Again", self.check), second=("Close", self.close))
+                if not self.log.isVisible():
+                    self.toggle_details()
+
+        def reboot(self):
+            try:
+                from PyQt6.QtDBus import QDBusConnection, QDBusInterface
+                iface = QDBusInterface("org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt",
+                                       QDBusConnection.sessionBus())
+                if iface.isValid():
+                    iface.call("promptReboot")
+                    return
+            except ImportError:
+                pass
+            subprocess.Popen(["systemctl", "reboot"])
+
+        def closeEvent(self, event):
+            if self.installing:
+                event.ignore()
+                self.sub.setText("Please wait until the updates are installed.")
+                self.sub.show()
+                return
+            if self.proc is not None:
+                self.proc.kill()
+            event.accept()
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("tackintosh-update")
+    app.setApplicationDisplayName("Software Update")
+    app.setApplicationVersion(VERSION)
+    app.setDesktopFileName("tackintosh-update")
+    win = Window()
+    win.show()
+    return app.exec()
+
+
+def main():
+    if "--version" in sys.argv:
+        print("tackintosh-update", VERSION)
+        return 0
+    if "--check" in sys.argv:
+        return background_check()
+    return run_window()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,32 @@
+# tackintosh Software Update: the app that installs updates, plus the settings that let
+# tackintosh get its own changes from the [tackintosh] package repository on GitHub.
+#
+# pkgver is set by scripts/build-tackintosh-packages.sh (1.0.<number of changes to this folder>),
+# so every change you upload to this folder becomes a new update on its own.
+pkgname=tackintosh-update
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Software Update for tackintosh"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-2.0-or-later')
+depends=('pacman' 'pacman-contrib' 'fakeroot' 'python' 'python-pyqt6' 'polkit' 'polkit-kde-agent'
+         'libnotify' 'bash' 'sed' 'gawk' 'grep' 'coreutils' 'diffutils')
+install=tackintosh-update.install
+# Where the [tackintosh] repository lives (filled in by the build script from the GitHub repo).
+_repo_url='https://github.com/almsjjd-spec/tackintosh/releases/download/repo'
+source=('tackintosh-update' 'helper' 'repo-setup' 'org.tackintosh.update.policy'
+        'tackintosh-update.desktop' 'tackintosh-update-check.service' 'tackintosh-update-check.timer')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+    install -Dm755 tackintosh-update "$pkgdir/usr/bin/tackintosh-update"
+    sed -i "s|@VERSION@|$pkgver|" "$pkgdir/usr/bin/tackintosh-update"
+    install -Dm755 helper     "$pkgdir/usr/lib/tackintosh-update/helper"
+    install -Dm755 repo-setup "$pkgdir/usr/lib/tackintosh-update/repo-setup"
+    sed -i "s|@REPO_URL@|$_repo_url|" "$pkgdir/usr/lib/tackintosh-update/repo-setup"
+    install -Dm644 org.tackintosh.update.policy "$pkgdir/usr/share/polkit-1/actions/org.tackintosh.update.policy"
+    install -Dm644 tackintosh-update.desktop "$pkgdir/usr/share/applications/tackintosh-update.desktop"
+    install -Dm644 tackintosh-update-check.service "$pkgdir/usr/lib/systemd/user/tackintosh-update-check.service"
+    install -Dm644 tackintosh-update-check.timer   "$pkgdir/usr/lib/systemd/user/tackintosh-update-check.timer"
+}

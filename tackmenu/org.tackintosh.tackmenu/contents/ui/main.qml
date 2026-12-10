@@ -1,6 +1,6 @@
 /*
     tackintosh menu: the logo in the top-left corner. Clicking it opens a small menu with
-    System Settings, Sleep, Restart, Shut Down, Lock Screen and Log Out, like the Apple menu.
+    System Settings, Software Update, Sleep, Restart, Shut Down, Lock Screen and Log Out, like the Apple menu.
     The power actions use Plasma's own session manager, so they show the normal
     "are you sure?" screen before anything happens.
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -79,6 +79,11 @@ PlasmoidItem {
             text: "System Settings…"
             icon.name: "preferences-system"
             onClicked: root.choose(() => root.run("systemsettings"))
+        }
+        Entry {
+            text: "Software Update…"
+            icon.name: "system-software-update"
+            onClicked: root.choose(() => root.run("tackintosh-update"))
         }
         Divider {}
         Entry {

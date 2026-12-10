@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Software Update
+GenericName=Software Update
+Comment=Keep tackintosh up to date
+Exec=tackintosh-update
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+Keywords=update;upgrade;packages;pacman;
+StartupNotify=true

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for tackintosh software updates every day
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1d
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

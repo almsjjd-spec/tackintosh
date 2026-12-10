@@ -106,6 +106,18 @@ else
     fi
 fi
 
+# tackintosh's own packages (Software Update). Small and quick, so built fresh every time.
+log "tackintosh packages (Software Update): building them"
+if bash "$REPO/scripts/build-tackintosh-packages.sh" "$LOCAL" "${TACK_GITHUB_REPO:-almsjjd-spec/tackintosh}" \
+        > "$OUT/logs/tackintosh-packages.log" 2>&1; then
+    log "tackintosh packages built: $(cd "$LOCAL" && ls tackintosh-*.pkg.tar.* | tr '\n' ' ')"
+else
+    {
+        echo "[tackintosh] WARNING: tackintosh's own packages could not be built. Last 30 lines of the log:"
+        tail -n 30 "$OUT/logs/tackintosh-packages.log"
+    } | tee -a "$REPORT"
+fi
+
 # One package list for the ISO build (the build scripts make it too, but not when both copies came from the saved ones).
 if ls "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1; then
     rm -f "$LOCAL"/tackintosh-local.db* "$LOCAL"/tackintosh-local.files*
@@ -114,6 +126,18 @@ if ls "$LOCAL"/*.pkg.tar.* >/dev/null 2>&1; then
 fi
 
 bash "$REPO/scripts/prepare.sh" "$PROFILE"
+
+# Software Update goes into the ISO. When it is installed, it also adds the [tackintosh]
+# repository to the system's pacman.conf, so installed computers can get updates.
+if ls "$LOCAL"/tackintosh-update-*.pkg.tar.* >/dev/null 2>&1; then
+    if ! grep -q '^\[tackintosh-local\]' "$PROFILE/pacman.conf"; then
+        printf '\n[tackintosh-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$LOCAL" >> "$PROFILE/pacman.conf"
+    fi
+    printf 'tackintosh-update\n' >> "$PROFILE/packages.x86_64"
+    log "Adding Software Update"
+else
+    echo "[tackintosh] WARNING: Software Update was not built - this ISO can't update itself" | tee -a "$REPORT"
+fi
 
 log "Building the ISO - this is the long part (20-40 minutes)"
 mkdir -p "$OUT/logs"
@@ -209,6 +233,11 @@ if [ -d "$SAF/usr/share" ]; then
         log "Shake cursor: big pointer shortened by 1 second"
     else
         log "WARNING: shake cursor timing was NOT changed (see the build log)"
+    fi
+    if [ -x "$SAF/usr/bin/tackintosh-update" ] && grep -q '^\[tackintosh\]' "$SAF/etc/pacman.conf" 2>/dev/null; then
+        log "Software Update: in the ISO, and the [tackintosh] update repository is set up"
+    else
+        log "WARNING: Software Update or the [tackintosh] repository is missing from the ISO"
     fi
     if [ -f "$SAF/usr/share/plasma/plasmoids/org.tackintosh.tackmenu/metadata.json" ]; then
         log "Logo menu: shut down / restart menu is in the ISO"

@@ -47,6 +47,19 @@ stage "Installing updates"
 pacman -Su --noconfirm --ignore tackintosh \
     || fail "An update needs a choice that can't be made here. Open Konsole and run: sudo pacman -Syu"
 
+# If an earlier pacman.conf NoExtract rule blocked tackintosh-desktop's own theme files during
+# that upgrade, the updated repo-setup (run by tackintosh-update's post_upgrade) has unblocked
+# them now — reinstall tackintosh-desktop from cache so the files appear right away.
+if pacman -Q tackintosh-desktop >/dev/null 2>&1 && {
+    [ ! -f /usr/share/color-schemes/WhiteSur.colors ] ||
+    [ ! -f /usr/share/color-schemes/WhiteSurDark.colors ] ||
+    [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop/contents/defaults ] ||
+    [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop-dark/contents/defaults ];
+}; then
+    /usr/lib/tackintosh-update/repo-setup || true
+    pacman -S --noconfirm tackintosh-desktop || true
+fi
+
 # 2. tackintosh's own parts, including new ones. On a computer installed before a part was a
 #    package, its files are already on disk without an owner; the package takes them over. This
 #    runs on its own, after everything else is up to date, so only tackintosh's files are affected.

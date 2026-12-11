@@ -26,7 +26,8 @@ if [ "${1:-}" != "--remove" ]; then
     {
         echo "$B1"
         for r in "$LF/*/contents/defaults" "$LF/*/contents/layouts" "$LF/*/contents/layouts/*" \
-                 "usr/share/color-schemes/*" \
+                 "!$LF/org.tackintosh.*/contents/defaults" "!$LF/org.tackintosh.*/contents/layouts" "!$LF/org.tackintosh.*/contents/layouts/*" \
+                 "usr/share/color-schemes/*" "!usr/share/color-schemes/" "!usr/share/color-schemes/WhiteSur*.colors" \
                  "usr/share/sddm/themes/elarun*" "usr/share/sddm/themes/maldives*" "usr/share/sddm/themes/maya*" \
                  "usr/share/plasma/desktoptheme/breeze-dark*" "usr/share/plasma/desktoptheme/breeze-light*" \
                  "usr/share/plasma/desktoptheme/default/metadata.json" \

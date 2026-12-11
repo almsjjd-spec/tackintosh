@@ -198,7 +198,10 @@ if [ -d "$LF" ]; then
                 *)                echo "[tackintosh] WARNING: stock theme still listed in Settings: $n" | tee -a "$REPORT" ;;
             esac
         else
-            log "  hidden: $n"
+            case "$n" in
+                org.tackintosh.*) echo "[tackintosh] WARNING: tackintosh global theme is missing defaults/layouts (won't work or show in Settings): $n" | tee -a "$REPORT" ;;
+                *)                log "  hidden: $n" ;;
+            esac
         fi
     done
 fi
@@ -234,6 +237,11 @@ if [ -d "$SAF/usr/share" ]; then
         case "$n" in WhiteSur*) ;; *) stock_warn "colors" "$n" ;; esac
     done
     log "  color schemes:${shown:- none}"
+    for cs in WhiteSur WhiteSurDark; do
+        if [ ! -f "$SAF/usr/share/color-schemes/$cs.colors" ]; then
+            echo "[tackintosh] WARNING: color scheme missing from the ISO: $cs.colors" | tee -a "$REPORT"
+        fi
+    done
     shown=""
     for d in "$SAF"/usr/share/sddm/themes/*/; do
         [ -d "$d" ] || continue

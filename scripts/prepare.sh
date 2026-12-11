@@ -290,6 +290,8 @@ step_themes() {
             "$H"/.icons/*)       ln -sfn "/usr/share/icons/${t#"$H"/.icons/}" "$l" ;;
         esac
     done < <(find "$AIR/usr/share" -type l 2>/dev/null)
+    # Files copied from the builder user's home must belong to root so KDE treats them as system themes.
+    chown -R root:root "$AIR/usr/share"
 }
 
 # ---------------------------------------------------------------- light / dark lookup
@@ -503,22 +505,29 @@ make_lookandfeel() {
 {
     "KPlugin": {
         "Authors": [{ "Name": "tackintosh" }],
+        "Category": "Global Themes (Plasma 6)",
         "Description": "$title desktop: top bar and centered dock",
+        "EnabledByDefault": true,
         "Id": "$id",
         "License": "GPL-3.0+",
         "Name": "$title",
         "Version": "1.0"
     },
-    "KPackageStructure": "Plasma/LookAndFeel"
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "defaults"
 }
 EOF
     {
         if [ -n "$COLORS" ]; then printf '[kdeglobals][General]\nColorScheme=%s\n' "$COLORS"; fi
         if [ -n "$ICONS" ];  then printf '[kdeglobals][Icons]\nTheme=%s\n' "$ICONS"; fi
-        if [ -n "$KV" ] && [ "${KVANTUM_AVAILABLE:-1}" = 1 ]; then printf '[kdeglobals][KDE]\nwidgetStyle=%s\n' "$KVSTYLE"; fi
+        printf '[kdeglobals][KDE]\nDefaultLightLookAndFeel=org.tackintosh.desktop\nDefaultDarkLookAndFeel=org.tackintosh.desktop-dark\n'
+        if [ -n "$KV" ] && [ "${KVANTUM_AVAILABLE:-1}" = 1 ]; then printf 'widgetStyle=%s\n' "$KVSTYLE"; fi
         if [ -n "$PLASMA" ]; then printf '[plasmarc][Theme]\nname=%s\n' "$PLASMA"; fi
         if [ -n "$CURSOR" ]; then printf '[kcminputrc][Mouse]\ncursorTheme=%s\n' "$CURSOR"; fi
-        if [ -n "$AUR" ]; then printf '[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__%s\n' "$AUR"; fi
+        printf '[kwinrc][org.kde.kdecoration2]\nButtonsOnLeft=XIA\nButtonsOnRight=\n'
+        if [ -n "$AUR" ]; then printf 'library=org.kde.kwin.aurorae\ntheme=__aurorae__svg__%s\n' "$AUR"; fi
     } > "$L/contents/defaults"
     cp "$ASSETS/layout.js" "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
     sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
@@ -538,11 +547,17 @@ step_stock_themes() {
     RULES="$(mktemp)"
     {
         # Global Theme page: a theme is only listed if it has a "defaults" or a "layouts" part.
+        # Keep tackintosh's own themes (packaged in tackintosh-desktop) from being skipped.
         echo "NoExtract = $LF/*/contents/defaults"
         echo "NoExtract = $LF/*/contents/layouts"
         echo "NoExtract = $LF/*/contents/layouts/*"
-        # Colors page: every packaged color scheme (our own are added separately).
+        echo "NoExtract = !$LF/org.tackintosh.*/contents/defaults"
+        echo "NoExtract = !$LF/org.tackintosh.*/contents/layouts"
+        echo "NoExtract = !$LF/org.tackintosh.*/contents/layouts/*"
+        # Colors page: every packaged color scheme, except tackintosh's WhiteSur ones.
         echo "NoExtract = usr/share/color-schemes/*"
+        echo "NoExtract = !usr/share/color-schemes/"
+        echo "NoExtract = !usr/share/color-schemes/WhiteSur*.colors"
         # Login Screen page: the other themes that ship with SDDM (we use Breeze, which stays).
         echo "NoExtract = usr/share/sddm/themes/elarun*"
         echo "NoExtract = usr/share/sddm/themes/maldives*"

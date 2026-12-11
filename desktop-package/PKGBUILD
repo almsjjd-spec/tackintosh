@@ -24,4 +24,6 @@ package() {
     install -Dm755 tackintosh-defaults "$pkgdir/usr/bin/tackintosh-defaults"
     install -Dm644 tackintosh-defaults.desktop "$pkgdir/usr/share/applications/tackintosh-defaults.desktop"
     install -Dm644 tackintosh-defaults-autostart.desktop "$pkgdir/etc/xdg/autostart/tackintosh-defaults.desktop"
+    # Ensure every system file in the package belongs to root, not the build user (UID 1000).
+    chown -R root:root "$pkgdir"
 }

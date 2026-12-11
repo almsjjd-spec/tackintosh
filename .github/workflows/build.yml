@@ -68,10 +68,15 @@ jobs:
           sudo chown -R "$USER" out || true
           ls -lh out || true
  
-      # Version = the number of this workflow run, e.g. run 9 is v0.0.9-alpha.
+      # Version comes from the run number: run 14 and 15 are v0.1.0-alpha, run 16 is v0.1.1-alpha,
+      # ... run 24 is v0.1.9-alpha, run 25 is v0.2.0-alpha, and so on (v0.9.9 is followed by v1.0.0).
       - name: Give the ISO its version name
         run: |
-          name="tackintosh-x86-64-v0.0.${{ github.run_number }}-alpha"
+          n=$(( ${{ github.run_number }} - 5 ))
+          [ "$n" -lt 10 ] && n=10
+          version="$(( n / 100 )).$(( n / 10 % 10 )).$(( n % 10 ))"
+          name="tackintosh-x86-64-v${version}-alpha"
+          echo "This build is v${version}-alpha"
           mv out/*.iso "out/$name.iso"
           echo "ISO_NAME=$name" >> "$GITHUB_ENV"
  
@@ -95,4 +100,3 @@ jobs:
             out/build-report.txt
             out/logs/*.log
           if-no-files-found: ignore
- 

@@ -158,7 +158,7 @@ See the latest release for the current list.
 
 ## License
 
-This repository's own files (scripts, widgets, layout configs, logo, and wallpaper) are licensed under the GNU General Public License v3.0 (GPLv3). See the LICENSE file for details. Third-party themes, fonts, and software included in the ISO keep their own licenses.
+This repository's own files (scripts, widgets, layout configs, logo, and wallpaper) are licensed under the GNU General Public License v3.0 (GPLv3). See the [LICENSE](https://github.com/almsjjd-spec/tackintosh/blob/main/LICENSE) file for details. Third-party themes, fonts, and software included in the ISO keep their own licenses.
 
 ## Disclaimer
 

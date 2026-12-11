@@ -158,7 +158,7 @@ See the latest release for the current list.
 
 ## License
 
-The license for this repository's own files has not been chosen yet. Third-party themes, fonts and software included in the ISO keep their own licenses.
+This repository's own files (scripts, widgets, layout configs, logo, and wallpaper) are licensed under the GNU General Public License v3.0 (GPLv3). See the LICENSE file for details. Third-party themes, fonts, and software included in the ISO keep their own licenses.
 
 ## Disclaimer
 

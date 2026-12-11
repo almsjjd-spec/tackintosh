@@ -33,6 +33,28 @@ fi
 mkdir -p /etc/calamares
 cp -a "$SRC/." /etc/calamares/
 
+# Point the "copy the system" step at the live image, wherever this boot put it.
+# (USB, copied to RAM, squashfs or erofs - archiso always mounts it at /run/archiso/airootfs.)
+IMG=""; FS=""
+if mountpoint -q /run/archiso/airootfs 2>/dev/null; then
+    IMG=/run/archiso/airootfs; FS=file
+else
+    for f in /run/archiso/copytoram/airootfs.sfs /run/archiso/bootmnt/*/x86_64/airootfs.sfs; do
+        [ -f "$f" ] && { IMG=$f; FS=squashfs; break; }
+    done
+fi
+if [ -z "$IMG" ]; then
+    say_error "Could not find the tackintosh system image on the USB.\nRestart from the USB and try again."
+    exit 1
+fi
+cat > /etc/calamares/modules/unpackfs.conf <<EOC
+---
+unpack:
+    - source: "$IMG"
+      sourcefs: "$FS"
+      destination: ""
+EOC
+
 # The installer hides "Erase disk" and friends while a partition on the disk is in use.
 # Release anything opened from the file manager (nothing on the disk is changed).
 findmnt -rno SOURCE,TARGET | while read -r src dir; do

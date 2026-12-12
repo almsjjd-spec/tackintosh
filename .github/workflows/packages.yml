@@ -45,14 +45,29 @@ jobs:
         id: mc
         run: |
           mkdir -p repo-out
-          ver="$(curl -fsSL 'https://aur.archlinux.org/rpc/v5/info?arg[]=mission-center' \
-                 | python3 -c 'import json,sys; r=json.load(sys.stdin)["results"]; print(r[0]["Version"] if r else "")' || true)"
+          # Read the version the same way the build itself gets Mission Center (a git clone
+          # of the AUR repository). The AUR's web lookup was returning nothing from GitHub's
+          # servers, so the "reuse" below never happened and it was rebuilt (~3.5 minutes)
+          # on every run.
+          ver=""
+          tmp="$(mktemp -d)"
+          if git clone -q --depth 1 https://aur.archlinux.org/mission-center.git "$tmp/aur"; then
+            pkgver="$(sed -n 's/^[[:space:]]*pkgver = //p' "$tmp/aur/.SRCINFO" | head -1)"
+            pkgrel="$(sed -n 's/^[[:space:]]*pkgrel = //p' "$tmp/aur/.SRCINFO" | head -1)"
+            epoch="$(sed -n 's/^[[:space:]]*epoch = //p' "$tmp/aur/.SRCINFO" | head -1)"
+            # A version with an epoch ("1:2.3-1") is simply rebuilt; the file name is awkward.
+            if [ -n "$pkgver" ] && [ -n "$pkgrel" ] && [ -z "$epoch" ]; then ver="$pkgver-$pkgrel"; fi
+          fi
           owner="${GITHUB_REPOSITORY%%/*}"; name="${GITHUB_REPOSITORY#*/}"
           file="mission-center-$ver-x86_64.pkg.tar.zst"
-          if [ -n "$ver" ] && curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file"; then
+          if [ -z "$ver" ]; then
+            echo "::warning::Could not read the Mission Center version from the AUR - it will be built"
+            echo "build=1" >> "$GITHUB_OUTPUT"
+          elif curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file"; then
             echo "Reusing $file"; echo "build=0" >> "$GITHUB_OUTPUT"
           else
-            rm -f "repo-out/$file"; echo "Mission Center $ver will be built"; echo "build=1" >> "$GITHUB_OUTPUT"
+            rm -f "repo-out/$file"; echo "Mission Center $ver has not been published yet - it will be built"
+            echo "build=1" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build the packages inside an Arch Linux container

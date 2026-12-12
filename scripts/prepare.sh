@@ -373,6 +373,16 @@ step_config() {
         fi
     } > "$C/kdeglobals"
 
+    # System-wide fallback: if an account's own settings name no color scheme (or one that is
+    # not installed), KDE falls back to "BreezeLight". This makes it use tackintosh's WhiteSur
+    # instead. It sits below every account's own settings, so nobody's choice is changed.
+    if [ -f "$S/color-schemes/WhiteSur.colors" ]; then
+        mkdir -p "$AIR/etc/xdg"
+        printf '[General]\nColorScheme=WhiteSur\n' > "$AIR/etc/xdg/kdeglobals"
+    else
+        warn "WhiteSur.colors not found - no system-wide color fallback written"
+    fi
+
     {
         echo "[org.kde.kdecoration2]"
         echo "ButtonsOnLeft=XIA"

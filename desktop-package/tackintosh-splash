@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+# tackintosh Splash Screen: after an update, offers the tackintosh splash screens (the pulsing
+# pin shown while the desktop starts) and lets you pick one: the light one, the dark one, or
+# keep the splash screen you have now. Nothing changes unless you press Apply.
+#
+#   tackintosh-splash --login   at login: asks once per account (autostart)
+#   tackintosh-splash --open    always opens the window
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+SHARE = os.environ.get("TACKINTOSH_SPLASH_SHARE", "/usr/share/tackintosh/ksplash")
+DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share"), "tackintosh")
+OFFERED = os.path.join(DATA, "splash", "offered")
+BACKUPS = os.path.join(DATA, "settings-backups")
+KSPLASHRC = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "ksplashrc")
+KDEGLOBALS = os.path.join(os.path.dirname(KSPLASHRC), "kdeglobals")
+OFFER_VERSION = 1            # raise this when new splash screens should be offered again
+LIVE = os.path.isdir("/run/archiso")
+THEMES = {
+    "light": ("org.tackintosh.desktop", "tackintosh Light"),
+    "dark": ("org.tackintosh.desktop-dark", "tackintosh Dark"),
+}
+HEADER = re.compile(r"^\s*\[(.*)\]\s*$")
+
+
+def read_ini(path):
+    out, group = {}, ""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                m = HEADER.match(line)
+                if m:
+                    group = m.group(1)
+                    continue
+                s = line.strip()
+                if s and s[0] not in "#;" and "=" in s:
+                    k, v = s.split("=", 1)
+                    out[(group, k.strip())] = v.strip()
+    except OSError:
+        pass
+    return out
+
+
+def write_ini_values(path, group, values):
+    """Sets keys in one [group], keeping everything else in the file as it is."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = []
+    heads = [(i, HEADER.match(l).group(1)) for i, l in enumerate(lines) if HEADER.match(l)]
+    start = end = None
+    for n, (i, h) in enumerate(heads):
+        if h == group:
+            start, end = i + 1, (heads[n + 1][0] if n + 1 < len(heads) else len(lines))
+            break
+    if start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append(f"[{group}]")
+        lines += [f"{k}={v}" for k, v in values.items()]
+    else:
+        todo = dict(values)
+        for i in range(start, end):
+            t = lines[i].strip()
+            if t and t[0] not in "#;" and "=" in t:
+                k = t.split("=", 1)[0].strip()
+                if k in todo:
+                    lines[i] = f"{k}={todo.pop(k)}"
+        at = end
+        while at > start and not lines[at - 1].strip():
+            at -= 1
+        for k, v in todo.items():
+            lines.insert(at, f"{k}={v}")
+            at += 1
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def variant():
+    """'dark' when the account uses the dark tackintosh look, otherwise 'light'."""
+    g = read_ini(KDEGLOBALS)
+    lnf = g.get(("KDE", "LookAndFeelPackage"), "")
+    if lnf.endswith("-dark"):
+        return "dark"
+    if lnf:
+        return "light"
+    return "dark" if "dark" in g.get(("General", "ColorScheme"), "").lower() else "light"
+
+
+def current_splash():
+    """(theme id or '', readable name) of the splash screen the account has now."""
+    rc = read_ini(KSPLASHRC)
+    engine = rc.get(("KSplash", "Engine"), "")
+    theme = rc.get(("KSplash", "Theme"), "")
+    if engine.lower() == "none" or theme in ("", "None"):
+        return "", "No splash screen"
+    for tid, name in THEMES.values():
+        if theme == tid:
+            return tid, name
+    return theme, theme
+
+
+def offered_version():
+    try:
+        with open(OFFERED) as f:
+            return int(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def mark_offered():
+    os.makedirs(os.path.dirname(OFFERED), exist_ok=True)
+    with open(OFFERED, "w") as f:
+        f.write(f"{OFFER_VERSION}\n")
+
+
+def apply_theme(theme_id):
+    """Backs up ksplashrc, then selects the splash screen. Returns the backup folder."""
+    backup = os.path.join(BACKUPS, time.strftime("%Y-%m-%d_%H%M%S"), ".config")
+    if os.path.exists(KSPLASHRC):
+        os.makedirs(backup, exist_ok=True)
+        shutil.copy2(KSPLASHRC, os.path.join(backup, "ksplashrc"))
+    write_ini_values(KSPLASHRC, "KSplash", {"Engine": "KSplashQML", "Theme": theme_id})
+    return os.path.dirname(backup)
+
+
+def run_window():
+    from PyQt6.QtCore import QSize, Qt
+    from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+    from PyQt6.QtWidgets import (QApplication, QButtonGroup, QHBoxLayout, QLabel, QPushButton,
+                                 QToolButton, QVBoxLayout, QWidget)
+
+    app = QApplication(sys.argv)
+    app.setApplicationDisplayName("tackintosh Splash Screen")
+    app.setDesktopFileName("tackintosh-splash")
+
+    mine = variant()
+    cur_id, cur_name = current_splash()
+    TW, TH = 240, 135
+
+    def thumb(mode):
+        pm = QPixmap(os.path.join(SHARE, f"preview-{mode}.png"))
+        if pm.isNull():
+            pm = QPixmap(TW, TH)
+            pm.fill(QColor("#ffffff" if mode == "light" else "#000000"))
+        return pm.scaled(TW, TH, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+    def keep_thumb():
+        pm = QPixmap(TW, TH)
+        pm.fill(QColor("#8e8e93"))
+        if cur_id in {v[0] for v in THEMES.values()}:
+            mode = "light" if cur_id == THEMES["light"][0] else "dark"
+            pm = thumb(mode)
+        p = QPainter(pm)
+        p.setPen(QColor("#ffffff") if not cur_id else QColor("#808080"))
+        if not cur_id:
+            f = p.font()
+            f.setPointSizeF(11)
+            p.setFont(f)
+            p.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, "No splash screen")
+        p.end()
+        return pm
+
+    win = QWidget()
+    win.setWindowTitle("tackintosh Splash Screen")
+    win.setWindowIcon(QIcon.fromTheme("preferences-desktop-theme-global"))
+    lay = QVBoxLayout(win)
+    lay.setContentsMargins(24, 20, 24, 18)
+    lay.setSpacing(12)
+
+    title = QLabel("Choose your splash screen")
+    f = title.font()
+    f.setPointSizeF(f.pointSizeF() * 1.35)
+    f.setWeight(QFont.Weight.DemiBold)
+    title.setFont(f)
+    lay.addWidget(title)
+    intro = QLabel(
+        f"tackintosh has two new splash screens, the pin you see while your desktop starts. "
+        f"Your account uses the <b>{mine}</b> look, so <b>tackintosh {mine.capitalize()}</b> fits it best. "
+        f"Pick the one you want, or keep what you have now ({cur_name}). "
+        f"You can change it any time in System Settings › Appearance › Splash Screen.")
+    intro.setWordWrap(True)
+    lay.addWidget(intro)
+
+    options = [("light", f"tackintosh Light" + ("\n(fits your look)" if mine == "light" else ""), thumb("light")),
+               ("dark", f"tackintosh Dark" + ("\n(fits your look)" if mine == "dark" else ""), thumb("dark")),
+               ("keep", f"Keep my current one\n({cur_name})", keep_thumb())]
+    group = QButtonGroup(win)
+    group.setExclusive(True)
+    buttons = {}
+    row = QHBoxLayout()
+    row.setSpacing(12)
+    for key, text, pm in options:
+        b = QToolButton()
+        b.setCheckable(True)
+        b.setIcon(QIcon(pm))
+        b.setIconSize(QSize(TW, TH))
+        b.setText(text)
+        b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        b.setMinimumWidth(TW + 24)
+        b.setAutoRaise(False)
+        group.addButton(b)
+        buttons[key] = b
+        row.addWidget(b)
+    buttons[mine].setChecked(True)
+    lay.addLayout(row)
+
+    result = QLabel("")
+    result.setWordWrap(True)
+    lay.addWidget(result)
+    lay.addStretch(1)
+
+    bar = QHBoxLayout()
+    later = QPushButton("Not Now")
+    preview = QPushButton("Preview")
+    go = QPushButton("Apply")
+    go.setDefault(True)
+    bar.addWidget(later)
+    bar.addStretch(1)
+    bar.addWidget(preview)
+    bar.addWidget(go)
+    lay.addLayout(bar)
+
+    def chosen():
+        return next(k for k, b in buttons.items() if b.isChecked())
+
+    def update_buttons():
+        preview.setEnabled(chosen() != "keep" and shutil.which("ksplashqml") is not None)
+
+    group.buttonToggled.connect(lambda *_: update_buttons())
+    update_buttons()
+
+    def do_preview():
+        k = chosen()
+        if k in THEMES:
+            subprocess.Popen(["ksplashqml", THEMES[k][0], "--test"])
+
+    def do_apply():
+        k = chosen()
+        mark_offered()
+        if k == "keep":
+            win.close()
+            return
+        backup = apply_theme(THEMES[k][0])
+        for b in buttons.values():
+            b.setEnabled(False)
+        preview.hide()
+        later.hide()
+        go.setText("Close")
+        go.clicked.disconnect()
+        go.clicked.connect(win.close)
+        title.setText("Splash screen changed")
+        result.setText(f"<b>{THEMES[k][1]}</b> shows at your next login. A copy of your previous setting is in "
+                       f"<i>{backup.replace(HOME, '~')}</i>.")
+
+    later.clicked.connect(win.close)          # not recorded: asks again at the next login
+    preview.clicked.connect(do_preview)
+    go.clicked.connect(do_apply)
+    win.setFixedWidth(3 * (TW + 24) + 2 * 12 + 48)
+    win.show()
+    return app.exec()
+
+
+def wait_for_settings_update():
+    """The Settings Update window (new default settings) goes first; wait until it is closed."""
+    time.sleep(15)
+    for _ in range(300):
+        r = subprocess.run(["pgrep", "-f", "tackintosh-defaults --login"], capture_output=True)
+        if r.returncode != 0:
+            return
+        time.sleep(2)
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "--open"
+    if LIVE or not os.path.isdir(SHARE):
+        return 0
+    if mode == "--login":
+        if offered_version() >= OFFER_VERSION:
+            return 0
+        cur_id, _ = current_splash()
+        if cur_id in {v[0] for v in THEMES.values()}:
+            mark_offered()             # already has a tackintosh splash screen (for example a new account)
+            return 0
+        if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+            return 0
+        wait_for_settings_update()
+    return run_window()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

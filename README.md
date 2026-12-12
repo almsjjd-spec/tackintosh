@@ -12,6 +12,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - WhiteSur look: window theme, icons, cursors and colors
 - A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
+- Splash screen: your own pulsing-pin start-up animation in a light and a dark version, with a thin progress bar like a Mac's. Existing installs are asked once after an update which one to use (or to keep theirs). KDE's own splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
 - Centered, floating dock
 - Window buttons like traffic lights on the left

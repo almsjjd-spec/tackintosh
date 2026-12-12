@@ -30,6 +30,8 @@ BACKUPS = os.path.join(os.path.dirname(STATE), "settings-backups")
 LIVE = os.path.isdir("/run/archiso")
 HEADER = re.compile(r"^\s*(\[.*\])\s*$")
 NOT_SETTINGS = (".local/", ".cache/")
+# The splash screen is offered by its own window (tackintosh-splash): light, dark or keep yours.
+OFFERED_ELSEWHERE = (".config/ksplashrc",)
 WHOLE_FILE_SUFFIXES = (".css", ".json", ".jsonc", ".js", ".svg", ".png", ".jpg", ".qml")
 
 NAMES = {
@@ -154,7 +156,7 @@ def find_changes():
         for name in sorted(files):
             new = os.path.join(root, name)
             rel = os.path.relpath(new, src)
-            if rel.startswith(NOT_SETTINGS):
+            if rel.startswith(NOT_SETTINGS) or rel in OFFERED_ELSEWHERE:
                 continue
             base = os.path.join(base_dir, rel)
             cur = os.path.join(HOME, rel)

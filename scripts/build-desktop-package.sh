@@ -104,6 +104,10 @@ U="$WORK/stage/etc/skel/.local/share/tackintosh/defaults"
 mkdir -p "$U/baseline"
 cp -a "$D/light/." "$U/baseline/"
 echo "$VER" > "$U/applied-version"
+# New accounts already get a tackintosh splash screen (/etc/skel/.config/ksplashrc), so they are never
+# asked about it. Keep this number the same as OFFER_VERSION in desktop-package/tackintosh-splash.
+mkdir -p "$WORK/stage/etc/skel/.local/share/tackintosh/splash"
+echo 1 > "$WORK/stage/etc/skel/.local/share/tackintosh/splash/offered"
 cp "$D/scale" "$U/baseline-scale"
 LJS="$WORK/stage/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
 [ -f "$LJS" ] && cp "$LJS" "$U/baseline-layout.js"

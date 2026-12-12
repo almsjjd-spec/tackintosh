@@ -419,7 +419,8 @@ step_config() {
     install -Dm755 "$ASSETS/tackintosh-default-scale.sh"      "$AIR/usr/local/bin/tackintosh-default-scale"
     install -Dm644 "$ASSETS/tackintosh-default-scale.desktop" "$AIR/etc/xdg/autostart/tackintosh-default-scale.desktop"
     printf '[Basic Settings]\nIndexing-Enabled=false\n'                > "$C/baloofilerc"
-    printf '[KSplash]\nEngine=none\nTheme=None\n'                     > "$C/ksplashrc"
+    # Splash screen: the pulsing pin from the tackintosh splash videos (light or dark, like the theme).
+    printf '[KSplash]\nEngine=KSplashQML\nTheme=%s\n' "$LNF_ID"        > "$C/ksplashrc"
     printf '[Formats]\nLANG=en_US.UTF-8\n'                            > "$C/plasma-localerc"
     printf '[Wallet]\nEnabled=false\n'                                > "$C/kwalletrc"
     # Spotlight-style search on Super+Space, Super+Q closes a window.
@@ -533,7 +534,26 @@ EOF
     sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${opacity}|g" \
         "$L/contents/layouts/org.kde.plasma.desktop-layout.js"
     make_preview "$L/contents/previews/preview.png" "$vw"
+    install_splash "$L" "$vw"
     log "Global theme '$title' ($id): colors=${COLORS:-none} plasma=${PLASMA:-none} window=${AUR:-none} icons=${ICONS:-none} style=${KVSTYLE} panels=${opacity}"
+}
+
+# install_splash <look-and-feel dir> <light|dark>
+# Puts the splash screen (from the splash videos) into a global theme: the pulsing pin as a sprite
+# sheet, the QML that plays it with a progress bar, and the preview picture System Settings shows.
+# The two videos themselves go to /usr/share/tackintosh/ksplash for reference.
+install_splash() {
+    local L="$1" vw="$2" SRC="$ASSETS/ksplash/$2"
+    if [ ! -f "$SRC/Splash.qml" ] || [ ! -f "$SRC/pin.png" ]; then
+        warn "splash files for the $vw theme not found in assets/ksplash - no splash screen for it"
+        return 0
+    fi
+    install -Dm644 "$SRC/Splash.qml"  "$L/contents/splash/Splash.qml"
+    install -Dm644 "$SRC/pin.png"     "$L/contents/splash/images/pin.png"
+    install -Dm644 "$SRC/preview.png" "$L/contents/previews/splash.png"
+    install -Dm644 "$SRC/preview.png" "$AIR/usr/share/tackintosh/ksplash/preview-$vw.png"
+    [ -f "$SRC/splash.mp4" ] && install -Dm644 "$SRC/splash.mp4" "$AIR/usr/share/tackintosh/ksplash/splash-$vw.mp4"
+    log "Splash screen for the $vw theme installed"
 }
 
 # KDE's own themes (Breeze, Breeze Dark, ...) come from Arch packages and would show up in
@@ -583,6 +603,10 @@ step_stock_themes() {
     # Icon and cursor themes: marked "Hidden" when the build finishes installing packages.
     install -Dm755 "$ASSETS/tackintosh-hide-stock.sh"   "$AIR/usr/local/bin/tackintosh-hide-stock"
     install -Dm644 "$ASSETS/tackintosh-hide-stock.hook" "$AIR/etc/pacman.d/hooks/50-tackintosh-hide-stock.hook"
+    # KDE's own splash screens (Breeze ...) are removed after every Plasma install or update, so
+    # System Settings > Splash Screen only offers the two tackintosh ones.
+    install -Dm755 "$ASSETS/tackintosh-hide-stock-splash.sh"   "$AIR/usr/local/bin/tackintosh-hide-stock-splash"
+    install -Dm644 "$ASSETS/tackintosh-hide-stock-splash.hook" "$AIR/usr/share/libalpm/hooks/53-tackintosh-hide-stock-splash.hook"
     # Shorter "shake to find the pointer" (patched when KWin is installed, and after KWin updates).
     # It needs objdump and readelf (binutils) to find the right spot in KWin.
     printf 'binutils\n' >> "$PROFILE/packages.x86_64"

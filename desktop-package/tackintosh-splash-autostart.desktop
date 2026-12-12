@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tackintosh Splash Screen
+Comment=Asks once after an update which tackintosh splash screen to use
+Exec=tackintosh-splash --login
+Icon=preferences-desktop-theme-global
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

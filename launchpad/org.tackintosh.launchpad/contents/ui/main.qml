@@ -151,7 +151,6 @@ PlasmoidItem {
                                                  : button.height - taskFrame.margins.top - taskFrame.margins.bottom)
                 width: height
                 source: Plasmoid.icon || "plasma"
-                roundToIconSize: false
                 active: mouseArea.containsMouse
             }
 

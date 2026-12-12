@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
@@ -97,12 +98,12 @@ PlasmoidItem {
                 ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
                 : null
 
-            // A square exactly as thick as the dock, so the icon is as big as the other apps in
-            // the dock. The size comes only from the dock's thickness (never from the button's
-            // own size), so it can't drift when the theme, wallpaper or panel is redrawn.
+            // The button is a square exactly as thick as the dock, and the icon inside it is
+            // sized the same way Plasma's own task icons are (see the taskFrame below), so it
+            // matches the other apps in the dock with any Plasma style the user picks.
             readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-            readonly property real side: Math.max(Kirigami.Units.iconSizes.smallMedium,
-                                                  vertical ? launchpad.width : launchpad.height)
+            readonly property real cell: vertical ? launchpad.width : launchpad.height
+            readonly property real side: Math.max(Kirigami.Units.iconSizes.small, cell)
 
             Layout.fillHeight: !vertical
             Layout.fillWidth: vertical
@@ -136,13 +137,44 @@ PlasmoidItem {
                 subText: ""
             }
 
+            // The frame Plasma's task icons are drawn inside. Its margins come from the active
+            // Plasma style (widgets/tasks), so using them here keeps the Launchpad icon the same
+            // size as the other dock icons whatever theme is active.
+            KSvg.FrameSvgItem {
+                id: taskFrame
+
+                visible: false
+                imagePath: "widgets/tasks"
+                prefix: {
+                    switch (Plasmoid.location) {
+                    case PlasmaCore.Types.LeftEdge:
+                        return ["west-normal", "normal"];
+                    case PlasmaCore.Types.TopEdge:
+                        return ["north-normal", "normal"];
+                    case PlasmaCore.Types.RightEdge:
+                        return ["east-normal", "normal"];
+                    default:
+                        return ["south-normal", "normal"];
+                    }
+                }
+            }
+
             Kirigami.Icon {
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing
+                anchors.centerIn: parent
+                height: Math.max(Kirigami.Units.iconSizes.small,
+                                 (button.vertical ? button.width : button.height)
+                                 - (button.vertical ? taskFrame.margins.left + taskFrame.margins.right
+                                                    : taskFrame.margins.top + taskFrame.margins.bottom))
+                width: height
                 source: Plasmoid.icon
                 roundToIconSize: false
                 active: button.containsMouse
             }
+
+            // Written to the log so a wrongly sized icon can be diagnosed:
+            //   journalctl --user -b | grep tackintosh-launchpad
+            Component.onCompleted: console.log("tackintosh-launchpad: cell", cell, "side", side,
+                "margins", taskFrame.margins.top, taskFrame.margins.bottom, "style", Plasmoid.location)
         }
     }
 

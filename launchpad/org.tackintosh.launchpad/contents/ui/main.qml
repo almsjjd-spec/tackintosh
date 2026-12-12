@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
@@ -26,6 +27,12 @@ PlasmoidItem {
     switchHeight: 0
 
     Plasmoid.icon: Plasmoid.configuration.icon
+
+    // Like Plasma's own Icon-only Task Manager: ask the panel to give this widget the full
+    // thickness of the dock. Without this the panel shrinks the widget by the Plasma style's
+    // own margins, and those differ between the light and dark styles, which is why the
+    // Launchpad icon was smaller in dark.
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
 
     // The name shown when you hover over the icon, like for the other dock apps.
     toolTipMainText: "Launchpad"
@@ -94,36 +101,81 @@ PlasmoidItem {
     Component {
         id: buttonComponent
 
-        // Plasma's own panel button, the same one the Application Dashboard (kickerdash) uses.
-        // It draws the icon and sizes itself exactly like every other widget in the dock, with
-        // any Plasma style, instead of a hand-made button that had to guess the size.
-        Kicker.CompactRepresentation {
+        Item {
             id: button
+
+            readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
             readonly property Kicker.DashboardWindow window: windowComponent.status === Component.Ready
                 ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
                 : null
 
-            hoverEnabled: !window || !window.visible
+            // A square cell, as thick as the dock.
+            Layout.minimumWidth: vertical ? 0 : height
+            Layout.minimumHeight: vertical ? width : 0
 
-            onClicked: mouse => {
+            function toggleGrid(): void {
                 if (window) {
                     window.toggle();
                 }
             }
 
+            // The frame Plasma's own task icons are drawn inside. Its margins come from the
+            // active Plasma style (widgets/tasks). Using the same margins here makes the
+            // Launchpad icon exactly as big as the other dock icons in any style.
+            KSvg.FrameSvgItem {
+                id: taskFrame
+
+                visible: false
+                imagePath: "widgets/tasks"
+                prefix: {
+                    switch (Plasmoid.location) {
+                    case PlasmaCore.Types.LeftEdge:
+                        return ["west-normal", "normal"];
+                    case PlasmaCore.Types.TopEdge:
+                        return ["north-normal", "normal"];
+                    case PlasmaCore.Types.RightEdge:
+                        return ["east-normal", "normal"];
+                    default:
+                        return ["south-normal", "normal"];
+                    }
+                }
+            }
+
+            Kirigami.Icon {
+                id: launchIcon
+
+                anchors.centerIn: parent
+                height: Math.max(Kirigami.Units.iconSizes.small,
+                                 button.vertical ? button.width - taskFrame.margins.left - taskFrame.margins.right
+                                                 : button.height - taskFrame.margins.top - taskFrame.margins.bottom)
+                width: height
+                source: Plasmoid.icon || "plasma"
+                roundToIconSize: false
+                active: mouseArea.containsMouse
+            }
+
+            Accessible.name: "Launchpad"
+            Accessible.role: Accessible.Button
+
+            MouseArea {
+                id: mouseArea
+                anchors.fill: parent
+                hoverEnabled: !button.window || !button.window.visible
+                onClicked: button.toggleGrid()
+            }
+
             Connections {
                 target: Plasmoid
                 function onActivated() {
-                    if (button.window) {
-                        button.window.toggle();
-                    }
+                    button.toggleGrid();
                 }
             }
 
             // Written to the log so a wrongly sized icon can be diagnosed:
             //   journalctl --user -b | grep tackintosh-launchpad
-            onHeightChanged: console.log("tackintosh-launchpad: button size", width, "x", height)
+            onHeightChanged: console.log("tackintosh-launchpad: dock cell", width, "x", height,
+                "icon", launchIcon.height, "style margins", taskFrame.margins.top, taskFrame.margins.bottom)
         }
     }
 

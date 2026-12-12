@@ -160,6 +160,7 @@ PlasmoidItem {
             }
 
             Kirigami.Icon {
+                id: launchIcon
                 anchors.centerIn: parent
                 height: Math.max(Kirigami.Units.iconSizes.small,
                                  (button.vertical ? button.width : button.height)
@@ -169,7 +170,10 @@ PlasmoidItem {
                 source: Plasmoid.icon
                 roundToIconSize: false
                 active: button.containsMouse
+                onHeightChanged: console.log("tackintosh-launchpad: icon height", height)
             }
+
+            onHeightChanged: console.log("tackintosh-launchpad: button height", height, "applet height", launchpad.height)
 
             // Written to the log so a wrongly sized icon can be diagnosed:
             //   journalctl --user -b | grep tackintosh-launchpad

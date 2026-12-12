@@ -28,6 +28,22 @@ PlasmoidItem {
 
     Plasmoid.icon: Plasmoid.configuration.icon
 
+    // Tell the panel how big this widget should be. Plasma's own Icon-only Task Manager does
+    // this on its root item: it asks to fill the whole thickness of the dock. Without these on
+    // the root, the panel can fall back to a default 32 px height, which makes the Launchpad
+    // icon smaller than the other dock icons (it measured 32 px in the dark theme).
+    readonly property bool isVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property real thickness: Math.max(Kirigami.Units.iconSizes.small, isVertical ? width : height)
+
+    Layout.fillWidth: isVertical
+    Layout.fillHeight: !isVertical
+    Layout.minimumWidth: isVertical ? -1 : thickness
+    Layout.preferredWidth: isVertical ? -1 : thickness
+    Layout.maximumWidth: isVertical ? -1 : thickness
+    Layout.minimumHeight: isVertical ? thickness : -1
+    Layout.preferredHeight: isVertical ? thickness : -1
+    Layout.maximumHeight: isVertical ? thickness : -1
+
     // The flat, sorted list of every installed application.
     property var allApps: null
 

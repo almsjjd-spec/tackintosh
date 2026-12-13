@@ -1,10 +1,10 @@
-# Tackintosh Third-Party Notices
+# tackintosh Third-Party Notices
 
-Tackintosh is built using open-source software, themes, fonts and other resources created by their respective authors and communities.
+tackintosh is built using open-source software, themes, fonts and other resources created by their respective authors and communities.
 
-This document provides an initial attribution and license inventory for third-party projects used or distributed by Tackintosh.
+This document provides an initial attribution and license inventory for third-party projects used or distributed by tackintosh.
 
-Tackintosh does not claim ownership of these projects.
+tackintosh does not claim ownership of these projects.
 
 **Important:** This is an initial inventory, not a complete package-by-package license audit. The precise license and copyright notices for each shipped version must be checked against its upstream source and package metadata.
 
@@ -16,7 +16,7 @@ Website: https://archlinux.org/
 
 Source: https://gitlab.archlinux.org/archlinux
 
-Arch Linux is the base distribution used by Tackintosh.
+Arch Linux is the base distribution used by tackintosh.
 
 Arch Linux consists of numerous independently licensed packages. Each package retains its respective copyright notices and license terms.
 
@@ -28,7 +28,7 @@ Website: https://kde.org/plasma-desktop/
 
 Source: https://invent.kde.org/plasma
 
-KDE Plasma provides the desktop environment used by Tackintosh.
+KDE Plasma provides the desktop environment used by tackintosh.
 
 KDE software contains components under different open-source licenses, including GPL and LGPL licenses.
 
@@ -40,7 +40,7 @@ Author: vinceliuice
 
 Source: https://github.com/vinceliuice
 
-Tackintosh uses components from the WhiteSur theme ecosystem, including:
+tackintosh uses components from the WhiteSur theme ecosystem, including:
 
 - WhiteSur KDE
 - WhiteSur icon theme
@@ -57,7 +57,7 @@ Website: https://calamares.io/
 
 Source: https://github.com/calamares/calamares
 
-Calamares provides the graphical system installer used by Tackintosh.
+Calamares provides the graphical system installer used by tackintosh.
 
 Consult the upstream repository and the exact shipped version for its license and copyright information.
 
@@ -111,7 +111,7 @@ The font is distributed under the SIL Open Font License, subject to the terms of
 
 ## 9. Additional software
 
-Tackintosh also includes software from Arch Linux repositories, the Arch User Repository (AUR), and other upstream projects.
+tackintosh also includes software from Arch Linux repositories, the Arch User Repository (AUR), and other upstream projects.
 
 These may include:
 
@@ -130,19 +130,19 @@ Every component retains its own applicable license and copyright notices.
 
 ## 10. Source code and modifications
 
-Tackintosh's original GPL-covered files are licensed under GNU GPL-3.0.
+tackintosh's original GPL-covered files are licensed under GNU GPL-3.0.
 
 Where GPL-covered third-party software has been modified or redistributed, the applicable GPL requirements must be followed.
 
-For source-code access, consult the respective upstream projects and the Tackintosh repository:
+For source-code access, consult the respective upstream projects and the tackintosh repository:
 
 https://github.com/almsjjd-spec/tackintosh
 
-For GPL-covered components distributed in Tackintosh releases, corresponding source and applicable license information should be made available in accordance with the relevant license requirements.
+For GPL-covered components distributed in tackintosh releases, corresponding source and applicable license information should be made available in accordance with the relevant license requirements.
 
 ## 11. No ownership claim
 
-The inclusion of third-party software does not imply that Tackintosh owns, controls or represents the upstream projects.
+The inclusion of third-party software does not imply that tackintosh owns, controls or represents the upstream projects.
 
 All third-party names, trademarks, copyrights and other intellectual property remain with their respective owners.
 

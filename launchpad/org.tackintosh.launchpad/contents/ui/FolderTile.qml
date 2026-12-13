@@ -17,6 +17,8 @@ MouseArea {
     property int iconSize: 64
 
     property bool held: false
+    // Prevents the click emitted after a completed drag from opening the folder.
+    property bool dragOccurred: false
     property point start
 
     // Entries for the right-click menu (after Open).
@@ -35,19 +37,22 @@ MouseArea {
     onPressed: mouse => {
         if (mouse.button === Qt.LeftButton) {
             start = Qt.point(mouse.x, mouse.y);
+            dragOccurred = false;
+            held = false;
         }
     }
     onPositionChanged: mouse => {
         if (!(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
         held = true;
+        dragOccurred = true;
         dragged(mouse.x, mouse.y);
     }
     onReleased: mouse => {
         if (!held) return;
         dropped(mouse.x, mouse.y);
-        // cleared after the click event, so a drop never opens the folder
-        Qt.callLater(() => held = false);
+        // Clear visual drag state now; dragOccurred remains set through the click event.
+        held = false;
     }
     onCanceled: {
         held = false;
@@ -65,9 +70,8 @@ MouseArea {
             menu.open(mouse.x, mouse.y);
             return;
         }
-        if (!held) {
-            opened();
-        }
+        if (dragOccurred) return;
+        opened();
     }
 
     TileMenu {

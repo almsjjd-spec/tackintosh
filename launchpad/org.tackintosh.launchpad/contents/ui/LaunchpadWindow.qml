@@ -63,7 +63,10 @@ Kicker.DashboardWindow {
 
     // Where everything is drawn: the real layout, or the layout with a gap opened where the
     // dragged item would land (the other apps slide aside to show it).
-    readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0 && !folderMode)
+    // Do not preview a normal grid move while hovering over a folder candidate.
+    // Moving the target away here makes the icons chase each other, so the folder timer
+    // cannot reliably complete. Keep the original slots until the pointer leaves.
+    readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0 && hoverCandidate === "" && !folderMode)
         ? Arrange.move(slotOf, dragKey, dragTarget) : slotOf
 
     function currentOrder() {

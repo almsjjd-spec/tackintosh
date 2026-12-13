@@ -21,6 +21,8 @@ MouseArea {
 
     property bool draggable: false
     property bool held: false
+    // Prevents the click emitted after a completed drag from launching the app.
+    property bool dragOccurred: false
     property point start
 
     // Extra entries for the right-click menu (after Open and the app's own entries).
@@ -37,19 +39,22 @@ MouseArea {
     onPressed: mouse => {
         if (mouse.button === Qt.LeftButton) {
             start = Qt.point(mouse.x, mouse.y);
+            dragOccurred = false;
+            held = false;
         }
     }
     onPositionChanged: mouse => {
         if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
         held = true;
+        dragOccurred = true;
         dragged(mouse.x, mouse.y);
     }
     onReleased: mouse => {
         if (!held) return;
         dropped(mouse.x, mouse.y);
-        // cleared after the click event, so a drop never starts the app
-        Qt.callLater(() => held = false);
+        // Clear visual drag state now; dragOccurred remains set through the click event.
+        held = false;
     }
     onCanceled: {
         held = false;
@@ -86,9 +91,8 @@ MouseArea {
             menu.open(mouse.x, mouse.y);
             return;
         }
-        if (!held) {
-            activate();
-        }
+        if (dragOccurred) return;
+        activate();
     }
 
     TileMenu {

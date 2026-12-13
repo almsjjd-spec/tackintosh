@@ -11,6 +11,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
 - A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
+- The Launchpad launcher, drag-to-rearrange, folders and right-click menus added
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in a light and a dark version, with a thin progress bar like a Mac's. Existing installs are asked once after an update which one to use (or to keep theirs). KDE's own splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
@@ -137,7 +138,6 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 ## Known limitations
 
 - In the live session, changes are lost on shutdown. Install it to a disk to keep them
-- The Launchpad launcher is new: no drag-to-rearrange, folders or right-click menus yet
 - GTK apps (such as Firefox) may not follow a theme switch made while the system is running
 - Plasma 6.8 is Wayland-only, so there is no X11 session
 - No zoom-on-hover effect for the dock, because Plasma 6.8 has no supported way to add it
@@ -157,9 +157,15 @@ See the latest release for the current list.
 - [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
 - Build scripts written with help from Claude (Anthropic)
 
-## License
+## Licensing and Legal
 
-This repository's own files (scripts, widgets, layout configs, logo, and wallpaper) are licensed under the GNU General Public License v3.0 (GPLv3). See the [LICENSE](https://github.com/almsjjd-spec/tackintosh/blob/main/LICENSE) file for details. Third-party themes, fonts, and software included in the ISO keep their own licenses.
+Tackintosh's original software is licensed under GNU GPL-3.0.
+
+Third-party components retain their respective licenses and copyrights.
+
+- [License](LICENSE)
+- [Third-Party Notices](THIRD-PARTY-NOTICES.md)
+- [Trademark and Branding Policy](TRADEMARKS.md)
 
 ## Disclaimer
 

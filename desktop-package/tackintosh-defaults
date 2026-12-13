@@ -381,7 +381,7 @@ def run_window(items):
         go.clicked.disconnect()
         go.clicked.connect(win.close)
         if chosen:
-            out = QPushButton("Log Out…")
+            out = QPushButton("Log Out")
             out.clicked.connect(lambda: subprocess.Popen(
                 ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptLogout"]))
             row_l.insertWidget(2, out)

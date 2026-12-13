@@ -159,7 +159,7 @@ See the latest release for the current list.
 
 ## Licensing and Legal
 
-Tackintosh's original software is licensed under GNU GPL-3.0.
+tackintosh's original software is licensed under GNU GPL-3.0.
 
 Third-party components retain their respective licenses and copyrights.
 

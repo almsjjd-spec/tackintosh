@@ -13,6 +13,8 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.private.kicker as Kicker
 
+import "arrange.js" as Arrange
+
 Kicker.DashboardWindow {
     id: root
 
@@ -20,33 +22,61 @@ Kicker.DashboardWindow {
     required property Kicker.RunnerModel runnerModel
     property var appsModel: null
 
-    // Where each app sits: { appId: slot number }. Slots run left to right, then down,
-    // then on to the next page. Empty slots are allowed.
+    // Where each item sits: { key: slot number }. An item is an app (its id) or a folder
+    // ("folder:<id>"). Slots run left to right, then down, then on to the next page.
+    // Empty slots are allowed. The rules themselves are in arrange.js.
     property string savedLayout: ""
+    property string savedFolders: ""
     property var slotOf: ({})
     property int usedPages: 1
     signal layoutEdited(string layout)
+    signal foldersEdited(string foldersJson)
+
+    // Folders: { id: { name, apps } }, the folder each app is in, and the folder ids in order.
+    property var folders: ({})
+    property var folderOf: ({})
+    property var folderIds: []
+    property int revision: 0
+    // The id of the folder that is open right now, or "".
+    property string openFolder: ""
+    // True while the open folder's name is being typed.
+    property bool renaming: false
 
     readonly property int perPage: columns * rowCount
 
-    function rebuild() {
-        let saved = {};
-        try { saved = JSON.parse(savedLayout || "{}"); } catch (e) {}
-        const result = {}, taken = {}, fresh = [];
+    function currentOrder() {
+        const order = [];
         for (let i = 0; i < keys.count; ++i) {
             const o = keys.objectAt(i);
-            if (!o) continue;
-            const s = saved[o.key];
-            if (s !== undefined && !taken[s]) { result[o.key] = s; taken[s] = true; }
-            else fresh.push(o.key);
+            if (o) order.push(o.key);
         }
-        let next = 0;
-        for (const k of fresh) {
-            while (taken[next]) ++next;
-            result[k] = next; taken[next] = true;
-        }
-        slotOf = result;
+        return order;
+    }
+
+    function applyState(r) {
+        folders = r.folders;
+        folderOf = r.folderOf;
+        folderIds = r.folderIds;
+        slotOf = r.slots;
+        if (folders[openFolder] === undefined) openFolder = "";
+        revision += 1;
         countPages();
+    }
+
+    function rebuild() {
+        const order = currentOrder();
+        // The app list can be empty for a moment while it reloads; keep what we have then.
+        if (order.length === 0) return;
+        applyState(Arrange.settle(Arrange.parse(savedLayout), Arrange.parse(savedFolders), order));
+    }
+
+    // Apply a change made by the user and save it.
+    function commit(change) {
+        const order = currentOrder();
+        if (order.length === 0) return;
+        applyState(Arrange.settle(change.slots, change.folders, order));
+        layoutEdited(JSON.stringify(slotOf));
+        foldersEdited(JSON.stringify(folders));
     }
 
     function countPages() {
@@ -55,16 +85,117 @@ Kicker.DashboardWindow {
         usedPages = Math.floor(last / perPage) + 1;
     }
 
-    // Move an app to a slot; if another app is there, the two swap places.
-    function moveApp(key, slot) {
-        const result = Object.assign({}, slotOf);
-        for (const k in result) {
-            if (result[k] === slot && k !== key) result[k] = result[key];
+    function moveItem(key, slot) {
+        commit({ slots: Arrange.move(slotOf, key, slot), folders: folders });
+    }
+
+    function addToFolder(key, id) {
+        if (folders[id] === undefined || folderOf[key] !== undefined) return;
+        commit(Arrange.addToFolder(slotOf, folders, key, id));
+    }
+
+    function removeFromFolder(key) {
+        if (folderOf[key] === undefined) return;
+        commit(Arrange.removeFromFolder(slotOf, folders, key));
+    }
+
+    function dissolveFolder(id) {
+        if (folders[id] === undefined) return;
+        commit(Arrange.dissolveFolder(slotOf, folders, id));
+    }
+
+    function renameFolder(id, name) {
+        if (folders[id] === undefined) return;
+        const clean = (name || "").trim() || "Folder";
+        if (folders[id].name === clean) return;
+        commit({ slots: slotOf, folders: Arrange.renameFolder(folders, id, clean) });
+    }
+
+    // Dropping an app on the middle of another app makes a folder; on a folder it joins it.
+    // Anywhere else in a cell, the two items trade places.
+    function dropItem(key, isFolder, p) {
+        const col = Math.max(0, Math.min(columns - 1, Math.floor(p.x / cellW)));
+        const row = Math.max(0, Math.min(rowCount - 1, Math.floor(p.y / cellH)));
+        const target = grid.currentPage * perPage + row * columns + col;
+        const inCentre = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.28
+            && Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.3;
+        const other = Arrange.occupant(slotOf, target, key);
+        grid.dragging = false;
+        grid.edge = 0;
+        if (other !== "" && !isFolder && inCentre) {
+            if (other.startsWith("folder:")) {
+                addToFolder(key, other.substring(7));
+            } else {
+                commit(Arrange.createFolder(slotOf, folders, key, other, Arrange.newFolderId()));
+            }
+        } else {
+            moveItem(key, target);
         }
-        result[key] = slot;
-        slotOf = result;
-        countPages();
-        layoutEdited(JSON.stringify(result));
+        grid.snapTo(grid.currentPage);
+    }
+
+    // Keeps a dragged tile under the pointer and turns the page when it nears a side.
+    function dragMove(tile, px, py) {
+        const p = tile.mapToItem(grid, px, py);
+        grid.dragging = true;
+        grid.edge = p.x < cellW * 0.25 ? -1 : (p.x > grid.width - cellW * 0.25 ? 1 : 0);
+        const q = tile.mapToItem(strip, px, py);
+        tile.dragX = q.x - tile.width / 2;
+        tile.dragY = q.y - tile.height / 2;
+    }
+
+    // Right-click entries.
+    function appExtras(key) {
+        const list = [];
+        const subs = [];
+        folderIds.forEach(id => subs.push({ text: folders[id].name, actionId: "_lp_tofolder", actionArgument: id }));
+        if (subs.length > 0) {
+            list.push({ text: "Add to Folder", icon: "folder", subActions: subs });
+        }
+        return list;
+    }
+
+    function folderAppExtras(key) {
+        return [{ text: "Remove from Folder", icon: "edit-undo", actionId: "_lp_unfolder" }];
+    }
+
+    function appAction(key, actionId, actionArgument) {
+        if (actionId === "_lp_tofolder") {
+            addToFolder(key, actionArgument);
+        } else if (actionId === "_lp_unfolder") {
+            removeFromFolder(key);
+        }
+    }
+
+    function folderAction(id, actionId) {
+        if (actionId === "_lp_rename") {
+            openFolder = id;
+            renaming = true;
+            Qt.callLater(() => {
+                nameField.forceActiveFocus();
+                nameField.selectAll();
+            });
+        } else if (actionId === "_lp_dissolve") {
+            dissolveFolder(id);
+        }
+    }
+
+    // The icons of the first apps in a folder, for its picture in the grid.
+    // (`rev` is only here so the picture is refreshed whenever the layout changes.)
+    function folderIcons(id, rev) {
+        const f = folders[id];
+        const icons = [];
+        if (!f) return icons;
+        for (let n = 0; n < f.apps.length && icons.length < 4; ++n) {
+            for (let i = 0; i < keys.count; ++i) {
+                const o = keys.objectAt(i);
+                if (o && o.key === f.apps[n]) {
+                    icons.push(o.model.decoration);
+                    break;
+                }
+            }
+        }
+        return icons;
     }
 
     onPerPageChanged: countPages()
@@ -81,11 +212,15 @@ Kicker.DashboardWindow {
     readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 3.4)
     readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 14) / cellH)))
 
-    keyEventProxy: searchField
+    // Typing goes to the search box, except while a folder is open: then it goes to the
+    // folder's name box, which ignores it unless the name is being edited.
+    keyEventProxy: openFolder !== "" ? nameField : searchField
     backgroundColor: "transparent"
 
     onKeyEscapePressed: {
-        if (searching) {
+        if (openFolder !== "") {
+            openFolder = "";
+        } else if (searching) {
             searchField.clear();
         } else {
             root.interactionConcluded();
@@ -98,7 +233,15 @@ Kicker.DashboardWindow {
         }
     }
 
+    onOpenFolderChanged: {
+        renaming = false;
+        if (openFolder !== "" && folders[openFolder] !== undefined) {
+            nameField.text = folders[openFolder].name;
+        }
+    }
+
     onVisibleChanged: {
+        openFolder = "";
         searchField.clear();
         grid.currentPage = 0;
         if (visible) {
@@ -261,6 +404,8 @@ Kicker.DashboardWindow {
                                 property real dragX: 0
                                 property real dragY: 0
 
+                                // apps inside a folder are shown in the folder, not here
+                                visible: root.folderOf[key] === undefined
                                 width: root.cellW
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
@@ -269,26 +414,45 @@ Kicker.DashboardWindow {
                                 draggable: true
                                 sourceModel: root.appsModel
                                 iconSize: root.iconSize
+                                extraActions: root.appExtras(key)
 
                                 onLaunched: root.interactionConcluded()
-                                onDragged: (px, py) => {
-                                    const p = appTile.mapToItem(grid, px, py);
-                                    grid.dragging = true;
-                                    grid.edge = p.x < root.cellW * 0.25 ? -1 : (p.x > grid.width - root.cellW * 0.25 ? 1 : 0);
-                                    const q = appTile.mapToItem(strip, px, py);
-                                    dragX = q.x - width / 2;
-                                    dragY = q.y - height / 2;
-                                }
-                                onDropped: (px, py) => {
-                                    const p = appTile.mapToItem(grid, px, py);
-                                    const col = Math.max(0, Math.min(root.columns - 1, Math.floor(p.x / root.cellW)));
-                                    const row = Math.max(0, Math.min(root.rowCount - 1, Math.floor(p.y / root.cellH)));
-                                    const target = grid.currentPage * root.perPage + row * root.columns + col;
-                                    grid.dragging = false;
-                                    grid.edge = 0;
-                                    root.moveApp(key, target);
-                                    grid.snapTo(grid.currentPage);
-                                }
+                                onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
+                                onDragged: (px, py) => root.dragMove(appTile, px, py)
+                                onDropped: (px, py) => root.dropItem(key, false, appTile.mapToItem(grid, px, py))
+                            }
+                        }
+
+                        Repeater {
+                            model: root.folderIds
+
+                            delegate: FolderTile {
+                                id: folderTile
+
+                                required property string modelData
+
+                                readonly property string key: "folder:" + modelData
+                                readonly property int slot: root.slotOf[key] ?? 0
+                                property real dragX: 0
+                                property real dragY: 0
+
+                                width: root.cellW
+                                height: root.cellH
+                                x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
+                                y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
+                                z: held ? 5 : 0
+                                iconSize: root.iconSize
+                                name: root.folders[modelData] ? root.folders[modelData].name : ""
+                                icons: root.folderIcons(modelData, root.revision)
+                                extraActions: [
+                                    { text: "Rename", icon: "edit-rename", actionId: "_lp_rename" },
+                                    { text: "Dissolve Folder", icon: "edit-delete", actionId: "_lp_dissolve" }
+                                ]
+
+                                onOpened: root.openFolder = modelData
+                                onExtraAction: (actionId, actionArgument) => root.folderAction(modelData, actionId)
+                                onDragged: (px, py) => root.dragMove(folderTile, px, py)
+                                onDropped: (px, py) => root.dropItem(key, true, folderTile.mapToItem(grid, px, py))
                             }
                         }
                     }
@@ -403,6 +567,94 @@ Kicker.DashboardWindow {
                                 iconSize: root.iconSize
 
                                 onLaunched: root.interactionConcluded()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- an open folder ----
+            Item {
+                id: folderView
+
+                readonly property var current: root.folders[root.openFolder]
+                readonly property int count: current ? current.apps.length : 0
+                readonly property int cols: Math.max(1, Math.min(count, root.columns > 5 ? 5 : 4))
+                readonly property int rows: Math.max(1, Math.ceil(count / cols))
+
+                anchors.fill: parent
+                visible: current !== undefined && !root.searching
+                z: 20
+
+                // Clicking outside the folder closes the folder (not the whole launcher).
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.openFolder = ""
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: folderView.cols * root.cellW + Kirigami.Units.gridUnit * 4
+                    height: folderView.rows * root.cellH + Kirigami.Units.gridUnit * 8
+                    radius: 28
+                    color: Qt.rgba(0.1, 0.1, 0.13, 0.88)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.18)
+
+                    // keeps clicks on the panel from closing the folder
+                    MouseArea {
+                        anchors.fill: parent
+                    }
+
+                    PlasmaComponents.TextField {
+                        id: nameField
+
+                        anchors.top: parent.top
+                        anchors.topMargin: Kirigami.Units.gridUnit * 1.5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Kirigami.Units.gridUnit * 14
+                        horizontalAlignment: Text.AlignHCenter
+                        placeholderText: "Folder name"
+                        readOnly: !root.renaming
+
+                        onEditingFinished: {
+                            root.renaming = false;
+                            root.renameFolder(root.openFolder, text);
+                        }
+                    }
+
+                    // Click the name to change it.
+                    MouseArea {
+                        anchors.fill: nameField
+                        enabled: !root.renaming
+                        onClicked: {
+                            root.renaming = true;
+                            nameField.forceActiveFocus();
+                            nameField.selectAll();
+                        }
+                    }
+
+                    Flow {
+                        anchors.top: nameField.bottom
+                        anchors.topMargin: Kirigami.Units.gridUnit * 1.5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: folderView.cols * root.cellW
+
+                        Repeater {
+                            model: root.appsModel
+
+                            delegate: LaunchpadTile {
+                                readonly property string key: model.favoriteId || model.display
+
+                                visible: root.openFolder !== "" && root.folderOf[key] === root.openFolder
+                                width: root.cellW
+                                height: root.cellH
+                                sourceModel: root.appsModel
+                                iconSize: root.iconSize
+                                extraActions: root.folderAppExtras(key)
+
+                                onLaunched: root.interactionConcluded()
+                                onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                             }
                         }
                     }

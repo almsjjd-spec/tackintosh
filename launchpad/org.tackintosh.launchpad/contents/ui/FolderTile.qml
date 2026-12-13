@@ -1,0 +1,142 @@
+/*
+    A folder in the grid: a rounded square showing up to four of its apps, with its name.
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
+
+MouseArea {
+    id: tile
+
+    property string name: ""
+    // Icons of the apps inside (the first four are shown).
+    property var icons: []
+    property int iconSize: 64
+
+    property bool held: false
+    property point start
+
+    // Entries for the right-click menu (after Open).
+    property var extraActions: []
+
+    signal opened()
+    signal dragged(real px, real py)
+    signal dropped(real px, real py)
+    signal extraAction(string actionId, var actionArgument)
+
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    preventStealing: true
+    hoverEnabled: true
+
+    onPressed: mouse => {
+        if (mouse.button === Qt.LeftButton) {
+            start = Qt.point(mouse.x, mouse.y);
+        }
+    }
+    onPositionChanged: mouse => {
+        if (!(pressedButtons & Qt.LeftButton)) return;
+        if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
+        held = true;
+        dragged(mouse.x, mouse.y);
+    }
+    onReleased: mouse => {
+        if (!held) return;
+        dropped(mouse.x, mouse.y);
+        // cleared after the click event, so a drop never opens the folder
+        Qt.callLater(() => held = false);
+    }
+    onCanceled: held = false
+
+    onClicked: mouse => {
+        if (mouse.button === Qt.RightButton) {
+            const list = [{ text: "Open", icon: "document-open", actionId: "_lp_open" }];
+            if (extraActions && extraActions.length > 0) {
+                list.push({ type: "separator" });
+                Array.from(extraActions).forEach(a => list.push(a));
+            }
+            menu.actionList = list;
+            menu.open(mouse.x, mouse.y);
+            return;
+        }
+        if (!held) {
+            opened();
+        }
+    }
+
+    TileMenu {
+        id: menu
+
+        visualParent: tile
+
+        onActionClicked: (actionId, actionArgument) => {
+            if (actionId === "_lp_open") {
+                tile.opened();
+            } else {
+                tile.extraAction(actionId, actionArgument);
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.smallSpacing
+        radius: 16
+        color: "white"
+        opacity: tile.pressed ? 0.22 : (tile.containsMouse ? 0.12 : 0)
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing
+
+        Item {
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: tile.iconSize
+                height: tile.iconSize
+                radius: width * 0.22
+                color: Qt.rgba(1, 1, 1, 0.22)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.3)
+
+                Grid {
+                    anchors.centerIn: parent
+                    columns: 2
+                    spacing: tile.iconSize * 0.06
+
+                    Repeater {
+                        model: tile.icons.slice(0, 4)
+
+                        Kirigami.Icon {
+                            required property var modelData
+
+                            width: tile.iconSize * 0.38
+                            height: width
+                            source: modelData
+                            animated: false
+                        }
+                    }
+                }
+            }
+        }
+
+        PlasmaComponents.Label {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignTop
+            maximumLineCount: 2
+            wrapMode: Text.Wrap
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: tile.name
+        }
+    }
+}

@@ -92,7 +92,9 @@ PlasmoidItem {
             runnerModel: runnerModelInstance
             appsModel: launchpad.allApps
             savedLayout: Plasmoid.configuration.slots
+            savedFolders: Plasmoid.configuration.folders
             onLayoutEdited: layout => Plasmoid.configuration.slots = layout
+            onFoldersEdited: foldersJson => Plasmoid.configuration.folders = foldersJson
 
             onInteractionConcluded: toggle()
         }

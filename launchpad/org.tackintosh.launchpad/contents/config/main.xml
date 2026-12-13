@@ -10,5 +10,8 @@
     <entry name="slots" type="String">
       <default></default>
     </entry>
+    <entry name="folders" type="String">
+      <default></default>
+    </entry>
   </group>
 </kcfg>

@@ -23,14 +23,23 @@ MouseArea {
     property bool held: false
     property point start
 
+    // Extra entries for the right-click menu (after Open and the app's own entries).
+    property var extraActions: []
+
     signal launched()
     signal dragged(real px, real py)
     signal dropped(real px, real py)
+    signal extraAction(string actionId, var actionArgument)
 
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     preventStealing: draggable
-    onPressed: mouse => start = Qt.point(mouse.x, mouse.y)
+    onPressed: mouse => {
+        if (mouse.button === Qt.LeftButton) {
+            start = Qt.point(mouse.x, mouse.y);
+        }
+    }
     onPositionChanged: mouse => {
-        if (!draggable || !pressed) return;
+        if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
         held = true;
         dragged(mouse.x, mouse.y);
@@ -45,9 +54,52 @@ MouseArea {
 
     hoverEnabled: true
 
-    onClicked: {
-        if (!held && sourceModel && sourceModel.trigger(index, "", null)) {
+    // Starts the app.
+    function activate() {
+        if (sourceModel && sourceModel.trigger(index, "", null)) {
             launched();
+        }
+    }
+
+    // Open, the app's own entries (Add to Panel, Pin to Task Manager, ...), then the extras.
+    function menuActions() {
+        const list = [{ text: "Open", icon: "document-open", actionId: "_lp_open" }];
+        const own = (model && model.hasActionList === true) ? model.actionList : null;
+        if (own && own.length > 0) {
+            list.push({ type: "separator" });
+            Array.from(own).forEach(a => list.push(a));
+        }
+        if (extraActions && extraActions.length > 0) {
+            list.push({ type: "separator" });
+            Array.from(extraActions).forEach(a => list.push(a));
+        }
+        return list;
+    }
+
+    onClicked: mouse => {
+        if (mouse.button === Qt.RightButton) {
+            menu.actionList = menuActions();
+            menu.open(mouse.x, mouse.y);
+            return;
+        }
+        if (!held) {
+            activate();
+        }
+    }
+
+    TileMenu {
+        id: menu
+
+        visualParent: tile
+
+        onActionClicked: (actionId, actionArgument) => {
+            if (actionId === "_lp_open") {
+                tile.activate();
+            } else if (actionId.startsWith("_lp_")) {
+                tile.extraAction(actionId, actionArgument);
+            } else if (tile.sourceModel && tile.sourceModel.trigger(tile.index, actionId, actionArgument) === true) {
+                tile.launched();
+            }
         }
     }
 

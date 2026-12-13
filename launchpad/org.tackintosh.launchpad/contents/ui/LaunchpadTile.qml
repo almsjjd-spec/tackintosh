@@ -29,6 +29,7 @@ MouseArea {
     signal launched()
     signal dragged(real px, real py)
     signal dropped(real px, real py)
+    signal dragCanceled()
     signal extraAction(string actionId, var actionArgument)
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -50,7 +51,10 @@ MouseArea {
         // cleared after the click event, so a drop never starts the app
         Qt.callLater(() => held = false);
     }
-    onCanceled: held = false
+    onCanceled: {
+        held = false;
+        dragCanceled();
+    }
 
     hoverEnabled: true
 

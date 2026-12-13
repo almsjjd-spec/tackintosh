@@ -13,5 +13,8 @@
     <entry name="folders" type="String">
       <default></default>
     </entry>
+    <entry name="hidden" type="String">
+      <default></default>
+    </entry>
   </group>
 </kcfg>

@@ -24,11 +24,19 @@ Kicker.DashboardWindow {
 
     // Where each item sits: { key: slot number }. An item is an app (its id) or a folder
     // ("folder:<id>"). Slots run left to right, then down, then on to the next page.
-    // Empty slots are allowed. The rules themselves are in arrange.js.
+    // There are never gaps: apps always sit next to each other. The rules are in arrange.js.
     property string savedLayout: ""
     property string savedFolders: ""
+    property string savedHidden: ""
+    signal hiddenEdited(string hiddenJson)
+    // Apps hidden from the Launchpad (still found by search): a list, and the same as a lookup.
+    property var hiddenKeys: []
+    property var hiddenMap: ({})
+    // False until the saved layout has been read once. Nothing is saved before that.
+    property bool ready: false
     property var slotOf: ({})
     property int usedPages: 1
+    property int itemCount: 0
     signal layoutEdited(string layout)
     signal foldersEdited(string foldersJson)
 
@@ -44,6 +52,20 @@ Kicker.DashboardWindow {
 
     readonly property int perPage: columns * rowCount
 
+    // While an app or folder is being dragged: which one, the spot under the pointer (in the
+    // grid's own coordinates), and whether it has hovered long enough over another app to
+    // make a folder with it.
+    property string dragKey: ""
+    property int dragTarget: -1
+    property point dragPoint: Qt.point(0, 0)
+    property string hoverCandidate: ""
+    property bool folderMode: false
+
+    // Where everything is drawn: the real layout, or the layout with a gap opened where the
+    // dragged item would land (the other apps slide aside to show it).
+    readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0 && !folderMode)
+        ? Arrange.move(slotOf, dragKey, dragTarget) : slotOf
+
     function currentOrder() {
         const order = [];
         for (let i = 0; i < keys.count; ++i) {
@@ -53,13 +75,18 @@ Kicker.DashboardWindow {
         return order;
     }
 
-    function applyState(r) {
+    function applyState(r, hidden) {
+        hiddenKeys = hidden;
+        const map = {};
+        hidden.forEach(k => { map[k] = true; });
+        hiddenMap = map;
         folders = r.folders;
         folderOf = r.folderOf;
         folderIds = r.folderIds;
         slotOf = r.slots;
         if (folders[openFolder] === undefined) openFolder = "";
         revision += 1;
+        ready = true;
         countPages();
     }
 
@@ -67,22 +94,28 @@ Kicker.DashboardWindow {
         const order = currentOrder();
         // The app list can be empty for a moment while it reloads; keep what we have then.
         if (order.length === 0) return;
-        applyState(Arrange.settle(Arrange.parse(savedLayout), Arrange.parse(savedFolders), order));
+        const hidden = Arrange.parseList(savedHidden);
+        applyState(Arrange.settle(Arrange.parse(savedLayout), Arrange.parse(savedFolders), order, hidden), hidden);
     }
 
     // Apply a change made by the user and save it.
     function commit(change) {
         const order = currentOrder();
-        if (order.length === 0) return;
-        applyState(Arrange.settle(change.slots, change.folders, order));
+        if (order.length === 0 || !ready) return;
+        const hidden = change.hidden !== undefined ? change.hidden : hiddenKeys;
+        applyState(Arrange.settle(change.slots, change.folders, order, hidden), hidden);
         layoutEdited(JSON.stringify(slotOf));
         foldersEdited(JSON.stringify(folders));
+        if (change.hidden !== undefined) {
+            hiddenEdited(JSON.stringify(hiddenKeys));
+        }
     }
 
     function countPages() {
         let last = 0;
         for (const k in slotOf) last = Math.max(last, slotOf[k]);
         usedPages = Math.floor(last / perPage) + 1;
+        itemCount = Object.keys(slotOf).length;
     }
 
     function moveItem(key, slot) {
@@ -111,37 +144,91 @@ Kicker.DashboardWindow {
         commit({ slots: slotOf, folders: Arrange.renameFolder(folders, id, clean) });
     }
 
-    // Dropping an app on the middle of another app makes a folder; on a folder it joins it.
-    // Anywhere else in a cell, the two items trade places.
-    function dropItem(key, isFolder, p) {
+    function hideApp(key) {
+        if (hiddenMap[key] === true) return;
+        const left = Arrange.removeFromFolder(slotOf, folders, key);
+        commit({ slots: left.slots, folders: left.folders, hidden: hiddenKeys.concat([key]) });
+    }
+
+    // Puts the apps and folders in order of their names.
+    function sortByName(descending) {
+        const names = {};
+        for (let i = 0; i < keys.count; ++i) {
+            const o = keys.objectAt(i);
+            if (o) names[o.key] = o.model.display;
+        }
+        folderIds.forEach(id => { names["folder:" + id] = folders[id].name; });
+        commit({ slots: Arrange.sortByName(slotOf, names, descending), folders: folders });
+    }
+
+    function showHiddenApps() {
+        commit({ slots: slotOf, folders: folders, hidden: [] });
+    }
+
+    // Called on every pointer move while dragging, and again when the page turns: works out
+    // which spot is under the pointer, and starts the timer for making a folder when the
+    // pointer rests on the middle of another app.
+    function updateDrag() {
+        if (dragKey === "") return;
+        const p = dragPoint;
         const col = Math.max(0, Math.min(columns - 1, Math.floor(p.x / cellW)));
         const row = Math.max(0, Math.min(rowCount - 1, Math.floor(p.y / cellH)));
-        const target = grid.currentPage * perPage + row * columns + col;
+        dragTarget = grid.currentPage * perPage + row * columns + col;
         const inCentre = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.28
             && Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.3;
-        const other = Arrange.occupant(slotOf, target, key);
-        grid.dragging = false;
-        grid.edge = 0;
-        if (other !== "" && !isFolder && inCentre) {
-            if (other.startsWith("folder:")) {
-                addToFolder(key, other.substring(7));
-            } else {
-                commit(Arrange.createFolder(slotOf, folders, key, other, Arrange.newFolderId()));
-            }
-        } else {
-            moveItem(key, target);
+        const other = (inCentre && !dragKey.startsWith("folder:")) ? Arrange.occupant(slotOf, dragTarget, dragKey) : "";
+        if (other === "") {
+            hoverCandidate = "";
+            folderMode = false;
+            folderTimer.stop();
+        } else if (other !== hoverCandidate) {
+            hoverCandidate = other;
+            folderMode = false;
+            folderTimer.restart();
         }
-        grid.snapTo(grid.currentPage);
     }
 
     // Keeps a dragged tile under the pointer and turns the page when it nears a side.
     function dragMove(tile, px, py) {
         const p = tile.mapToItem(grid, px, py);
+        dragKey = tile.key;
+        dragPoint = p;
         grid.dragging = true;
         grid.edge = p.x < cellW * 0.25 ? -1 : (p.x > grid.width - cellW * 0.25 ? 1 : 0);
         const q = tile.mapToItem(strip, px, py);
         tile.dragX = q.x - tile.width / 2;
         tile.dragY = q.y - tile.height / 2;
+        updateDrag();
+    }
+
+    function endDrag() {
+        folderTimer.stop();
+        dragKey = "";
+        dragTarget = -1;
+        hoverCandidate = "";
+        folderMode = false;
+        grid.dragging = false;
+        grid.edge = 0;
+    }
+
+    // Letting go. Over the middle of another app for a moment (it grows to show this), the
+    // dragged app joins it in a folder; anywhere else it goes into the spot that was opened.
+    function dropItem(key) {
+        const target = dragTarget;
+        const merge = folderMode ? hoverCandidate : "";
+        endDrag();
+        if (target >= 0) {
+            if (merge !== "" && !key.startsWith("folder:")) {
+                if (merge.startsWith("folder:")) {
+                    addToFolder(key, merge.substring(7));
+                } else {
+                    commit(Arrange.createFolder(slotOf, folders, key, merge, Arrange.newFolderId()));
+                }
+            } else {
+                moveItem(key, target);
+            }
+        }
+        grid.snapTo(grid.currentPage);
     }
 
     // Right-click entries.
@@ -152,11 +239,15 @@ Kicker.DashboardWindow {
         if (subs.length > 0) {
             list.push({ text: "Add to Folder", icon: "folder", subActions: subs });
         }
+        list.push({ text: "Hide from Launchpad", icon: "view-hidden", actionId: "_lp_hide" });
         return list;
     }
 
     function folderAppExtras(key) {
-        return [{ text: "Remove from Folder", icon: "edit-undo", actionId: "_lp_unfolder" }];
+        return [
+            { text: "Remove from Folder", icon: "edit-undo", actionId: "_lp_unfolder" },
+            { text: "Hide from Launchpad", icon: "view-hidden", actionId: "_lp_hide" }
+        ];
     }
 
     function appAction(key, actionId, actionArgument) {
@@ -164,6 +255,35 @@ Kicker.DashboardWindow {
             addToFolder(key, actionArgument);
         } else if (actionId === "_lp_unfolder") {
             removeFromFolder(key);
+        } else if (actionId === "_lp_hide") {
+            hideApp(key);
+        }
+    }
+
+    // Right-click on an empty part of the screen.
+    function backgroundActions() {
+        const list = [{
+            text: "Sort By",
+            icon: "view-sort",
+            subActions: [
+                { text: "Name (A to Z)", icon: "view-sort-ascending", actionId: "_lp_sort_az" },
+                { text: "Name (Z to A)", icon: "view-sort-descending", actionId: "_lp_sort_za" }
+            ]
+        }];
+        if (hiddenKeys.length > 0) {
+            list.push({ type: "separator" });
+            list.push({ text: "Show Hidden Apps (" + hiddenKeys.length + ")", icon: "view-visible", actionId: "_lp_unhide" });
+        }
+        return list;
+    }
+
+    function backgroundAction(actionId) {
+        if (actionId === "_lp_sort_az") {
+            sortByName(false);
+        } else if (actionId === "_lp_sort_za") {
+            sortByName(true);
+        } else if (actionId === "_lp_unhide") {
+            showHiddenApps();
         }
     }
 
@@ -241,6 +361,7 @@ Kicker.DashboardWindow {
     }
 
     onVisibleChanged: {
+        endDrag();
         openFolder = "";
         searchField.clear();
         grid.currentPage = 0;
@@ -272,7 +393,24 @@ Kicker.DashboardWindow {
         Kirigami.Theme.inherit: false
 
         // Clicking the empty background closes the launcher, as in Launchpad.
-        onClicked: root.interactionConcluded()
+        // Right-clicking it opens a small menu (Sort By, Show Hidden Apps).
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                backgroundMenu.actionList = root.backgroundActions();
+                backgroundMenu.open(mouse.x, mouse.y);
+            } else {
+                root.interactionConcluded();
+            }
+        }
+
+        TileMenu {
+            id: backgroundMenu
+
+            visualParent: rootItem
+
+            onActionClicked: (actionId, actionArgument) => root.backgroundAction(actionId)
+        }
 
         Instantiator {
             id: keys
@@ -367,11 +505,26 @@ Kicker.DashboardWindow {
                     property int currentPage: 0
                     property bool dragging: false
                     property int edge: 0
-                    // one spare empty page while dragging
-                    readonly property int pageCount: root.usedPages + (dragging ? 1 : 0)
+                    // one spare empty page while dragging, but only when the last page is full
+                    readonly property int pageCount: root.usedPages + (dragging && root.itemCount > 0 && root.itemCount % root.perPage === 0 ? 1 : 0)
 
                     function snapTo(page) {
                         currentPage = Math.max(0, Math.min(pageCount - 1, page));
+                    }
+
+                    // After a page turn the pointer is over a different spot.
+                    onCurrentPageChanged: root.updateDrag()
+
+                    // Rests on the middle of another app: make a folder if let go now.
+                    Timer {
+                        id: folderTimer
+
+                        interval: 450
+                        onTriggered: {
+                            if (root.hoverCandidate !== "") {
+                                root.folderMode = true;
+                            }
+                        }
                     }
 
                     // Holding a dragged icon at the left or right side turns the page.
@@ -400,17 +553,19 @@ Kicker.DashboardWindow {
                                 id: appTile
 
                                 readonly property string key: model.favoriteId || model.display
-                                readonly property int slot: root.slotOf[key] ?? index
+                                readonly property int slot: root.shownSlots[key] ?? index
                                 property real dragX: 0
                                 property real dragY: 0
 
                                 // apps inside a folder are shown in the folder, not here
-                                visible: root.folderOf[key] === undefined
+                                visible: root.folderOf[key] === undefined && root.hiddenMap[key] !== true
                                 width: root.cellW
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
                                 z: held ? 5 : 0
+                                // grows when letting go would make a folder with it
+                                scale: root.folderMode && root.hoverCandidate === key ? 1.15 : 1
                                 draggable: true
                                 sourceModel: root.appsModel
                                 iconSize: root.iconSize
@@ -419,7 +574,21 @@ Kicker.DashboardWindow {
                                 onLaunched: root.interactionConcluded()
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 onDragged: (px, py) => root.dragMove(appTile, px, py)
-                                onDropped: (px, py) => root.dropItem(key, false, appTile.mapToItem(grid, px, py))
+                                onDropped: (px, py) => root.dropItem(key)
+                                onDragCanceled: root.endDrag()
+
+                                // the others slide to their new places
+                                Behavior on x {
+                                    enabled: !appTile.held
+                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on y {
+                                    enabled: !appTile.held
+                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on scale {
+                                    NumberAnimation { duration: 150 }
+                                }
                             }
                         }
 
@@ -432,7 +601,7 @@ Kicker.DashboardWindow {
                                 required property string modelData
 
                                 readonly property string key: "folder:" + modelData
-                                readonly property int slot: root.slotOf[key] ?? 0
+                                readonly property int slot: root.shownSlots[key] ?? 0
                                 property real dragX: 0
                                 property real dragY: 0
 
@@ -441,6 +610,7 @@ Kicker.DashboardWindow {
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
                                 z: held ? 5 : 0
+                                scale: root.folderMode && root.hoverCandidate === key ? 1.15 : 1
                                 iconSize: root.iconSize
                                 name: root.folders[modelData] ? root.folders[modelData].name : ""
                                 icons: root.folderIcons(modelData, root.revision)
@@ -452,7 +622,20 @@ Kicker.DashboardWindow {
                                 onOpened: root.openFolder = modelData
                                 onExtraAction: (actionId, actionArgument) => root.folderAction(modelData, actionId)
                                 onDragged: (px, py) => root.dragMove(folderTile, px, py)
-                                onDropped: (px, py) => root.dropItem(key, true, folderTile.mapToItem(grid, px, py))
+                                onDropped: (px, py) => root.dropItem(key)
+                                onDragCanceled: root.endDrag()
+
+                                Behavior on x {
+                                    enabled: !folderTile.held
+                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on y {
+                                    enabled: !folderTile.held
+                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on scale {
+                                    NumberAnimation { duration: 150 }
+                                }
                             }
                         }
                     }
@@ -581,6 +764,8 @@ Kicker.DashboardWindow {
                 readonly property int count: current ? current.apps.length : 0
                 readonly property int cols: Math.max(1, Math.min(count, root.columns > 5 ? 5 : 4))
                 readonly property int rows: Math.max(1, Math.ceil(count / cols))
+                // at most one screenful tall; more apps than that scroll
+                readonly property int shownRows: Math.min(rows, root.rowCount)
 
                 anchors.fill: parent
                 visible: current !== undefined && !root.searching
@@ -595,7 +780,7 @@ Kicker.DashboardWindow {
                 Rectangle {
                     anchors.centerIn: parent
                     width: folderView.cols * root.cellW + Kirigami.Units.gridUnit * 4
-                    height: folderView.rows * root.cellH + Kirigami.Units.gridUnit * 8
+                    height: folderView.shownRows * root.cellH + Kirigami.Units.gridUnit * 8
                     radius: 28
                     color: Qt.rgba(0.1, 0.1, 0.13, 0.88)
                     border.width: 1
@@ -634,27 +819,40 @@ Kicker.DashboardWindow {
                         }
                     }
 
-                    Flow {
+                    Flickable {
+                        id: folderScroll
+
                         anchors.top: nameField.bottom
                         anchors.topMargin: Kirigami.Units.gridUnit * 1.5
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: folderView.cols * root.cellW
+                        height: folderView.shownRows * root.cellH
+                        contentWidth: width
+                        contentHeight: folderFlow.height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Repeater {
-                            model: root.appsModel
+                        Flow {
+                            id: folderFlow
 
-                            delegate: LaunchpadTile {
-                                readonly property string key: model.favoriteId || model.display
+                            width: folderScroll.width
 
-                                visible: root.openFolder !== "" && root.folderOf[key] === root.openFolder
-                                width: root.cellW
-                                height: root.cellH
-                                sourceModel: root.appsModel
-                                iconSize: root.iconSize
-                                extraActions: root.folderAppExtras(key)
+                            Repeater {
+                                model: root.appsModel
 
-                                onLaunched: root.interactionConcluded()
-                                onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
+                                delegate: LaunchpadTile {
+                                    readonly property string key: model.favoriteId || model.display
+
+                                    visible: root.openFolder !== "" && root.folderOf[key] === root.openFolder
+                                    width: root.cellW
+                                    height: root.cellH
+                                    sourceModel: root.appsModel
+                                    iconSize: root.iconSize
+                                    extraActions: root.folderAppExtras(key)
+
+                                    onLaunched: root.interactionConcluded()
+                                    onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
+                                }
                             }
                         }
                     }

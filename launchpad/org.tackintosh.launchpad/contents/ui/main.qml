@@ -93,8 +93,10 @@ PlasmoidItem {
             appsModel: launchpad.allApps
             savedLayout: Plasmoid.configuration.slots
             savedFolders: Plasmoid.configuration.folders
+            savedHidden: Plasmoid.configuration.hidden
             onLayoutEdited: layout => Plasmoid.configuration.slots = layout
             onFoldersEdited: foldersJson => Plasmoid.configuration.folders = foldersJson
+            onHiddenEdited: hiddenJson => Plasmoid.configuration.hidden = hiddenJson
 
             onInteractionConcluded: toggle()
         }

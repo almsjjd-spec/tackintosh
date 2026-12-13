@@ -18,7 +18,7 @@ Presentation
     }
 
     Slide {
-        centeredText: qsTr("Installing tackintosh...<br/>This takes a few minutes. You can leave the computer alone.")
+        centeredText: qsTr("Installing tackintosh<br/>This takes a few minutes. You can leave the computer alone.")
     }
     Slide {
         centeredText: qsTr("tackintosh is a Mac-like desktop built on Arch Linux.")

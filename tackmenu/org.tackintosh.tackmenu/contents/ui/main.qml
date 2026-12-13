@@ -47,10 +47,13 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: button
         hoverEnabled: true
-        Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
-        Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
+        // Keep the logo's compact representation at one fixed size in the top panel.
+        Layout.minimumWidth: Kirigami.Units.iconSizes.medium
+        Layout.minimumHeight: Kirigami.Units.iconSizes.medium
         Layout.preferredWidth: Kirigami.Units.iconSizes.medium
         Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+        Layout.maximumWidth: Kirigami.Units.iconSizes.medium
+        Layout.maximumHeight: Kirigami.Units.iconSizes.medium
         onClicked: root.expanded = !root.expanded
 
         Kirigami.Icon {
@@ -76,12 +79,12 @@ PlasmoidItem {
         }
 
         Entry {
-            text: "System Settings…"
+            text: "System Settings"
             icon.name: "preferences-system"
             onClicked: root.choose(() => root.run("systemsettings"))
         }
         Entry {
-            text: "Software Update…"
+            text: "Software Update"
             icon.name: "system-software-update"
             onClicked: root.choose(() => root.run("tackintosh-update"))
         }
@@ -93,13 +96,13 @@ PlasmoidItem {
             onClicked: root.choose(() => session.suspend())
         }
         Entry {
-            text: "Restart…"
+            text: "Restart"
             icon.name: "system-reboot"
             visible: session.canReboot
             onClicked: root.choose(() => session.requestReboot())
         }
         Entry {
-            text: "Shut Down…"
+            text: "Shut Down"
             icon.name: "system-shutdown"
             visible: session.canShutdown
             onClicked: root.choose(() => session.requestShutdown())
@@ -112,7 +115,7 @@ PlasmoidItem {
             onClicked: root.choose(() => session.lock())
         }
         Entry {
-            text: "Log Out…"
+            text: "Log Out"
             icon.name: "system-log-out"
             visible: session.canLogout
             onClicked: root.choose(() => session.requestLogout())

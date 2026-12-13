@@ -134,7 +134,7 @@ def background_check():
     save_state(state)
     try:
         res = subprocess.run(["notify-send", "--app-name=Software Update", "--icon=system-software-update",
-                              "--action=open=Update…", "Software updates are available",
+                              "--action=open=Update", "Software updates are available",
                               plural(len(updates), "update") + " ready to install."],
                              capture_output=True, text=True, timeout=12 * 3600)
     except (OSError, subprocess.SubprocessError):
@@ -294,7 +294,7 @@ def run_window():
                                 first=("Close", self.close))
                 return
             os.makedirs(CACHE, exist_ok=True)
-            self.show_state("Checking for updates…", progress="busy")
+            self.show_state("Checking for updates", progress="busy")
             self.proc = QProcess(self)
             env = QProcessEnvironment.systemEnvironment()
             env.insert("CHECKUPDATES_DB", DBPATH)
@@ -363,7 +363,7 @@ def run_window():
             self.buffer = ""
             self.restart = any(RESTART.match(u[0]) for u in self.updates)
             self.log.clear()
-            self.show_state("Installing updates…",
+            self.show_state("Installing updates",
                             "Enter your password if you're asked. Keep the computer on until this has finished.",
                             progress="busy")
             self.proc = QProcess(self)
@@ -389,7 +389,7 @@ def run_window():
             for line in lines:
                 line = ANSI.sub("", line).rstrip("\r")
                 if line.startswith("::stage "):
-                    self.sub.setText(line[8:] + "…")
+                    self.sub.setText(line[8:] + "")
                     self.sub.show()
                     continue
                 if line.startswith("::error "):
@@ -423,7 +423,7 @@ def run_window():
                     subprocess.Popen(["tackintosh-defaults", "--login"], start_new_session=True)
                 if self.restart:
                     self.show_state("Updates installed.", "Restart the computer to finish updating.",
-                                    first=("Restart…", self.reboot), second=("Later", self.close), progress=100)
+                                    first=("Restart", self.reboot), second=("Later", self.close), progress=100)
                 else:
                     self.show_state("tackintosh is up to date.", "All updates were installed.",
                                     first=("Done", self.close), progress=100)

@@ -284,15 +284,13 @@ def main():
     if LIVE or not os.path.isdir(SHARE):
         return 0
     if mode == "--login":
-        if offered_version() >= OFFER_VERSION:
-            return 0
-        cur_id, _ = current_splash()
-        if cur_id in {v[0] for v in THEMES.values()}:
-            mark_offered()             # already has a tackintosh splash screen (for example a new account)
-            return 0
-        if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
-            return 0
-        wait_for_settings_update()
+        # Updates are silent. The theme assets are replaced in place by the package:
+        # existing tackintosh Light/Dark users automatically receive the updated animation.
+        # A different splash theme and an explicit "no splash" setting are left untouched.
+        # Mark this version handled so no chooser is ever shown at login.
+        if offered_version() < OFFER_VERSION:
+            mark_offered()
+        return 0
     return run_window()
 
 

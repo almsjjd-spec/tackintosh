@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=tackintosh Splash Screen
-Comment=Asks once after an update which tackintosh splash screen to use
+Comment=Keeps the existing splash choice during updates without prompts
 Exec=tackintosh-splash --login
 Icon=preferences-desktop-theme-global
 Terminal=false

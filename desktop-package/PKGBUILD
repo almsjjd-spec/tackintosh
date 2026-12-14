@@ -1,6 +1,6 @@
 # tackintosh-desktop: everything tackintosh adds to Arch (theme, WhiteSur, Launchpad, logo menu,
 # wallpapers, logo, settings for new users, small fixes and their pacman hooks) plus
-# "tackintosh Settings Update", which offers new default settings to existing users.
+# quiet, user-safe default migrations for existing accounts.
 #
 # Not built with makepkg alone: scripts/build-desktop-package.sh puts the files together first
 # (from scripts/prepare.sh) and fills in pkgver and _stage.

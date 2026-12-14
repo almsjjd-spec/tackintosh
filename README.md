@@ -13,7 +13,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
 - The Launchpad launcher, drag-to-rearrange, folders and right-click menus added
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
-- Splash screen: your own pulsing-pin start-up animation in a light and a dark version, with a thin progress bar like a Mac's. Existing installs are asked once after an update which one to use (or to keep theirs). KDE's own splash screens are hidden from Settings
+- Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
 - Centered, floating dock
 - Window buttons like traffic lights on the left
@@ -91,7 +91,7 @@ What updates bring:
 
 Only the live USB parts (live user, installer, first-boot setup) still need a new ISO.
 
-**Your own settings:** an update never changes the settings in your account by itself. When tackintosh's default settings change, **tackintosh Settings Update** opens after the update (or at the next login) and lists every setting that would change: where it is, your current value and the new value. Only ticked settings change, and the files are backed up to `~/.local/share/tackintosh/settings-backups/` first. Settings you changed yourself are only offered when tackintosh changed that same default. The top bar and dock layout is never ticked by default, because rebuilding it removes widgets you added. You can open it any time from the app grid.
+**Your own settings:** after an update, tackintosh quietly migrates only settings that still match the previous tackintosh defaults. If you changed a setting yourself, that value is preserved. Custom files, deleted files and your panel/dock layout are not automatically replaced. Files changed by a migration are backed up to `~/.local/share/tackintosh/settings-backups/`. The **tackintosh Settings Update** app is still available from the app grid when you want to review and manually apply remaining default changes; it shows the current and proposed values, and only applies the settings you tick.
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
@@ -147,8 +147,13 @@ See the latest release for the current list.
 
 ## Roadmap
 
-- WhiteSur login screen
-- A way to update **tackintosh** when people have already installed the os, An app that checks the os and the repo to download and install updates whenever the user likes it
+The project is in alpha, so the next priorities are reliability and consistency rather than adding a long list of new features:
+
+- Test fresh installs in both UEFI and legacy BIOS environments, including first boot
+- Test system and tackintosh package updates on real installations
+- Verify that settings migrations preserve user customisations across upgrades
+- Refine desktop integration, menus, dock behaviour and visual consistency
+- Improve release notes, troubleshooting guidance and recovery instructions
 
 ## Credits
 

@@ -16,5 +16,4 @@ post_upgrade() {
     _fixes
     echo "tackintosh's settings for your account are offered separately: at the next login,"
     echo "\"tackintosh Settings Update\" lists exactly what would change and asks first."
-    echo "The tackintosh splash screens are offered separately too: pick light, dark or keep yours."
 }

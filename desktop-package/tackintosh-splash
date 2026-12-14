@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-# tackintosh Splash Screen: after an update, offers the tackintosh splash screens (the pulsing
-# pin shown while the desktop starts) and lets you pick one: the light one, the dark one, or
-# keep the splash screen you have now. Nothing changes unless you press Apply.
+# tackintosh Splash Screen: updates existing tackintosh Light/Dark splash assets silently.
+# Other splash themes and an explicitly disabled splash screen are left untouched.
 #
-#   tackintosh-splash --login   at login: asks once per account (autostart)
-#   tackintosh-splash --open    always opens the window
+#   tackintosh-splash --login   at login: marks the silent update handled (autostart)
+#   tackintosh-splash --open    opens the manual splash-theme chooser
 # SPDX-License-Identifier: GPL-2.0-or-later
 import os
 import re

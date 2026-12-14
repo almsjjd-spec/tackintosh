@@ -418,9 +418,6 @@ def run_window():
                 load = load_state()
                 load.pop("notified", None)
                 save_state(load)
-                if any(u[0] == "tackintosh-desktop" for u in self.updates) and shutil.which("tackintosh-defaults"):
-                    # New tackintosh settings: it lists exactly what would change and asks first.
-                    subprocess.Popen(["tackintosh-defaults", "--login"], start_new_session=True)
                 if self.restart:
                     self.show_state("Updates installed.", "Restart the computer to finish updating.",
                                     first=("Restart", self.reboot), second=("Later", self.close), progress=100)

@@ -152,7 +152,8 @@ def current_scale_matches(expected):
         out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return False
-    sections = re.split(r"(?m)(?=^Output:)", ANSI.sub("", out))
+    clean = re.sub(r"\\x1b\\[[0-9;]*m", "", out)
+    sections = re.split(r"(?m)(?=^Output:)", clean)
     scales = []
     for section in sections:
         if not section.startswith("Output:"):

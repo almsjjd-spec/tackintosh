@@ -242,13 +242,13 @@ def describe(item):
 
 
 # ------------------------------------------------------------------ applying
-def save_state():
+def save_state(update_layout=True):
     os.makedirs(STATE, exist_ok=True)
     base = os.path.join(STATE, "baseline")
     shutil.rmtree(base, ignore_errors=True)
     shutil.copytree(os.path.join(DEFAULTS, variant()), base, symlinks=True,
                     ignore=shutil.ignore_patterns(".local"))
-    if os.path.exists(LAYOUT):
+    if update_layout and os.path.exists(LAYOUT):
         shutil.copyfile(LAYOUT, os.path.join(STATE, "baseline-layout.js"))
     scale = os.path.join(DEFAULTS, "scale")
     if os.path.exists(scale):
@@ -449,7 +449,7 @@ def main():
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
         if safe:
             apply(safe)
-        save_state()
+        save_state(update_layout=False)
         return 0
     if not items:
         save_state()

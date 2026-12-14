@@ -4,10 +4,10 @@
 # New users get tackintosh's settings from /etc/skel when the account is made. Later changes to
 # those defaults would never reach existing accounts, so this tool compares:
 #   the new defaults            /usr/share/tackintosh/defaults/<light|dark>/
-#   the defaults last offered   ~/.local/share/tackintosh/defaults/baseline/
+#   the previous tackintosh defaults ~/.local/share/tackintosh/defaults/baseline/
 #   your current settings       ~/.config/..., ~/.gtkrc-2.0, ...
-# and lists every single setting that would change (file, section, setting, your value, new
-# value). Only settings that still match the previous tackintosh baseline are migrated automatically.
+# and migrates only settings that still match the previous tackintosh baseline. User-edited
+# settings and custom files are left untouched.
 # User changes and custom panel layouts are preserved; changed files are backed up.
 #
 #   tackintosh-defaults --login   at login: quietly migrates safe defaults (autostart)

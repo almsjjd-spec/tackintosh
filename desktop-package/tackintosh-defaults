@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tackintosh Settings Update: offers new tackintosh default settings to an existing account.
+# tackintosh defaults: quietly updates unchanged tackintosh settings for existing accounts.
 #
 # New users get tackintosh's settings from /etc/skel when the account is made. Later changes to
 # those defaults would never reach existing accounts, so this tool compares:
@@ -7,12 +7,12 @@
 #   the defaults last offered   ~/.local/share/tackintosh/defaults/baseline/
 #   your current settings       ~/.config/..., ~/.gtkrc-2.0, ...
 # and lists every single setting that would change (file, section, setting, your value, new
-# value). Only what you tick is changed, and a backup is made first. A setting you changed
-# yourself is only offered when tackintosh changed that same default.
+# value). Only settings that still match the previous tackintosh baseline are migrated automatically.
+# User changes and custom panel layouts are preserved; changed files are backed up.
 #
-#   tackintosh-defaults --login   at login: asks only when there's something new (autostart)
-#   tackintosh-defaults --open    always opens the window
-#   tackintosh-defaults --list    prints what would change, changes nothing
+#   tackintosh-defaults --login   at login: quietly migrates safe defaults (autostart)
+#   tackintosh-defaults --open    manually review available defaults
+#   tackintosh-defaults --list    prints safe changes, changes nothing
 # SPDX-License-Identifier: GPL-2.0-or-later
 import filecmp
 import os
@@ -146,6 +146,29 @@ def applied_version():
     return (read_text(os.path.join(STATE, "applied-version")) or "").strip()
 
 
+def current_scale_matches(expected):
+    """Only migrate display scale when every current screen still uses tackintosh's old default."""
+    try:
+        out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    sections = re.split(r"(?m)(?=^Output:)", ANSI.sub("", out))
+    scales = []
+    for section in sections:
+        if not section.startswith("Output:"):
+            continue
+        match = re.search(r"(?m)^\\s*Scale:\\s*([0-9]+(?:\\.[0-9]+)?)\\s*$", section)
+        if match:
+            scales.append(match.group(1))
+    if not scales:
+        return False
+    try:
+        target = float(expected)
+        return all(abs(float(value) - target) < 0.001 for value in scales)
+    except ValueError:
+        return False
+
+
 def find_changes():
     """List of dicts: kind ini|file|layout|scale, rel, group, key, now, new, checked."""
     items = []
@@ -163,17 +186,30 @@ def find_changes():
             if is_ini(new):
                 nv, bv, cv = parse_ini(new), parse_ini(base), parse_ini(cur)
                 for (g, k), v in nv.items():
-                    if have_base and bv.get((g, k)) == v:
-                        continue                # tackintosh didn't change this one: yours stays
-                    if cv.get((g, k)) == v:
+                    old = bv.get((g, k))
+                    current = cv.get((g, k))
+                    if current == v:
                         continue                # already set
-                    items.append(dict(kind="ini", rel=rel, group=g, key=k, now=cv.get((g, k)), new=v,
+                    if have_base:
+                        if (g, k) in bv and current != old:
+                            continue            # user changed or removed this setting
+                        if (g, k) not in bv and current is not None:
+                            continue            # a new default must not replace an existing user value
+                    else:
+                        continue                # no trustworthy old baseline: seed it, don't overwrite
+                    items.append(dict(kind="ini", rel=rel, group=g, key=k, now=current, new=v,
                                       checked=True))
             else:
-                if have_base and same_file(base, new):
-                    continue
                 if same_file(cur, new):
                     continue
+                if have_base:
+                    if os.path.exists(base):
+                        if not same_file(cur, base):
+                            continue            # user edited or removed this file
+                    elif os.path.exists(cur):
+                        continue                # new default file; preserve an existing user file
+                else:
+                    continue                    # no trustworthy old baseline
                 items.append(dict(kind="file", rel=rel, group="", key="", now=os.path.exists(cur),
                                   new=None, checked=True))
     # Top bar and dock: never ticked by default, because it removes your own panels and widgets.
@@ -183,8 +219,8 @@ def find_changes():
     # Screen scale: only when tackintosh's default scale changed.
     new_scale = (read_text(os.path.join(DEFAULTS, "scale")) or "").strip()
     old_scale = (read_text(os.path.join(STATE, "baseline-scale")) or "").strip()
-    if new_scale and old_scale and new_scale != old_scale:
-        items.append(dict(kind="scale", rel="", group="", key="", now=None, new=new_scale, checked=True))
+    if new_scale and old_scale and new_scale != old_scale and current_scale_matches(old_scale):
+        items.append(dict(kind="scale", rel="", group="", key="", now=old_scale, new=new_scale, checked=True))
     return items
 
 
@@ -343,8 +379,8 @@ def run_window(items):
         top.setExpanded(top.childCount() <= 8)
     lay.addWidget(tree, 1)
 
-    note = QLabel("Not Now asks again at the next login. Keep My Settings changes nothing and doesn't ask "
-                  "about these again. Settings you untick are kept as they are and aren't asked about again.")
+    note = QLabel("Automatic updates preserve settings you changed yourself. This manual review lets you "
+                  "choose which remaining tackintosh defaults to apply.")
     note.setWordWrap(True)
     note.setEnabled(False)
     lay.addWidget(note)
@@ -393,15 +429,6 @@ def run_window(items):
     return app.exec()
 
 
-def run_nothing_window():
-    from PyQt6.QtWidgets import QApplication, QMessageBox
-    app = QApplication(sys.argv)
-    app.setApplicationDisplayName("tackintosh Settings Update")
-    QMessageBox.information(None, "tackintosh Settings Update",
-                            "Your settings already have all of tackintosh's current defaults.")
-    return 0
-
-
 def main():
     if LIVE or not os.path.isdir(DEFAULTS):
         return 0
@@ -414,11 +441,18 @@ def main():
             print(" | ".join(str(x) for x in describe(i)), "" if i["checked"] else "(not ticked)")
         print(f"{len(items)} change(s); variant {variant()}; defaults {new_version()}, account {applied_version() or 'never'}")
         return 0
+    if mode == "--login":
+        time.sleep(8)            # let Plasma finish loading its settings
+        # Quietly migrate only settings that still match the previous tackintosh defaults.
+        # User-edited values/files and the panel layout are never changed automatically.
+        safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
+        if safe:
+            apply(safe)
+        save_state()
+        return 0
     if not items:
         save_state()
         return run_nothing_window() if mode == "--open" else 0
-    if mode == "--login":
-        time.sleep(8)            # let the desktop finish starting
     return run_window(items)
 
 

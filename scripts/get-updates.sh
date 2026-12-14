@@ -44,10 +44,40 @@ fi
 pacman -Su --noconfirm --ignore tackintosh,tackintosh-desktop,tackintosh-update,tackintosh-bootorder \
     || fail "The system update stopped. Run it again, or run: sudo pacman -Syu"
 
-# 2. tackintosh's own parts. They take over the loose files from the older install.
+# 2. tackintosh's own parts. Adopt only existing, unowned paths that the missing
+#    Tackintosh packages actually ship. This preserves the old-install migration without
+#    allowing Pacman to overwrite unrelated files elsewhere on the system.
+say "Checking older tackintosh files"
+depends="$(pacman -Si tackintosh | sed -n 's/^Depends On *: *//p' | head -n1)"
+read -r -a parts <<< "$depends"
+parts+=(tackintosh)
+missing=()
+for p in "${parts[@]}"; do
+    pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
+done
+
+over=()
+if [ "${#missing[@]}" -gt 0 ]; then
+    pacman -Fy --noconfirm \
+        || fail "The package file lists could not be downloaded, so older Tackintosh files cannot be safely adopted."
+
+    for p in "${missing[@]}"; do
+        files="$(pacman -Flq "$p")" \
+            || fail "Could not inspect the file list for $p. No files have been overwritten."
+        while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            path="/${path#/}"
+            if { [ -e "$path" ] || [ -L "$path" ]; } &&
+               ! pacman -Qo "$path" >/dev/null 2>&1; then
+                over+=(--overwrite "$path")
+            fi
+        done <<< "$files"
+    done
+fi
+
 say "Installing tackintosh's parts"
-pacman -S --noconfirm --needed --overwrite '*' tackintosh \
-    || fail "tackintosh's parts could not be installed. Run: sudo pacman -S --overwrite '*' tackintosh"
+pacman -S --noconfirm --needed "${over[@]}" tackintosh \
+    || fail "tackintosh's parts could not be installed. Review the package-manager error above and try again."
 
 echo
 echo "Done. Restart the computer. Software Update is in the tackintosh logo menu."

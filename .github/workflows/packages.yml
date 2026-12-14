@@ -37,7 +37,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Get the project files (with history, for the version numbers)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -71,8 +71,11 @@ jobs:
           fi
 
       - name: Build the packages inside an Arch Linux container
+        env:
+          # The private key the packages are signed with (see SECURITY.md). Only this step sees it.
+          SIGNING_KEY: ${{ secrets.TACKINTOSH_SIGNING_KEY }}
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -e BUILD_MC="${{ steps.mc.outputs.build }}" archlinux:latest bash -c '
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -e BUILD_MC="${{ steps.mc.outputs.build }}" -e SIGNING_KEY archlinux:latest bash -c '
             set -e
             pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null
             pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
@@ -87,6 +90,8 @@ jobs:
             cd /repo/repo-out
             rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
             repo-add tackintosh.db.tar.gz *.pkg.tar.zst
+            # Sign every package and the database, so installed computers can check them.
+            bash /repo/scripts/sign-repo.sh /repo/repo-out /repo/packages/tackintosh-keyring
           '
           sudo chown -R "$USER" repo-out
 
@@ -98,6 +103,18 @@ jobs:
           cp *.pkg.tar.zst tackintosh.db.tar.gz tackintosh.files.tar.gz ../site/repo/
           cp tackintosh.db.tar.gz ../site/repo/tackintosh.db
           cp tackintosh.files.tar.gz ../site/repo/tackintosh.files
+          # The signatures (only there once the signing key is set up). pacman asks for
+          # tackintosh.db.sig and tackintosh.files.sig, so those are real copies too.
+          shopt -s nullglob
+          for sig in *.pkg.tar.zst.sig; do cp "$sig" ../site/repo/; done
+          if [ -f tackintosh.db.tar.gz.sig ]; then
+            cp tackintosh.db.tar.gz.sig ../site/repo/
+            cp tackintosh.db.tar.gz.sig ../site/repo/tackintosh.db.sig
+          fi
+          if [ -f tackintosh.files.tar.gz.sig ]; then
+            cp tackintosh.files.tar.gz.sig ../site/repo/
+            cp tackintosh.files.tar.gz.sig ../site/repo/tackintosh.files.sig
+          fi
           cd ../site
           {
             echo '<!doctype html><meta charset="utf-8"><title>tackintosh update repository</title>'
@@ -110,15 +127,15 @@ jobs:
           } > index.html
           find . -type f | sort
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
 
       - name: Publish on GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
       - name: Remove the old "repo" release (the repository moved to GitHub Pages)
         env:

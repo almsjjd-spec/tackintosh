@@ -19,7 +19,7 @@ jobs:
           df -h /
  
       - name: Get the project files
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0   # full history: the Software Update package's version number comes from it
  
@@ -32,7 +32,7 @@ jobs:
       - name: Get the saved Calamares and Mission Center packages
         id: pkrestore
         if: ${{ !inputs.rebuild_packages }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: pkgcache
           key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
@@ -57,7 +57,7 @@ jobs:
       # Only saved when something was built fresh (a saved copy that was reused needs no new save).
       - name: Save the Calamares and Mission Center packages
         if: ${{ success() && hashFiles('pkgcache/fresh-build') != '' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: pkgcache
           key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
@@ -81,7 +81,7 @@ jobs:
           echo "ISO_NAME=$name" >> "$GITHUB_ENV"
  
       - name: Upload the ISO
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.ISO_NAME }}
           path: |
@@ -93,7 +93,7 @@ jobs:
  
       - name: Upload the build report (also when the build failed)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-report
           path: |

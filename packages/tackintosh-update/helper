@@ -68,12 +68,39 @@ fi
 #    runs on its own, after everything else is up to date, so only tackintosh's files are affected.
 if [ "$have_meta" = 1 ]; then
     stage "Installing tackintosh's parts"
-    over=()
-    for p in $(pacman -Si tackintosh | sed -n 's/^Depends On *: *//p') tackintosh; do
-        pacman -Q "$p" >/dev/null 2>&1 || over=(--overwrite '*')
+
+    # Find the meta-package's parts that are not installed yet. Older Tackintosh releases
+    # left some of these files on disk without Pacman ownership, so adopt only exact paths
+    # shipped by those missing packages — never every conflicting file on the system.
+    depends="$(pacman -Si tackintosh | sed -n 's/^Depends On *: *//p' | head -n1)"
+    read -r -a parts <<< "$depends"
+    parts+=(tackintosh)
+    missing=()
+    for p in "${parts[@]}"; do
+        pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
     done
+
+    over=()
+    if [ "${#missing[@]}" -gt 0 ]; then
+        stage "Checking older Tackintosh files"
+        pacman -Fy --noconfirm \
+            || fail "The package file lists could not be downloaded, so older Tackintosh files cannot be safely adopted."
+
+        for p in "${missing[@]}"; do
+            files="$(pacman -Flq "$p")" \
+                || fail "Could not inspect the file list for $p. No files have been overwritten."
+            while IFS= read -r path; do
+                [ -n "$path" ] || continue
+                path="/${path#/}"
+                if { [ -e "$path" ] || [ -L "$path" ]; } &&
+                   ! pacman -Qo "$path" >/dev/null 2>&1; then
+                    over+=(--overwrite "$path")
+                fi
+            done <<< "$files"
+        done
+    fi
+
     pacman -S --noconfirm --needed "${over[@]}" tackintosh \
         || fail "tackintosh's own parts could not be installed. Open Konsole and run: sudo pacman -S tackintosh"
 fi
-
 echo "::done"

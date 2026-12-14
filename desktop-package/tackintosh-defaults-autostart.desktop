@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=tackintosh Settings Update
-Comment=Asks once after an update whether to apply new tackintosh default settings
+Comment=Quietly updates unchanged tackintosh defaults while preserving personal settings
 Exec=tackintosh-defaults --login
 Icon=preferences-desktop-theme-global
 Terminal=false

@@ -19,7 +19,8 @@ if [ -e /var/lib/pacman/db.lck ]; then
     fi
     rm -f /var/lib/pacman/db.lck
 fi
-/usr/lib/tackintosh-update/repo-setup || true
+/usr/lib/tackintosh-update/repo-setup \
+    || fail "The Tackintosh package repository could not be configured. Check the repository setup and try again."
 
 stage "Getting the latest package lists"
 pacman -Sy --noconfirm || fail "The package lists could not be downloaded. Check the internet connection and try again."
@@ -56,8 +57,10 @@ if pacman -Q tackintosh-desktop >/dev/null 2>&1 && {
     [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop/contents/defaults ] ||
     [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop-dark/contents/defaults ];
 }; then
-    /usr/lib/tackintosh-update/repo-setup || true
-    pacman -S --noconfirm tackintosh-desktop || true
+    /usr/lib/tackintosh-update/repo-setup \
+        || fail "The repository configuration could not be refreshed before repairing Tackintosh desktop components."
+    pacman -S --noconfirm tackintosh-desktop \
+        || fail "Tackintosh desktop components could not be repaired. Review the package-manager error above and try again."
 fi
 
 # 2. tackintosh's own parts, including new ones. On a computer installed before a part was a

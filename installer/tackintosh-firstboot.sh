@@ -9,6 +9,15 @@ if [ ! -s /etc/pacman.d/gnupg/trustdb.gpg ]; then
     pacman-key --populate archlinux >/dev/null 2>&1
 fi
 
+# The key tackintosh's own update packages are signed with. With it trusted, the update
+# repository is set to accept only signed packages.
+if [ -s /usr/share/pacman/keyrings/tackintosh.gpg ]; then
+    pacman-key --populate tackintosh >/dev/null 2>&1 || true
+    if [ -x /usr/lib/tackintosh-update/repo-setup ]; then
+        /usr/lib/tackintosh-update/repo-setup >/dev/null 2>&1 || true
+    fi
+fi
+
 # Choose fast download servers. Needs internet; without it the default list stays.
 for _ in $(seq 1 20); do
     ping -c1 -W1 archlinux.org >/dev/null 2>&1 && break

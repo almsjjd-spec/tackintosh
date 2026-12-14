@@ -76,6 +76,8 @@ mkdir -p "$D/light" "$D/dark"
 cp -a "$WORK/stage/etc/skel/." "$D/light/"
 DARKROOT="$WORK/dark-root"
 rm -rf "$DARKROOT"; mkdir -p "$DARKROOT/etc"; ln -s "$AIR/usr" "$DARKROOT/usr"
+# The variables set inside are read by prepare.sh, which is sourced there.
+# shellcheck disable=SC2034
 (
     set +eu
     source "$REPO/scripts/prepare.sh"

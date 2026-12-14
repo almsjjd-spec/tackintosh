@@ -57,6 +57,8 @@ Arch Linux and KDE names and marks belong to their respective owners.
 
 The tackintosh software remains licensed under GNU GPL-3.0 as described in the repository's LICENSE file.
 
+The original tackintosh artwork (logo, wallpapers, boot and login pictures, Launchpad icon) is licensed under CC BY-SA 4.0, as described in `assets/LICENSE.md`. A copyright license such as this does not grant any trademark rights; the rules in this policy about the tackintosh name and logo still apply.
+
 This policy does not revoke or restrict rights granted by the GPL.
 
 It also does not change the licenses of third-party components.

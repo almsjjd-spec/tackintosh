@@ -1,0 +1,26 @@
+# tackintosh-keyring: the public key that tackintosh's own update packages are signed with.
+# Once this is installed (and pacman trusts the key), computers only install tackintosh
+# updates that carry a valid signature from it.
+#
+# The key files (tackintosh.gpg and tackintosh-trusted) are made once by
+# scripts/make-signing-key.sh and put in this folder. Until they are here this package is empty
+# and updates keep working as before.
+pkgname=tackintosh-keyring
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Signing key for tackintosh's own update packages"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-3.0-or-later')
+install=tackintosh-keyring.install
+
+package() {
+    if [ -s "$startdir/tackintosh.gpg" ] && [ -s "$startdir/tackintosh-trusted" ]; then
+        install -Dm644 "$startdir/tackintosh.gpg"      "$pkgdir/usr/share/pacman/keyrings/tackintosh.gpg"
+        install -Dm644 "$startdir/tackintosh-trusted"  "$pkgdir/usr/share/pacman/keyrings/tackintosh-trusted"
+        # Fingerprints of old keys that must no longer be trusted (one per line), if any.
+        if [ -s "$startdir/tackintosh-revoked" ]; then
+            install -Dm644 "$startdir/tackintosh-revoked" "$pkgdir/usr/share/pacman/keyrings/tackintosh-revoked"
+        fi
+    fi
+}

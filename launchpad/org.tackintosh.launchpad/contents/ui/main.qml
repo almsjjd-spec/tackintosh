@@ -2,6 +2,9 @@
     tackintosh Launchpad: a full-screen app grid in the style of macOS Launchpad.
     The panel button and the way the full-screen window is created follow Plasma's own
     Application Dashboard (kickerdash), which is GPL-2.0-or-later.
+
+    SPDX-FileCopyrightText: 2014-2015 Eike Hein <hein@kde.org>
+    SPDX-FileCopyrightText: 2026 tackintosh contributors
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 pragma ComponentBehavior: Bound

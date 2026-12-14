@@ -2,6 +2,12 @@
     A right-click menu built from a list of actions, the way Plasma's own app menus are.
     Each action is { text, icon, actionId, actionArgument } or { type: "separator" }, or
     { text, icon, subActions: [...] } for a submenu.
+    Based on Plasma's applets/kicker/ActionMenu.qml.
+
+    SPDX-FileCopyrightText: 2013 Aurélien Gâteau <agateau@kde.org>
+    SPDX-FileCopyrightText: 2014-2015 Eike Hein <hein@kde.org>
+    SPDX-FileCopyrightText: 2024 ivan tkachenko <me@ratijas.tk>
+    SPDX-FileCopyrightText: 2026 tackintosh contributors
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 pragma ComponentBehavior: Bound

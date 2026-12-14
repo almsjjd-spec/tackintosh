@@ -97,6 +97,8 @@ New parts of tackintosh arrive the same way: the `tackintosh` package lists them
 
 tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes.
 
+Updates are signed. Every package in the `[tackintosh]` repository carries a signature from the tackintosh signing key, and an installed tackintosh only accepts signed packages once it has the key (the `tackintosh-keyring` package). See [SECURITY.md](SECURITY.md).
+
 **Installed tackintosh before Software Update existed?** Run this once in Konsole:
 
 ```
@@ -165,13 +167,18 @@ The project is in alpha, so the next priorities are reliability and consistency 
 
 ## Licensing and Legal
 
-tackintosh's original software is licensed under GNU GPL-3.0.
+tackintosh's original software is licensed under GNU GPL-3.0 (or later, where a file's header says so). The Launchpad widget is partly based on KDE's own code, and those files keep KDE's GPL-2.0-or-later license and copyright lines; see the notices.
+
+The original tackintosh artwork (logo, wallpapers, boot and login pictures, Launchpad icon) is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0); see [assets/LICENSE.md](assets/LICENSE.md).
 
 Third-party components retain their respective licenses and copyrights.
 
-- [License](LICENSE)
+- [License](LICENSE) (software, GPL-3.0)
+- [Artwork license](assets/LICENSE.md) (CC BY-SA 4.0)
 - [Third-Party Notices](THIRD-PARTY-NOTICES.md)
 - [Trademark and Branding Policy](TRADEMARKS.md)
+- [Security and package signing](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Disclaimer
 

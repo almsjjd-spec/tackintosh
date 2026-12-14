@@ -37,7 +37,7 @@ cp -a "$SRC/." /etc/calamares/
 # (USB, copied to RAM, squashfs or erofs - archiso always mounts it at /run/archiso/airootfs.)
 IMG=""; FS=""
 if mountpoint -q /run/archiso/airootfs 2>/dev/null; then
-    IMG=/run/archiso/airootfs; FS=file
+    IMG=/run/archiso/airootfs; FS="file"
 else
     for f in /run/archiso/copytoram/airootfs.sfs /run/archiso/bootmnt/*/x86_64/airootfs.sfs; do
         [ -f "$f" ] && { IMG=$f; FS=squashfs; break; }

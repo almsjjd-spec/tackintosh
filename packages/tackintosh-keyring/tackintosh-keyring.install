@@ -1,0 +1,17 @@
+# Runs when the package is installed or updated.
+post_install() {
+    if [ -s /usr/share/pacman/keyrings/tackintosh.gpg ]; then
+        # Adds the key to pacman's keyring. Harmless if pacman's keyring is not set up yet:
+        # the first-boot job does it then.
+        pacman-key --populate tackintosh >/dev/null 2>&1 || true
+        # With the key trusted, the [tackintosh] repository can be switched to "packages must
+        # be signed".
+        if [ -x /usr/lib/tackintosh-update/repo-setup ]; then
+            /usr/lib/tackintosh-update/repo-setup >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+post_upgrade() {
+    post_install
+}

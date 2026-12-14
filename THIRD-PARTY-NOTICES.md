@@ -6,7 +6,7 @@ This document provides an initial attribution and license inventory for third-pa
 
 tackintosh does not claim ownership of these projects.
 
-**Important:** This is an initial inventory, not a complete package-by-package license audit. The precise license and copyright notices for each shipped version must be checked against its upstream source and package metadata.
+**Important:** This is an inventory, not a complete package-by-package license audit. The licenses named below were checked against each project's own repository (December 2026); the precise notices for each shipped version are in its upstream source and package metadata.
 
 ## 1. Arch Linux
 
@@ -47,7 +47,16 @@ tackintosh uses components from the WhiteSur theme ecosystem, including:
 - WhiteSur GTK theme
 - WhiteSur cursors
 
-These projects retain their respective upstream licenses and copyright notices. Consult the individual repositories and shipped files for the exact terms applicable to each component.
+These projects retain their respective upstream licenses and copyright notices:
+
+| Component | License |
+|---|---|
+| WhiteSur KDE (Plasma theme, colors, window decorations) | GPL-3.0 |
+| WhiteSur icon theme | GPL-3.0 |
+| WhiteSur cursors | GPL-3.0 |
+| WhiteSur GTK theme | MIT (Copyright (c) 2021 WhiteSur Developers) |
+
+Consult the individual repositories and shipped files for the exact terms.
 
 ## 4. Calamares
 
@@ -59,19 +68,19 @@ Source: https://github.com/calamares/calamares
 
 Calamares provides the graphical system installer used by tackintosh.
 
-Consult the upstream repository and the exact shipped version for its license and copyright information.
+Calamares is mostly licensed GPL-3.0-or-later. Some of its files are under other open licenses (LGPL, MIT, BSD-2-Clause, CC0, CC-BY-4.0); see the `LICENSES` folder in its repository for the full set.
 
 ## 5. Mission Center
 
 Project: Mission Center
 
-Source: https://github.com/mission-center-devs/mission-center
+Website: https://missioncenter.io/
 
-Mission Center provides system monitoring functionality.
+Source: https://gitlab.com/mission-center-devs/mission-center
 
-Its original authors retain their copyright and licensing rights.
+Mission Center provides system monitoring functionality. It is licensed GPL-3.0-or-later. tackintosh builds it from the Arch User Repository package `mission-center`.
 
-Consult the upstream repository for the applicable license.
+Its original authors retain their copyright.
 
 ## 6. Firefox
 
@@ -83,7 +92,7 @@ Source: https://hg.mozilla.org/mozilla-central/
 
 Firefox is included as a web browser.
 
-Firefox is distributed under Mozilla's applicable licensing terms, including the Mozilla Public License 2.0 for covered source files, with additional licensing notices where applicable.
+Firefox is licensed under the Mozilla Public License 2.0 for covered source files, with additional notices where applicable. The Firefox name and logo are Mozilla trademarks.
 
 ## 7. Inter
 
@@ -95,7 +104,7 @@ Source: https://github.com/rsms/inter
 
 Inter is used as a system font.
 
-The font is distributed under the SIL Open Font License, subject to the terms of its applicable version.
+The font is licensed under the SIL Open Font License 1.1. Copyright (c) 2016 The Inter Project Authors.
 
 ## 8. JetBrains Mono
 
@@ -107,7 +116,7 @@ Source: https://github.com/JetBrains/JetBrainsMono
 
 JetBrains Mono is included as a coding and monospace font.
 
-The font is distributed under the SIL Open Font License, subject to the terms of its applicable version.
+The font is licensed under the SIL Open Font License 1.1. Copyright 2020 The JetBrains Mono Project Authors.
 
 ## 9. Additional software
 
@@ -128,9 +137,13 @@ This list is illustrative, not exhaustive.
 
 Every component retains its own applicable license and copyright notices.
 
-## 10. Source code and modifications
+## 10. KDE-derived parts of tackintosh itself
 
-tackintosh's original GPL-covered files are licensed under GNU GPL-3.0.
+The tackintosh Launchpad (`launchpad/`) is built on Plasma's own Application Dashboard and its menu code (`applets/kicker` in KDE's `plasma-desktop`), which are GPL-2.0-or-later and copyright Eike Hein and other KDE contributors. The files that are based on that code (`main.qml`, `LaunchpadWindow.qml` and `TileMenu.qml`) keep those copyright lines and the GPL-2.0-or-later license. The files tackintosh wrote itself (`LaunchpadTile.qml`, `FolderTile.qml` and `arrange.js`) are GPL-3.0-or-later. "Or later" means the whole widget can be distributed together under GPL-3.0.
+
+## 11. Source code and modifications
+
+tackintosh's original GPL-covered files are licensed under GNU GPL-3.0 (or later, where a file's header says so).
 
 Where GPL-covered third-party software has been modified or redistributed, the applicable GPL requirements must be followed.
 
@@ -140,7 +153,9 @@ https://github.com/almsjjd-spec/tackintosh
 
 For GPL-covered components distributed in tackintosh releases, corresponding source and applicable license information should be made available in accordance with the relevant license requirements.
 
-## 11. No ownership claim
+**Written offer.** The software in a tackintosh ISO comes from Arch Linux's repositories, the AUR and this repository. The source of each Arch package is published at https://gitlab.archlinux.org/archlinux/packaging/packages, and the AUR packages' build files at https://aur.archlinux.org. If you want the source of any GPL-covered package in a tackintosh release and cannot find it there, open an issue at https://github.com/almsjjd-spec/tackintosh/issues and it will be provided for at least three years after that release.
+
+## 12. No ownership claim
 
 The inclusion of third-party software does not imply that tackintosh owns, controls or represents the upstream projects.
 

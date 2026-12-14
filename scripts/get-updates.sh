@@ -79,5 +79,10 @@ say "Installing tackintosh's parts"
 pacman -S --noconfirm --needed "${over[@]}" tackintosh \
     || fail "tackintosh's parts could not be installed. Review the package-manager error above and try again."
 
+# With the signing key installed, switch the update repository to "packages must be signed".
+if [ -x /usr/lib/tackintosh-update/repo-setup ]; then
+    /usr/lib/tackintosh-update/repo-setup || true
+fi
+
 echo
 echo "Done. Restart the computer. Software Update is in the tackintosh logo menu."

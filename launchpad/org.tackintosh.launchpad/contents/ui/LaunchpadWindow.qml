@@ -1,6 +1,9 @@
 /*
     The full-screen window: blurred background, search box, pages of app icons.
     Built on Plasma's DashboardWindow, like the Application Dashboard.
+
+    SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
+    SPDX-FileCopyrightText: 2026 tackintosh contributors
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 pragma ComponentBehavior: Bound

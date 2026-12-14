@@ -31,6 +31,8 @@ pick() {
     [ -d "$dir" ] || return 0
     local re hit
     for re in "$@"; do
+        # (theme folder names are plain, so listing them with ls is fine here)
+        # shellcheck disable=SC2010
         hit="$(ls -1 "$dir" 2>/dev/null | grep -Eiv "${EXCLUDE_RE:-^\$}" | grep -Ei "$re" | head -n1 || true)"
         if [ -n "$hit" ]; then
             printf '%s' "$hit"

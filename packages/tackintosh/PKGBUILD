@@ -7,4 +7,4 @@ pkgdesc="tackintosh: all of its own parts"
 arch=('any')
 url="https://github.com/almsjjd-spec/tackintosh"
 license=('GPL-2.0-or-later')
-depends=('tackintosh-update' 'tackintosh-bootorder' 'tackintosh-desktop')
+depends=('tackintosh-keyring' 'tackintosh-update' 'tackintosh-bootorder' 'tackintosh-desktop')

@@ -1,7 +1,8 @@
 /*
     The rules for where apps and folders sit in the Launchpad grid. Plain functions with no
     window in them, so they can be tested on their own.
-    SPDX-License-Identifier: GPL-2.0-or-later
+    SPDX-FileCopyrightText: 2026 tackintosh contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
 
     Words used here:
       key     an app's id, or "folder:<id>" for a folder

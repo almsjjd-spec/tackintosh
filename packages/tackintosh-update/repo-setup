@@ -47,7 +47,22 @@ fi
 sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
 
 if [ "${1:-}" != "--remove" ]; then
-    printf '\n%s\n[tackintosh]\nSigLevel = Optional TrustAll\nServer = %s\n%s\n' "$B2" "$URL" "$E2" >> "$tmp"
+    # How far to trust the [tackintosh] repository. Once the tackintosh-keyring package is
+    # installed and pacman trusts its key, every package must carry a valid signature from it.
+    # Until then (a computer that has not received the key yet) the open setting stays, so
+    # updates keep working and can bring the key in.
+    SIGLEVEL="Optional TrustAll"
+    KEYDIR="${TACK_KEYRING_DIR:-/usr/share/pacman/keyrings}"
+    if [ -s "$KEYDIR/tackintosh.gpg" ] && [ -s "$KEYDIR/tackintosh-trusted" ]; then
+        fpr="$(cut -d: -f1 "$KEYDIR/tackintosh-trusted" | head -n1)"
+        # f = fully valid, u = ultimately trusted: pacman will accept packages signed by it.
+        valid="$(gpg --homedir "${TACK_GNUPGHOME:-/etc/pacman.d/gnupg}" --batch --with-colons \
+                     --list-keys "$fpr" 2>/dev/null | awk -F: '$1 == "pub" { print $2; exit }')" || true
+        case "$valid" in
+            f|u) SIGLEVEL="Required DatabaseOptional" ;;
+        esac
+    fi
+    printf '\n%s\n[tackintosh]\nSigLevel = %s\nServer = %s\n%s\n' "$B2" "$SIGLEVEL" "$URL" "$E2" >> "$tmp"
 fi
 
 cmp -s "$tmp" "$CONF" || cat "$tmp" > "$CONF"

@@ -1,6 +1,8 @@
 /*
     A folder in the grid: a rounded square showing up to four of its apps, with its name.
-    SPDX-License-Identifier: GPL-2.0-or-later
+
+    SPDX-FileCopyrightText: 2026 tackintosh contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
 import QtQuick.Layouts

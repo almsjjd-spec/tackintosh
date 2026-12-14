@@ -21,7 +21,7 @@ Rectangle {
         frameHeight: 160
         frameCount: 120
         frameRate: 30
-        interpolate: false
+        interpolate: true
         loops: AnimatedSprite.Infinite
         running: true
         width: 160 * root.s

@@ -161,6 +161,7 @@ The project is in alpha, so the next priorities are reliability and consistency 
 - [KDE Plasma](https://kde.org/plasma-desktop/) and [Arch Linux](https://archlinux.org), including the `archiso` tooling
 - [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
 - Build scripts written with help from Claude (Anthropic)
+- Code review, debugging and documentation assistance from ChatGPT (OpenAI)
 
 ## Licensing and Legal
 

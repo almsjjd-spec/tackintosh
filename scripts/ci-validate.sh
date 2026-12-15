@@ -19,6 +19,10 @@ check() {
 
 echo "[tackintosh] Static validation"
 
+if ! id builder >/dev/null 2>&1; then
+    useradd -m builder
+fi
+
 check "Bash syntax" bash -c '
     set -e
     while IFS= read -r -d "" file; do
@@ -31,7 +35,7 @@ check "PKGBUILD metadata parsing" bash -c '
     found=0
     while IFS= read -r -d "" file; do
         found=1
-        (cd "$(dirname "$file")" && makepkg --printsrcinfo >/dev/null)
+        (cd "$(dirname "$file")" && runuser -u builder -- makepkg --printsrcinfo >/dev/null)
     done < <(find packages desktop-package -type f -name PKGBUILD -print0 2>/dev/null)
     [ "$found" -eq 1 ]
 '

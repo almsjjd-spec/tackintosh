@@ -16,8 +16,9 @@ install=tackintosh-desktop.install
 options=('!strip' '!debug')
 _stage=''
 source=('tackintosh-defaults' 'tackintosh-defaults.desktop' 'tackintosh-defaults-autostart.desktop'
-        'tackintosh-splash' 'tackintosh-splash-autostart.desktop')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'tackintosh-splash' 'tackintosh-splash-autostart.desktop'
+        'tackintosh-desktop-icons' 'tackintosh-desktop-icons-autostart.desktop')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
     [ -d "$_stage/usr" ] || { echo "no staged files - run scripts/build-desktop-package.sh"; return 1; }
@@ -28,6 +29,9 @@ package() {
     # Refreshes existing tackintosh Light/Dark splash assets without changing other splash choices.
     install -Dm755 tackintosh-splash "$pkgdir/usr/bin/tackintosh-splash"
     install -Dm644 tackintosh-splash-autostart.desktop "$pkgdir/etc/xdg/autostart/tackintosh-splash.desktop"
+    # Set the initial right-aligned, top-to-bottom icon flow once per user.
+    install -Dm755 tackintosh-desktop-icons "$pkgdir/usr/bin/tackintosh-desktop-icons"
+    install -Dm644 tackintosh-desktop-icons-autostart.desktop "$pkgdir/etc/xdg/autostart/tackintosh-desktop-icons.desktop"
     # Ensure every system file in the package belongs to root, not the build user (UID 1000).
     chown -R root:root "$pkgdir"
 }

@@ -36,6 +36,8 @@ check "PKGBUILD metadata parsing" bash -c '
     [ "$found" -eq 1 ]
 '
 
+check "Package dependency resolution" python scripts/check-package-deps.py
+
 if command -v namcap >/dev/null 2>&1; then
     echo
     echo "[check] namcap package review (findings are advisory)"

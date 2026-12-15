@@ -25,6 +25,7 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 
 - Bash syntax for shell scripts and PKGBUILDs.
 - PKGBUILD metadata parsing with `makepkg --printsrcinfo`.
+- Hard dependency resolution against the local Tackintosh package set and the configured Arch repositories.
 - ShellCheck findings at error severity (when available).
 - YAML syntax for GitHub Actions workflow files.
 - Repository-local Markdown links.

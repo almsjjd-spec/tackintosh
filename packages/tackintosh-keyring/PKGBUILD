@@ -1,10 +1,5 @@
-# tackintosh-keyring: the public key that tackintosh's own update packages are signed with.
-# Once this is installed (and pacman trusts the key), computers only install tackintosh
-# updates that carry a valid signature from it.
-#
-# The key files (tackintosh.gpg and tackintosh-trusted) are made once by
-# scripts/make-signing-key.sh and put in this folder. Until they are here this package is empty
-# and updates keep working as before.
+# tackintosh-keyring: public keys used to verify tackintosh update packages.
+# The public key and its trust record are mandatory: never publish an empty keyring.
 pkgname=tackintosh-keyring
 pkgver=1.0.0
 pkgrel=1
@@ -15,12 +10,24 @@ license=('GPL-3.0-or-later')
 install=tackintosh-keyring.install
 
 package() {
-    if [ -s "$startdir/tackintosh.gpg" ] && [ -s "$startdir/tackintosh-trusted" ]; then
-        install -Dm644 "$startdir/tackintosh.gpg"      "$pkgdir/usr/share/pacman/keyrings/tackintosh.gpg"
-        install -Dm644 "$startdir/tackintosh-trusted"  "$pkgdir/usr/share/pacman/keyrings/tackintosh-trusted"
-        # Fingerprints of old keys that must no longer be trusted (one per line), if any.
-        if [ -s "$startdir/tackintosh-revoked" ]; then
-            install -Dm644 "$startdir/tackintosh-revoked" "$pkgdir/usr/share/pacman/keyrings/tackintosh-revoked"
-        fi
+    local key="$startdir/tackintosh.gpg"
+    local trusted="$startdir/tackintosh-trusted"
+    local key_fpr trusted_fpr
+
+    [[ -s "$key" ]] || { error "tackintosh.gpg is missing or empty"; return 1; }
+    [[ -s "$trusted" ]] || { error "tackintosh-trusted is missing or empty"; return 1; }
+
+    key_fpr="$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+    trusted_fpr="$(awk -F: 'NF { print toupper($1); exit }' "$trusted")"
+    [[ "$key_fpr" =~ ^[A-F0-9]{40}$ ]] || { error "tackintosh.gpg does not contain a valid OpenPGP fingerprint"; return 1; }
+    [[ "$trusted_fpr" =~ ^[A-F0-9]{40}$ ]] || { error "tackintosh-trusted does not contain a valid fingerprint"; return 1; }
+    [[ "$key_fpr" == "$trusted_fpr" ]] || { error "Public key fingerprint ($key_fpr) does not match tackintosh-trusted ($trusted_fpr)"; return 1; }
+
+    install -Dm644 "$key" "$pkgdir/usr/share/pacman/keyrings/tackintosh.gpg"
+    install -Dm644 "$trusted" "$pkgdir/usr/share/pacman/keyrings/tackintosh-trusted"
+
+    # Fingerprints of old keys that must no longer be trusted (one per line), if any.
+    if [[ -s "$startdir/tackintosh-revoked" ]]; then
+        install -Dm644 "$startdir/tackintosh-revoked" "$pkgdir/usr/share/pacman/keyrings/tackintosh-revoked"
     fi
 }

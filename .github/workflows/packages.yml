@@ -2,9 +2,8 @@ name: Publish tackintosh updates
 
 # Builds everything in packages/ and publishes the [tackintosh] package repository on
 # GitHub Pages (https://<owner>.github.io/<repo>/repo). Installed tackintosh computers get
-# these through Software Update. It is not a release, so nobody downloads it by mistake.
-# One-time setup: Settings -> Pages -> Source: "GitHub Actions".
-# Runs by itself when something in packages/ changes.
+# these through Software Update. The database is unsigned for bootstrap compatibility;
+# every package archive is signed and verified by pacman.
 on:
   workflow_dispatch:
   push:
@@ -18,6 +17,7 @@ on:
       - "scripts/prepare.sh"
       - "scripts/build-tackintosh-packages.sh"
       - "scripts/build-desktop-package.sh"
+      - "scripts/sign-repo.sh"
 
 permissions:
   contents: write
@@ -45,17 +45,12 @@ jobs:
         id: mc
         run: |
           mkdir -p repo-out
-          # Read the version the same way the build itself gets Mission Center (a git clone
-          # of the AUR repository). The AUR's web lookup was returning nothing from GitHub's
-          # servers, so the "reuse" below never happened and it was rebuilt (~3.5 minutes)
-          # on every run.
           ver=""
           tmp="$(mktemp -d)"
           if git clone -q --depth 1 https://aur.archlinux.org/mission-center.git "$tmp/aur"; then
             pkgver="$(sed -n 's/^[[:space:]]*pkgver = //p' "$tmp/aur/.SRCINFO" | head -1)"
             pkgrel="$(sed -n 's/^[[:space:]]*pkgrel = //p' "$tmp/aur/.SRCINFO" | head -1)"
             epoch="$(sed -n 's/^[[:space:]]*epoch = //p' "$tmp/aur/.SRCINFO" | head -1)"
-            # A version with an epoch ("1:2.3-1") is simply rebuilt; the file name is awkward.
             if [ -n "$pkgver" ] && [ -n "$pkgrel" ] && [ -z "$epoch" ]; then ver="$pkgver-$pkgrel"; fi
           fi
           owner="${GITHUB_REPOSITORY%%/*}"; name="${GITHUB_REPOSITORY#*/}"
@@ -70,9 +65,8 @@ jobs:
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the packages inside an Arch Linux container
+      - name: Build packages and sign every package archive
         env:
-          # The private key the packages are signed with (see SECURITY.md). Only this step sees it.
           SIGNING_KEY: ${{ secrets.TACKINTOSH_SIGNING_KEY }}
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/repo" -e BUILD_MC="${{ steps.mc.outputs.build }}" -e SIGNING_KEY archlinux:latest bash -c '
@@ -80,9 +74,7 @@ jobs:
             pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null
             pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
             bash /repo/scripts/build-tackintosh-packages.sh /repo/repo-out "${{ github.repository }}"
-            # The theme, apps and settings (runs the same prepare.sh as the ISO build).
             bash /repo/scripts/build-desktop-package.sh /repo/repo-out
-            # Mission Center (task manager), so installed computers get its updates too.
             if [ "$BUILD_MC" = 1 ]; then
               bash /repo/scripts/build-mission-center.sh /repo/repo-out \
                 || echo "WARNING: Mission Center could not be built - it is left out this time"
@@ -90,7 +82,6 @@ jobs:
             cd /repo/repo-out
             rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
             repo-add tackintosh.db.tar.gz *.pkg.tar.zst
-            # Sign every package and the database, so installed computers can check them.
             bash /repo/scripts/sign-repo.sh /repo/repo-out /repo/packages/tackintosh-keyring
           '
           sudo chown -R "$USER" repo-out
@@ -99,22 +90,11 @@ jobs:
         run: |
           mkdir -p site/repo
           cd repo-out
-          # GitHub Pages can't serve links, so tackintosh.db and tackintosh.files are real copies.
           cp *.pkg.tar.zst tackintosh.db.tar.gz tackintosh.files.tar.gz ../site/repo/
           cp tackintosh.db.tar.gz ../site/repo/tackintosh.db
           cp tackintosh.files.tar.gz ../site/repo/tackintosh.files
-          # The signatures (only there once the signing key is set up). pacman asks for
-          # tackintosh.db.sig and tackintosh.files.sig, so those are real copies too.
           shopt -s nullglob
           for sig in *.pkg.tar.zst.sig; do cp "$sig" ../site/repo/; done
-          if [ -f tackintosh.db.tar.gz.sig ]; then
-            cp tackintosh.db.tar.gz.sig ../site/repo/
-            cp tackintosh.db.tar.gz.sig ../site/repo/tackintosh.db.sig
-          fi
-          if [ -f tackintosh.files.tar.gz.sig ]; then
-            cp tackintosh.files.tar.gz.sig ../site/repo/
-            cp tackintosh.files.tar.gz.sig ../site/repo/tackintosh.files.sig
-          fi
           cd ../site
           {
             echo '<!doctype html><meta charset="utf-8"><title>tackintosh update repository</title>'
@@ -128,15 +108,12 @@ jobs:
           find . -type f | sort
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
-
       - name: Publish on GitHub Pages
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
       - name: Remove the old "repo" release (the repository moved to GitHub Pages)
         env:
           GH_TOKEN: ${{ github.token }}

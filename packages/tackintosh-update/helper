@@ -25,7 +25,16 @@ fi
 stage "Getting the latest package lists"
 pacman -Sy --noconfirm || fail "The package lists could not be downloaded. Check the internet connection and try again."
 
-# The keyring goes first, so packages signed with new keys are accepted.
+# Bootstrap/repair Tackintosh's signing key before downloading any other Tackintosh updates.
+# Older installs may have an empty 1.0.1 keyring; the unsigned database lets them fetch this
+# package once. Its install hook populates pacman's trust database and tightens package checks.
+stage "Setting up Tackintosh package verification"
+pacman -S --noconfirm --needed tackintosh-keyring \
+    || fail "The Tackintosh signing key could not be installed. Check the repository connection and try again."
+/usr/lib/tackintosh-update/repo-setup \
+    || fail "Tackintosh package-signature verification could not be enabled."
+
+# The Arch keyring goes first, so packages signed with new Arch keys are accepted.
 if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
     stage "Updating the package keys"
     pacman -S --noconfirm archlinux-keyring || fail "The package keys could not be updated."

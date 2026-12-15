@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# Signs the packages and the repository database in <repo-out> with the tackintosh signing key.
-# Used by the "Publish tackintosh updates" workflow. The private key arrives in the
-# SIGNING_KEY environment variable (the TACKINTOSH_SIGNING_KEY secret on GitHub).
-#   - No key files in packages/tackintosh-keyring yet: nothing is signed, with a warning
-#     (the situation before signing was set up).
-#   - Key files there but no secret, or the secret is a different key: stop. Publishing then
-#     would hand every installed computer an update it refuses.
+# Signs every package in the repository with the Tackintosh signing key.
+# The database is intentionally left unsigned (DatabaseOptional) so older installations can
+# fetch tackintosh-keyring and migrate from the bootstrap trust setting. Package signatures
+# are the security boundary and are always required after key bootstrap.
 # Usage: sign-repo.sh <repo-out> <keyring folder>
 set -euo pipefail
 
@@ -14,11 +11,12 @@ KEYDIR="${2:?usage: sign-repo.sh <repo-out> <keyring folder>}"
 
 say_error() { echo "::error::$*"; exit 1; }
 
-if [ ! -s "$KEYDIR/tackintosh.gpg" ] || [ ! -s "$KEYDIR/tackintosh-trusted" ]; then
-    echo "::warning::The signing key has not been set up yet - the packages are NOT signed. See SECURITY.md."
-    exit 0
-fi
-[ -n "${SIGNING_KEY:-}" ] || say_error "The tackintosh signing key files are in the repository, but the TACKINTOSH_SIGNING_KEY secret is empty. Add it under Settings > Secrets and variables > Actions (see SECURITY.md)."
+[[ -s "$KEYDIR/tackintosh.gpg" ]] || say_error "packages/tackintosh-keyring/tackintosh.gpg is missing or empty."
+[[ -s "$KEYDIR/tackintosh-trusted" ]] || say_error "packages/tackintosh-keyring/tackintosh-trusted is missing or empty."
+[[ -n "${SIGNING_KEY:-}" ]] || say_error "TACKINTOSH_SIGNING_KEY is empty; refusing to publish unsigned packages."
+
+want="$(awk -F: 'NF { print toupper($1); exit }' "$KEYDIR/tackintosh-trusted")"
+[[ "$want" =~ ^[A-F0-9]{40}$ ]] || say_error "The trusted fingerprint is invalid."
 
 GNUPGHOME="$(mktemp -d)"
 export GNUPGHOME
@@ -26,20 +24,27 @@ chmod 700 "$GNUPGHOME"
 trap 'rm -rf "$GNUPGHOME"' EXIT
 
 printf '%s\n' "$SIGNING_KEY" | gpg --batch --quiet --import 2>/dev/null \
-    || say_error "The TACKINTOSH_SIGNING_KEY secret is not a valid GnuPG private key."
-fpr="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')"
-want="$(cut -d: -f1 "$KEYDIR/tackintosh-trusted" | head -n1)"
-[ -n "$fpr" ] || say_error "No signing key was found in the TACKINTOSH_SIGNING_KEY secret."
-[ "${fpr^^}" = "${want^^}" ] || say_error "The TACKINTOSH_SIGNING_KEY secret is a different key from the one in packages/tackintosh-keyring."
+    || say_error "TACKINTOSH_SIGNING_KEY is not a valid GnuPG private key."
+fpr="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+[[ -n "$fpr" ]] || say_error "No signing key was found in TACKINTOSH_SIGNING_KEY."
+[[ "$fpr" == "$want" ]] || say_error "The private signing key does not match the public key fingerprint."
 
 cd "$OUT"
-count=0
-for f in *.pkg.tar.zst tackintosh.db.tar.gz tackintosh.files.tar.gz; do
-    [ -f "$f" ] || continue
-    rm -f "$f.sig"
+shopt -s nullglob
+packages=( *.pkg.tar.zst )
+(( ${#packages[@]} > 0 )) || say_error "No package archives were found."
+keyring_packages=( tackintosh-keyring-*.pkg.tar.zst )
+(( ${#keyring_packages[@]} > 0 )) || say_error "The repository does not contain tackintosh-keyring; refusing to publish."
+
+# Never leave stale signatures from a previous build.
+rm -f -- *.pkg.tar.zst.sig tackintosh.db.tar.gz.sig tackintosh.files.tar.gz.sig tackintosh.db.sig tackintosh.files.sig
+for f in "${packages[@]}"; do
     gpg --batch --yes --quiet --pinentry-mode loopback --passphrase '' \
         --local-user "$fpr" --detach-sign --no-armor --output "$f.sig" "$f"
-    gpg --batch --quiet --verify "$f.sig" "$f" 2>/dev/null || say_error "The signature of $f does not verify."
-    count=$((count + 1))
+    gpg --batch --quiet --verify "$f.sig" "$f" >/dev/null 2>&1 \
+        || say_error "The signature of $f does not verify."
 done
-echo "Signed $count files with key $fpr"
+
+# Deliberately do not sign tackintosh.db or tackintosh.files. This is required for old clients
+# to bootstrap the public key; all installable package archives above are signed and verified.
+echo "Signed ${#packages[@]} packages with key $fpr; repository databases remain unsigned for bootstrap compatibility."

@@ -3,6 +3,7 @@
 pkgname=tackintosh
 pkgver=1.0.0
 pkgrel=1
+install=tackintosh.install
 pkgdesc="tackintosh: all of its own parts"
 arch=('any')
 url="https://github.com/almsjjd-spec/tackintosh"

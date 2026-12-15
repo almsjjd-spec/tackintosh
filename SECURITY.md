@@ -3,7 +3,7 @@
 ## Reporting a problem
 
 If you find a security problem in tackintosh, please **don't** post it in a public issue.
-Open the **Security** tab of this repository click on **Advisories** under **Reporting** and choose **Report a vulnerability**, which
+Open the **Security** tab of this repository click on **Advisories** under **Reporting** and choose **Report a vulnerability** or the big green button, which
 sends it privately. Include what you saw and how to repeat it.
 
 ## How updates are protected

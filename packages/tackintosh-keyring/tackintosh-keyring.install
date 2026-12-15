@@ -1,14 +1,19 @@
-# Runs when the package is installed or updated.
+# Import the packaged public key into pacman's trust database, then tighten package
+# verification for the Tackintosh repository. The repository database itself is deliberately
+# unsigned so older installations can fetch this first keyring package during migration.
 post_install() {
-    if [ -s /usr/share/pacman/keyrings/tackintosh.gpg ]; then
-        # Adds the key to pacman's keyring. Harmless if pacman's keyring is not set up yet:
-        # the first-boot job does it then.
-        pacman-key --populate tackintosh >/dev/null 2>&1 || true
-        # With the key trusted, the [tackintosh] repository can be switched to "packages must
-        # be signed".
-        if [ -x /usr/lib/tackintosh-update/repo-setup ]; then
-            /usr/lib/tackintosh-update/repo-setup >/dev/null 2>&1 || true
-        fi
+    if [[ ! -s /usr/share/pacman/keyrings/tackintosh.gpg || ! -s /usr/share/pacman/keyrings/tackintosh-trusted ]]; then
+        echo "tackintosh-keyring: required public key files are missing; repository remains in bootstrap mode." >&2
+        return 0
+    fi
+
+    if ! pacman-key --populate tackintosh; then
+        echo "tackintosh-keyring: could not populate pacman's keyring; package verification remains in bootstrap mode." >&2
+        return 0
+    fi
+
+    if [[ -x /usr/lib/tackintosh-update/repo-setup ]] && ! /usr/lib/tackintosh-update/repo-setup; then
+        echo "tackintosh-keyring: repository configuration could not be tightened; run repo-setup after repairing pacman's keyring." >&2
     fi
 }
 

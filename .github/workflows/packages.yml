@@ -17,6 +17,7 @@ on:
       - "scripts/prepare.sh"
       - "scripts/build-tackintosh-packages.sh"
       - "scripts/build-desktop-package.sh"
+      - "scripts/build-mission-center.sh"
       - "scripts/sign-repo.sh"
 
 permissions:

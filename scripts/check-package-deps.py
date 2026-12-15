@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Verify hard dependencies declared by Tackintosh PKGBUILDs resolve locally or in Arch repos."""
+"""Parse Tackintosh PKGBUILDs and verify their hard dependencies resolve."""
 from pathlib import Path
+import os
+import pwd
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PKGBUILDS = sorted((ROOT / "packages").glob("*/PKGBUILD"))
@@ -12,16 +16,26 @@ if not PKGBUILDS:
     print("No PKGBUILDs found.", file=sys.stderr)
     sys.exit(1)
 
+builder = pwd.getpwnam("builder")
 metadata = []
 local_packages = set()
+
 for path in PKGBUILDS:
-    result = subprocess.run(
-        ["runuser", "-u", "builder", "--", "makepkg", "--printsrcinfo"],
-        cwd=path.parent,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
+    # makepkg refuses to run as root and requires a writable build directory.
+    with tempfile.TemporaryDirectory(prefix="tackintosh-pkgcheck-") as tmp:
+        tmp_root = Path(tmp)
+        os.chmod(tmp_root, 0o755)
+        package_dir = tmp_root / path.parent.name
+        shutil.copytree(path.parent, package_dir)
+        for entry in [package_dir, *package_dir.rglob("*")]:
+            os.chown(entry, builder.pw_uid, builder.pw_gid)
+        result = subprocess.run(
+            ["runuser", "-u", "builder", "--", "makepkg", "--printsrcinfo"],
+            cwd=package_dir,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
     if result.returncode:
         print(f"{path.relative_to(ROOT)}: makepkg --printsrcinfo failed:\n{result.stderr}", file=sys.stderr)
         sys.exit(1)
@@ -50,4 +64,4 @@ if errors:
     print("\n".join(errors), file=sys.stderr)
     sys.exit(1)
 
-print(f"Resolved {len(checked)} external hard-dependency name(s); {len(local_packages)} package name(s) are provided by this repository.")
+print(f"Parsed {len(PKGBUILDS)} PKGBUILD(s); resolved {len(checked)} external hard-dependency name(s) and found {len(local_packages)} local package name(s).")

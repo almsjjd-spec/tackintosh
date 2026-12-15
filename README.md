@@ -97,7 +97,7 @@ Only the live USB parts (live user, installer, first-boot setup) still need a ne
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
-tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow fills it by itself whenever something in `packages/` changes.
+tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
 
 Updates are signed. Every package in the `[tackintosh]` repository carries a signature from the tackintosh signing key, and an installed tackintosh only accepts signed packages once it has the key (the `tackintosh-keyring` package). See [SECURITY.md](SECURITY.md).
 
@@ -114,8 +114,9 @@ You don't need Linux. GitHub builds the ISO for you:
 1. Copy this repo to your own GitHub account (**Fork** it, or use **Use this template** if it is offered). Keep it **Public**, because free private repos don't have enough storage for the ISO. The build workflow, `.github/workflows/build.yml`, comes with the copy.
 2. Open the **Actions** tab. If GitHub asks, click the button to enable workflows on your copy.
 3. Choose **Build tackintosh ISO** and click **Run workflow**.
-4. When the build finishes (this takes a while), download the `tackintosh-iso` artifact from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists anything that didn't install.
-5. Building it yourself may be better as the main branch gets updated before a **release**.
+4. When the build finishes (this takes a while), download the version-named artifact (for example, `tackintosh-x86-64-v0.1.0-alpha`) from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists build warnings and detected desktop components.
+5. Relevant pull requests also run the ISO build automatically; the **Validate repository** workflow runs faster static checks on relevant pull requests and pushes to `main`.
+6. Building it yourself may be better as the main branch gets updated before a **release**.
 
 ### How it works
 
@@ -123,7 +124,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 
 | Path | What it does |
 | --- | --- |
-| `.github/workflows/build.yml` | The GitHub Actions workflow that starts the build |
+| `.github/workflows/build.yml` | The GitHub Actions workflow that builds the ISO manually and for relevant pull requests |\n| `.github/workflows/validate.yml` | Lightweight syntax, package-metadata, workflow-YAML and documentation-link checks |\n| `AGENTS.md` | Development instructions and a clear record of what CI does and does not verify |
 | `scripts/ci-build.sh` | Runs inside the Arch container and calls `mkarchiso` |
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |

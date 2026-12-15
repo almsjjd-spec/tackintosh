@@ -14,6 +14,21 @@ B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"
 E2="# <<< tackintosh: update repository <<<"
 
 [[ -f "$CONF" ]] || exit 0
+
+# The Tackintosh repository database is intentionally unsigned. Remove signatures
+# left by older signed-database releases, or pacman will reject the new database.
+# Pacman's main sync cache:
+if command -v pacman-conf >/dev/null 2>&1; then
+    dbpath="$(pacman-conf DBPath 2>/dev/null || true)"
+    if [[ -n "$dbpath" ]]; then
+        rm -f -- "${dbpath%/}/sync/tackintosh.db.sig"
+    fi
+fi
+# checkupdates' default per-user temporary sync caches:
+if [[ -d /tmp ]]; then
+    find /tmp -mindepth 3 -maxdepth 3 -type f \
+        -path '/tmp/checkup-db-*/sync/tackintosh.db.sig' -delete 2>/dev/null || true
+fi
 tmp="$(mktemp)"
 trap 'rm -f "$tmp" "$tmp.rules" "$tmp.2"' EXIT
 

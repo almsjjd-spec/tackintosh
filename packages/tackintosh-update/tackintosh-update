@@ -50,6 +50,18 @@ def check_env():
     return env
 
 
+def clear_stale_db_signature():
+    """Drop a cached signature from the old signed Tackintosh database."""
+    signature = os.path.join(DBPATH, "sync", "tackintosh.db.sig")
+    try:
+        os.unlink(signature)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        # Let checkupdates report a useful synchronization error if cleanup is blocked.
+        pass
+
+
 def parse_updates(text):
     found = []
     for line in ANSI.sub("", text).splitlines():
@@ -116,6 +128,7 @@ def background_check():
     if LIVE or not shutil.which("checkupdates"):
         return 0
     os.makedirs(CACHE, exist_ok=True)
+    clear_stale_db_signature()
     try:
         r = subprocess.run(["checkupdates"], env=check_env(), capture_output=True, text=True, timeout=900)
     except (OSError, subprocess.SubprocessError):
@@ -294,6 +307,7 @@ def run_window():
                                 first=("Close", self.close))
                 return
             os.makedirs(CACHE, exist_ok=True)
+            clear_stale_db_signature()
             self.show_state("Checking for updates", progress="busy")
             self.proc = QProcess(self)
             env = QProcessEnvironment.systemEnvironment()

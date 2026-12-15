@@ -1,0 +1,64 @@
+# Instructions for coding agents
+
+## Project identity and scope
+
+- This repository builds **tackintosh**, an Arch Linux distribution with KDE Plasma and a macOS-inspired desktop.
+- Read the relevant implementation before changing it. Documentation, comments, screenshots and previous AI answers are not proof that a feature currently works.
+- Preserve the project's lowercase product spelling: `tackintosh`, except where grammar or an external identifier requires otherwise.
+- Keep software licensing separate from project branding. Software is GPL-3.0-or-later unless a file header or third-party notice says otherwise. The name, logo and artwork have their own licensing/trademark context; do not grant trademark rights by implication.
+
+## Repository workflow
+
+- Inspect the current branch, relevant files, and callers before editing.
+- Keep changes focused. Do not reformat unrelated files or replace working architecture just to make a change easier.
+- Do not commit secrets, private signing keys, credentials, personal data, generated ISO files, or build caches.
+- Do not publish packages or releases from a pull request. The update repository is published only by the dedicated workflow on `main` or manual dispatch.
+- Preserve pinned GitHub Actions commit SHAs unless there is a deliberate, verified dependency update.
+- When changing package contents, inspect the corresponding `PKGBUILD`, install hooks, dependencies, package versioning logic, and update path.
+- Package versions for Tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
+- Treat `scripts/prepare.sh` as the source for live-ISO profile setup. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
+- Keep live-session/installer-only files out of `tackintosh-desktop` updates unless the packaging exclusions are deliberately changed and tested.
+
+## Validation: what is enforced
+
+The `Validate repository` workflow runs on relevant pull requests and pushes to `main`. It currently checks:
+
+- Bash syntax for shell scripts and PKGBUILDs.
+- PKGBUILD metadata parsing with `makepkg --printsrcinfo`.
+- ShellCheck findings at error severity (when available).
+- YAML syntax for GitHub Actions workflow files.
+- Repository-local Markdown links.
+- namcap packaging findings are reported as advisory, not as a release gate.
+
+The `Build tackintosh ISO` workflow runs on relevant pull requests and manual dispatch. A successful build proves that the ISO build pipeline completed; it does **not** prove that installation, first boot, hardware support, settings migration, or desktop interactions work on real machines.
+
+The `Publish tackintosh updates` workflow publishes the update repository from `main` (or manual dispatch). It is not a pull-request test and must not be made to publish unreviewed PR content.
+
+Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists.
+
+## Required engineering behavior
+
+- Separate three kinds of statements in reviews and documentation:
+  1. **Implemented fact:** directly supported by current code.
+  2. **Automated check:** a command or workflow that actually verifies the condition.
+  3. **Judgment/manual test:** requires human inspection or real-system testing.
+- Never describe a warning as a blocking check.
+- Never claim a test passed unless it was actually run and its result inspected.
+- Do not infer successful installation from a successful ISO build.
+- Do not silently weaken package signature verification, key trust, update safety, or installer safeguards.
+- Do not globally disable services, remove packages, or change defaults without checking dependencies and explaining the compatibility impact.
+- Prefer lazy/on-demand behavior over permanent background services when it meets the requirement.
+- Preserve user customizations during updates. Settings migrations must only replace values that still match known Tackintosh defaults, and must retain the existing backup/recovery behavior.
+- Keep changes compatible with the Arch repositories and Plasma version targeted by the current build; verify current package names and APIs rather than relying on old assumptions.
+- For UI changes, inspect the actual QML, Plasma configuration, desktop files and packaging path. A build check cannot validate visual quality or interaction behavior.
+- For installer, boot, partitioning, systemd, pacman and signing changes, state what was and was not tested. Use disposable virtual machines for destructive installation tests.
+
+## Before finishing a change
+
+1. Review the diff and ensure unrelated files were not changed.
+2. Run the relevant validation workflow or its exact local commands where possible.
+3. For package changes, verify package metadata and installation/update integration.
+4. For ISO/profile changes, run the ISO build when practical.
+5. For behavior that cannot be tested in CI, list the required manual test instead of implying it passed.
+6. Update README, CONTRIBUTING, SECURITY or other documentation when implementation or guarantees change.
+7. Report changed files, commands actually run, results, and any remaining unverified behavior concisely.

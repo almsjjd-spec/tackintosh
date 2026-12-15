@@ -18,7 +18,7 @@ _stage=''
 source=('tackintosh-defaults' 'tackintosh-defaults.desktop' 'tackintosh-defaults-autostart.desktop'
         'tackintosh-splash' 'tackintosh-splash-autostart.desktop'
         'tackintosh-desktop-icons' 'tackintosh-desktop-icons-autostart.desktop')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
     [ -d "$_stage/usr" ] || { echo "no staged files - run scripts/build-desktop-package.sh"; return 1; }

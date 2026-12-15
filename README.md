@@ -124,7 +124,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 
 | Path | What it does |
 | --- | --- |
-| `.github/workflows/build.yml` | The GitHub Actions workflow that builds the ISO manually and for relevant pull requests |\n| `.github/workflows/validate.yml` | Lightweight syntax, package-metadata, workflow-YAML and documentation-link checks |\n| `AGENTS.md` | Development instructions and a clear record of what CI does and does not verify |\n| `docs/RELEASE-TESTING.md` | Manual installation, desktop, update and hardware test checklist for release candidates |
+| `.github/workflows/build.yml` | The GitHub Actions workflow that builds the ISO manually and for relevant pull requests |\n| `.github/workflows/validate.yml` | Lightweight syntax, package-metadata, dependency, workflow-YAML and documentation-link checks |\n| `AGENTS.md` | Development instructions and a clear record of what CI does and does not verify |\n| `docs/RELEASE-TESTING.md` | Manual installation, desktop, update and hardware test checklist for release candidates |
 | `scripts/ci-build.sh` | Runs inside the Arch container and calls `mkarchiso` |
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |

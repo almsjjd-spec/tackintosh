@@ -12,6 +12,7 @@ on:
       - "launchpad/**"
       - "tackmenu/**"
       - "installer/**"
+      - "docs/**"
       - "*.md"
       - "README*"
   push:

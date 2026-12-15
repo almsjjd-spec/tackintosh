@@ -30,7 +30,7 @@ for path in PKGBUILDS:
         for entry in [package_dir, *package_dir.rglob("*")]:
             os.chown(entry, builder.pw_uid, builder.pw_gid)
         result = subprocess.run(
-            ["runuser", "-u", "builder", "--", "makepkg", "--printsrcinfo"],
+            ["runuser", "-u", "builder", "--", "env", "HOME=/home/builder", "makepkg", "--printsrcinfo"],
             cwd=package_dir,
             text=True,
             stdout=subprocess.PIPE,

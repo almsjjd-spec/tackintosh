@@ -2,7 +2,7 @@
 # verification for the Tackintosh repository. The repository database itself is deliberately
 # unsigned so older installations can fetch this first keyring package during migration.
 post_install() {
-    if [[ ! -s /usr/share/pacman/keyrings/tackintosh.gpg || ! -s /usr/share/pacman/keyrings/tackintosh-trusted ]]; then
+    if [ ! -s /usr/share/pacman/keyrings/tackintosh.gpg ] || [ ! -s /usr/share/pacman/keyrings/tackintosh-trusted ]; then
         echo "tackintosh-keyring: required public key files are missing; repository remains in bootstrap mode." >&2
         return 0
     fi
@@ -12,7 +12,7 @@ post_install() {
         return 0
     fi
 
-    if [[ -x /usr/lib/tackintosh-update/repo-setup ]] && ! /usr/lib/tackintosh-update/repo-setup; then
+    if [ -x /usr/lib/tackintosh-update/repo-setup ] && ! /usr/lib/tackintosh-update/repo-setup; then
         echo "tackintosh-keyring: repository configuration could not be tightened; run repo-setup after repairing pacman's keyring." >&2
     fi
 }

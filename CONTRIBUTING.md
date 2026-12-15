@@ -6,7 +6,7 @@ Thanks for helping with tackintosh.
 
 1. Make a branch and change the files (the GitHub web editor is fine).
 2. Open a pull request and say what changed and why.
-3. The **Validate repository** workflow runs lightweight checks on relevant pull requests: Bash syntax, PKGBUILD metadata parsing, ShellCheck errors, workflow YAML syntax and local Markdown links. namcap findings are advisory.
+3. The **Validate repository** workflow runs lightweight checks on relevant pull requests: Bash syntax, PKGBUILD metadata parsing, hard dependency resolution, ShellCheck errors, workflow YAML syntax and local Markdown links. namcap findings are advisory.
 4. Changes that affect the ISO build also run **Build tackintosh ISO** on the pull request. This takes longer than static validation.
 5. The **Publish tackintosh updates** workflow does not run on pull requests. It publishes the package repository only from `main` or by manual dispatch.
 

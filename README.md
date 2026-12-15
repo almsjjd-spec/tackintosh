@@ -4,7 +4,9 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 
 > **Status: alpha.** tackintosh is a new project. Expect bugs.
 
-<img width="1920" height="1080" alt="VirtualBox_tackintosh 0 0 3_30_11_2026_15_00_01" src="https://github.com/user-attachments/assets/7ce7fb99-0652-49b8-a1eb-e02d88dd7d99" />
+
+<img width="1920" height="1080" alt="Screenshot_20261215_134703" src="https://github.com/user-attachments/assets/d669bcf6-f8b0-4c17-b2b1-3fa60af12724" />
+
 
 ## Features
 

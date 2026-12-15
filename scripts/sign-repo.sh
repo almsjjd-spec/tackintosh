@@ -16,7 +16,9 @@ say_error() { echo "::error::$*"; exit 1; }
 [[ -n "${SIGNING_KEY:-}" ]] || say_error "TACKINTOSH_SIGNING_KEY is empty; refusing to publish unsigned packages."
 
 want="$(awk -F: 'NF { print toupper($1); exit }' "$KEYDIR/tackintosh-trusted")"
+public_fpr="$(gpg --batch --show-keys --with-colons "$KEYDIR/tackintosh.gpg" 2>/dev/null | awk -F: '$1 == "fpr" { print toupper($10); exit }')"
 [[ "$want" =~ ^[A-F0-9]{40}$ ]] || say_error "The trusted fingerprint is invalid."
+[[ "$public_fpr" == "$want" ]] || say_error "The public key fingerprint does not match tackintosh-trusted."
 
 GNUPGHOME="$(mktemp -d)"
 export GNUPGHOME

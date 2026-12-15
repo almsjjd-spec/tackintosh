@@ -1,0 +1,27 @@
+# Keep ModemManager installed for plasma-nm, but do not run it at every boot.
+# Its D-Bus activation alias remains available for clients that explicitly request it.
+
+_tackintosh_disable_modemmanager() {
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl disable ModemManager.service >/dev/null 2>&1 || true
+        systemctl stop ModemManager.service >/dev/null 2>&1 || true
+    fi
+
+    if [[ -e /usr/lib/systemd/system/ModemManager.service ]]; then
+        install -d /etc/systemd/system
+        ln -sfn /usr/lib/systemd/system/ModemManager.service \
+            /etc/systemd/system/dbus-org.freedesktop.ModemManager1.service
+    fi
+
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+}
+
+post_install() {
+    _tackintosh_disable_modemmanager
+}
+
+post_upgrade() {
+    _tackintosh_disable_modemmanager
+}

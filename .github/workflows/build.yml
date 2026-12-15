@@ -1,6 +1,17 @@
 name: Build tackintosh ISO
  
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/build.yml"
+      - "scripts/**"
+      - "packages/**"
+      - "desktop-package/**"
+      - "assets/**"
+      - "launchpad/**"
+      - "tackmenu/**"
+      - "installer/**"
   workflow_dispatch:
     inputs:
       rebuild_packages:
@@ -8,6 +19,9 @@ on:
         type: boolean
         default: false
  
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # Tackintosh Performance Optimization Specification
 
-**Status:** Draft v0.1  
+**Status:** Draft v0.2 — initial ZRAM package implementation in PR; validation pending  
 **Scope:** Existing installations and future ISO images  
 **Principle:** Optimize Tackintosh across supported hardware. The maintainer's PC is a test machine, not the hardware specification.
 
@@ -194,12 +194,12 @@ Initial findings:
 
 ## 9. Immediate implementation sequence
 
-1. Complete a read-only audit of package/service ownership and installed-system migration.
-2. Build a minimal tackintosh-performance package with ZRAM only.
-3. Test ZRAM generator configuration, upgrade, reboot, existing swap coexistence and rollback in VMs and on physical hardware.
-4. Add the package to the meta-package and verify the signed repository workflow.
-5. Add the same package to future ISO builds and verify first boot.
-6. Benchmark and then move to storage, services, KDE and graphics one subsystem at a time.
+1. Initial repository audit completed; package/service lifecycle review remains in progress.
+2. Initial `tackintosh-performance` package and ZRAM vendor configuration are implemented in the draft PR.
+3. The meta-package dependency is updated so existing installations can receive the package through the normal signed repository update path.
+4. Build, fresh-install, upgrade, reboot, existing-swap coexistence, override and removal tests are still required.
+5. Verify the signed repository publication workflow and future ISO inclusion before release.
+6. Benchmark across the hardware matrix before changing storage, services, KDE or graphics.
 7. Publish only changes that pass the release gates.
 
-**Current status:** specification only. No user system or default branch has been modified by this document.
+**Current status:** implementation draft in PR #11; not merged, published or validated on physical hardware. No user system or default branch has been modified.

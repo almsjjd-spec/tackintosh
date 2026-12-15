@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Keeps /etc/pacman.conf ready for tackintosh updates. Safe to run any number of times.
 #  - hides KDE's stock themes when Plasma packages update (the same rules the ISO build uses)
-#  - adds the [tackintosh] package repository, where tackintosh's own updates come from
+#  - adds [tackintosh], whose packages are individually signed
+# The repository database is intentionally unsigned (DatabaseOptional) so existing systems
+# can fetch the keyring package once. Package signatures become mandatory after key bootstrap.
 # "repo-setup --remove" takes both out again.
 set -euo pipefail
 CONF="${PACMAN_CONF:-/etc/pacman.conf}"
@@ -11,7 +13,7 @@ E1="# <<< tackintosh: hide KDE stock themes <<<"
 B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"
 E2="# <<< tackintosh: update repository <<<"
 
-[ -f "$CONF" ] || exit 0
+[[ -f "$CONF" ]] || exit 0
 tmp="$(mktemp)"
 trap 'rm -f "$tmp" "$tmp.rules" "$tmp.2"' EXIT
 
@@ -21,7 +23,7 @@ awk -v b1="$B1" -v e1="$E1" -v b2="$B2" -v e2="$E2" '
     skip { if ($0 == e1 || $0 == e2) skip = 0; next }
     { print }' "$CONF" > "$tmp"
 
-if [ "${1:-}" != "--remove" ]; then
+if [[ "${1:-}" != "--remove" ]]; then
     LF="usr/share/plasma/look-and-feel"
     {
         echo "$B1"
@@ -46,21 +48,22 @@ fi
 # No growing pile of empty lines at the end.
 sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
 
-if [ "${1:-}" != "--remove" ]; then
-    # How far to trust the [tackintosh] repository. Once the tackintosh-keyring package is
-    # installed and pacman trusts its key, every package must carry a valid signature from it.
-    # Until then (a computer that has not received the key yet) the open setting stays, so
-    # updates keep working and can bring the key in.
+if [[ "${1:-}" != "--remove" ]]; then
+    # Bootstrap is intentionally permissive only until the public key is installed and trusted.
+    # DatabaseOptional is deliberate: the database has no signature; every package does.
     SIGLEVEL="Optional TrustAll"
     KEYDIR="${TACK_KEYRING_DIR:-/usr/share/pacman/keyrings}"
-    if [ -s "$KEYDIR/tackintosh.gpg" ] && [ -s "$KEYDIR/tackintosh-trusted" ]; then
-        fpr="$(cut -d: -f1 "$KEYDIR/tackintosh-trusted" | head -n1)"
-        # f = fully valid, u = ultimately trusted: pacman will accept packages signed by it.
-        valid="$(gpg --homedir "${TACK_GNUPGHOME:-/etc/pacman.d/gnupg}" --batch --with-colons \
-                     --list-keys "$fpr" 2>/dev/null | awk -F: '$1 == "pub" { print $2; exit }')" || true
-        case "$valid" in
-            f|u) SIGLEVEL="Required DatabaseOptional" ;;
-        esac
+    GNUPGHOME="${TACK_GNUPGHOME:-/etc/pacman.d/gnupg}"
+    if [[ -s "$KEYDIR/tackintosh.gpg" && -s "$KEYDIR/tackintosh-trusted" ]]; then
+        fpr="$(cut -d: -f1 "$KEYDIR/tackintosh-trusted" | head -n1 | tr '[:lower:]' '[:upper:]')"
+        # Populate idempotently; this also repairs systems where the package hook ran too early.
+        if [[ "$fpr" =~ ^[A-F0-9]{40}$ ]] && pacman-key --populate tackintosh >/dev/null 2>&1; then
+            valid="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --list-keys "$fpr" 2>/dev/null | awk -F: '$1 == "pub" { print $2; exit }' || true)"
+            # f = fully valid, u = ultimately trusted.
+            case "$valid" in
+                f|u) SIGLEVEL="Required DatabaseOptional" ;;
+            esac
+        fi
     fi
     printf '\n%s\n[tackintosh]\nSigLevel = %s\nServer = %s\n%s\n' "$B2" "$SIGLEVEL" "$URL" "$E2" >> "$tmp"
 fi

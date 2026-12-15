@@ -34,7 +34,7 @@ The `Build tackintosh ISO` workflow runs on relevant pull requests and manual di
 
 The `Publish tackintosh updates` workflow publishes the update repository from `main` (or manual dispatch). It is not a pull-request test and must not be made to publish unreviewed PR content.
 
-Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists.
+Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists. The manual release test matrix is in `docs/RELEASE-TESTING.md`.
 
 ## Required engineering behavior
 

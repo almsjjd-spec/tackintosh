@@ -1,0 +1,15 @@
+# tackintosh-performance: conservative system performance defaults.
+# ZRAM is configured through systemd's native zram-generator; no custom scripts or hooks.
+pkgname=tackintosh-performance
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Hardware-neutral performance defaults for tackintosh"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-2.0-or-later')
+depends=('zram-generator')
+
+package() {
+    install -Dm644 "$startdir/10-tackintosh.conf" \
+        "$pkgdir/usr/lib/systemd/zram-generator.conf.d/10-tackintosh.conf"
+}

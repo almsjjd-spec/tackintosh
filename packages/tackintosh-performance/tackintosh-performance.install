@@ -26,9 +26,9 @@ post_upgrade() {
     activate_zram
 }
 
-pre_remove() {
-    # Stop the generated swap unit while its generator configuration is still
-    # present, then let systemd discard the generated units.
+post_remove() {
+    # Stop the generated swap unit before reloading systemd so the removed
+    # configuration cannot leave an active generated unit behind.
     if [[ -d /run/systemd/system ]]; then
         systemctl stop /dev/zram0 >/dev/null 2>&1 || true
         systemctl daemon-reload >/dev/null 2>&1 || true

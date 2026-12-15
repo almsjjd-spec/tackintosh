@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=tackintosh Desktop Icon Layout
+Comment=Set the initial desktop icon flow from right to left
+Exec=/usr/bin/tackintosh-desktop-icons
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+X-KDE-autostart-after=plasma-desktop

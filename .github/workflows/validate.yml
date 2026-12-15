@@ -1,0 +1,57 @@
+name: Validate repository
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "scripts/**"
+      - "packages/**"
+      - "desktop-package/**"
+      - "assets/**"
+      - "launchpad/**"
+      - "tackmenu/**"
+      - "installer/**"
+      - "*.md"
+      - "README*"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "scripts/**"
+      - "packages/**"
+      - "desktop-package/**"
+      - "assets/**"
+      - "launchpad/**"
+      - "tackmenu/**"
+      - "installer/**"
+      - "*.md"
+      - "README*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Static checks (Arch Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run repository validation
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo" \
+            -w /repo \
+            archlinux:latest \
+            bash -euxo pipefail -c '
+              pacman -Syu --noconfirm --needed bash python ruby namcap shellcheck
+              bash scripts/ci-validate.sh
+            '

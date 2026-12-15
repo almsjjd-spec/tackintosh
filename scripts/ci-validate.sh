@@ -37,7 +37,7 @@ if command -v namcap >/dev/null 2>&1; then
     echo "[check] namcap package review (findings are advisory)"
     while IFS= read -r -d "" file; do
         echo "--- $file"
-        namcap "$file" || echo "::warning::namcap reported findings for $file"
+        (cd "$(dirname "$file")" && namcap PKGBUILD) || echo "::warning::namcap reported findings for $file"
     done < <(find packages desktop-package -type f -name PKGBUILD -print0 2>/dev/null)
 else
     echo "::warning::namcap is unavailable; PKGBUILD parser validation still ran"

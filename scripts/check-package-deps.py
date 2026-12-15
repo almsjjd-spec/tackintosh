@@ -16,7 +16,7 @@ metadata = []
 local_packages = set()
 for path in PKGBUILDS:
     result = subprocess.run(
-        ["makepkg", "--printsrcinfo"],
+        ["runuser", "-u", "builder", "--", "makepkg", "--printsrcinfo"],
         cwd=path.parent,
         text=True,
         stdout=subprocess.PIPE,

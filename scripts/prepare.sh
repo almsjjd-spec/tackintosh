@@ -754,6 +754,15 @@ EOF
     mkdir -p "$SYS/multi-user.target.wants" "$SYS/bluetooth.target.wants"
     # releng uses systemd-networkd + iwd; the desktop uses NetworkManager instead.
     find "$SYS" -maxdepth 2 \( -name 'systemd-networkd*' -o -name 'iwd.service' \) -exec rm -rf {} + 2>/dev/null || true
+
+    # ModemManager is a plasma-nm dependency, but it should not sit in the boot path
+    # on systems that do not use cellular broadband. Keep its systemd D-Bus alias so
+    # KDE or another client can start it on demand through D-Bus activation.
+    rm -f "$SYS/multi-user.target.wants/ModemManager.service" \
+          "$SYS/dbus-org.freedesktop.ModemManager1.service"
+    ln -sfn /usr/lib/systemd/system/ModemManager.service \
+        "$SYS/dbus-org.freedesktop.ModemManager1.service"
+
     ln -sfn /etc/systemd/system/tackintosh-liveuser.service "$SYS/multi-user.target.wants/tackintosh-liveuser.service"
     ln -sfn /usr/lib/systemd/system/NetworkManager.service  "$SYS/multi-user.target.wants/NetworkManager.service"
     ln -sfn /usr/lib/systemd/system/bluetooth.service       "$SYS/bluetooth.target.wants/bluetooth.service"

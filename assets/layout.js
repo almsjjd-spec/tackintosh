@@ -67,6 +67,7 @@ safe(function () {
 top.addWidget("org.kde.plasma.appmenu");
 top.addWidget("org.kde.plasma.panelspacer");
 top.addWidget("org.kde.plasma.systemtray");
+top.addWidget("org.tackintosh.controlcenter");
 
 var clock = top.addWidget("org.kde.plasma.digitalclock");
 safe(function () {

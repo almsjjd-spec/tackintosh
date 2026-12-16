@@ -32,16 +32,19 @@ HOW TO EDIT (this comment is not shown to users)
   quietly at login, with no popup. Settings you changed yourself are left alone, and backups are
   kept.
 - Menu items no longer end with "…", and the tackintosh menu keeps a steady size.
+- Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty
+  part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can
+  rename a folder at any time: right-click it, or click its name while it is open.
 
 ### Fixed
-- Launchpad: letting go of an app after dragging it no longer opens it, and dragging no longer
-  opens a folder by accident.
-- Launchpad: app tiles stay in place while dragging, so the target no longer runs away before a folder can be created.
+- Launchpad: letting go of an app after dragging it no longer opens it.
 - Software Update could fail to check for updates on computers that still had leftover data from
   an older update setup. This is fixed.
 
 ### Improved
 - The start-up animation is smoother in both the light and dark versions.
+- Launchpad: while you drag an app, the other icons glide aside to show where it will land, and
+  the dragged app is lifted slightly.
 
 ### Security
 - Software Update now sets up the tackintosh signing key by itself, so only correctly signed

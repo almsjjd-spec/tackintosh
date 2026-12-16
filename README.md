@@ -153,13 +153,7 @@ See the latest release for the current list.
 
 ## Roadmap
 
-The project is in alpha, so the next priorities are reliability and consistency rather than adding a long list of new features:
-
-- Test fresh installs in both UEFI and legacy BIOS environments, including first boot
-- Test system and tackintosh package updates on real installations
-- Verify that settings migrations preserve user customisations across upgrades
-- Refine desktop integration, menus, dock behaviour and visual consistency
-- Improve release notes, troubleshooting guidance and recovery instructions
+The development plan is maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The immediate priorities are release reliability, a cohesive desktop experience and the new Control Center. A desktop shell independent of KDE Plasma is a long-term goal, not a near-term replacement.
 
 ## Credits
 

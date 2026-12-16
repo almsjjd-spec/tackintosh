@@ -247,7 +247,8 @@ Kicker.DashboardWindow {
         const picked = Object.keys(selectedKeys).filter(k => folderOf[k] === undefined
             && hiddenMap[k] !== true && slotOf[k] !== undefined);
         cancelSelecting();
-        if (picked.length === 0) return;
+        // A folder must contain at least two apps; a single app should remain a standalone tile.
+        if (picked.length < 2) return;
         const id = Arrange.newFolderId();
         commit(Arrange.makeFolder(slotOf, folders, picked, id, "New Folder"));
         if (folders[id] === undefined) return;
@@ -837,7 +838,7 @@ Kicker.DashboardWindow {
 
                     PlasmaComponents.Button {
                         text: "Done"
-                        enabled: root.selectedCount > 0
+                        enabled: root.selectedCount >= 2
                         highlighted: true
                         onClicked: root.finishSelecting()
                     }

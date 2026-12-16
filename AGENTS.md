@@ -16,7 +16,7 @@
 - Preserve pinned GitHub Actions commit SHAs unless there is a deliberate, verified dependency update.
 - When changing package contents, inspect the corresponding `PKGBUILD`, install hooks, dependencies, package versioning logic, and update path.
 - Package versions for Tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
-- Treat `scripts/prepare.sh` as the source for live-ISO profile setup. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
+- Treat `scripts/prepare.sh` as the source for live-ISO profile setup. Plasma applets under `launchpad/`, `tackmenu/` and `controlcenter/` are copied into the image there and become part of the desktop package. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
 - Keep live-session/installer-only files out of `tackintosh-desktop` updates unless the packaging exclusions are deliberately changed and tested.
 
 ## Validation: what is enforced

@@ -30,6 +30,11 @@ MouseArea {
     // Extra entries for the right-click menu (after Open and the app's own entries).
     property var extraActions: []
 
+    // Picking apps for a new folder: a click ticks the app instead of opening it.
+    property bool selectMode: false
+    property bool selected: false
+
+    signal toggled()
     signal launched()
     signal dragged(real px, real py)
     signal dropped(real px, real py)
@@ -88,6 +93,12 @@ MouseArea {
     }
 
     onClicked: mouse => {
+        if (selectMode) {
+            if (mouse.button === Qt.LeftButton) {
+                toggled();
+            }
+            return;
+        }
         if (mouse.button === Qt.RightButton) {
             menu.actionList = menuActions();
             menu.open(mouse.x, mouse.y);
@@ -118,7 +129,7 @@ MouseArea {
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
         color: "white"
-        opacity: tile.pressed ? 0.22 : (tile.containsMouse ? 0.12 : 0)
+        opacity: tile.pressed ? 0.22 : (tile.selected ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
     ColumnLayout {
@@ -136,6 +147,30 @@ MouseArea {
                 height: tile.iconSize
                 source: tile.model.decoration
                 animated: false
+            }
+
+            // The tick circle shown while picking apps for a folder.
+            Rectangle {
+                visible: tile.selectMode
+                x: parent.width / 2 + tile.iconSize / 2 - width * 0.7
+                y: parent.height / 2 - tile.iconSize / 2 - height * 0.3
+                width: Math.max(20, Math.round(tile.iconSize * 0.3))
+                height: width
+                radius: width / 2
+                color: tile.selected ? Kirigami.Theme.highlightColor : Qt.rgba(0, 0, 0, 0.35)
+                border.width: 2
+                border.color: "white"
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: parent.width * 0.62
+                    height: width
+                    source: "checkmark"
+                    visible: tile.selected
+                    color: "white"
+                    isMask: true
+                    animated: false
+                }
             }
         }
 

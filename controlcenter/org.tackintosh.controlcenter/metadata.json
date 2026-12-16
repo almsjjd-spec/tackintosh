@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Quick access to common system controls",
+        "EnabledByDefault": true,
+        "Icon": "preferences-system",
+        "Id": "org.tackintosh.controlcenter",
+        "License": "GPL-2.0-or-later",
+        "Name": "Control Center",
+        "Version": "0.1",
+        "Website": "https://github.com/almsjjd-spec/tackintosh"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

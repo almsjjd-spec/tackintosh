@@ -55,19 +55,21 @@ Kicker.DashboardWindow {
 
     readonly property int perPage: columns * rowCount
 
-    // While an app or folder is being dragged: which one, the spot under the pointer (in the
-    // grid's own coordinates), and whether it has hovered long enough over another app to
-    // make a folder with it.
+    // While an app or folder is being dragged: which one, and the spot under the pointer (in
+    // the grid's own coordinates).
     property string dragKey: ""
     property int dragTarget: -1
     property point dragPoint: Qt.point(0, 0)
-    property string hoverCandidate: ""
-    property bool folderMode: false
 
-    // Keep the grid in its saved positions while dragging. Live reordering makes the
-    // tile under the pointer move away before the folder hover timer can complete. The
-    // dragged tile follows the pointer; the rest of the grid rearranges after the drop.
-    readonly property var shownSlots: slotOf
+    // Where everything is drawn: the real layout, or, while dragging, the layout with a gap
+    // opened where the dragged item would land (the other apps slide aside to show it).
+    readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0)
+        ? Arrange.move(slotOf, dragKey, dragTarget) : slotOf
+
+    // Picking the apps for a new folder (right-click an empty part > New Folder).
+    property bool selecting: false
+    property var selectedKeys: ({})
+    readonly property int selectedCount: Object.keys(selectedKeys).length
 
     function currentOrder() {
         const order = [];
@@ -169,26 +171,22 @@ Kicker.DashboardWindow {
     }
 
     // Called on every pointer move while dragging, and again when the page turns: works out
-    // which spot is under the pointer, and starts the timer for making a folder when the
-    // pointer rests on the middle of another app.
+    // which spot is under the pointer. On the same page the spot only changes once the pointer
+    // is well inside the next cell, so the icons do not flicker back and forth along the line
+    // between two cells.
     function updateDrag() {
         if (dragKey === "") return;
         const p = dragPoint;
         const col = Math.max(0, Math.min(columns - 1, Math.floor(p.x / cellW)));
         const row = Math.max(0, Math.min(rowCount - 1, Math.floor(p.y / cellH)));
-        dragTarget = grid.currentPage * perPage + row * columns + col;
-        const inCentre = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.28
-            && Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.3;
-        const other = (inCentre && !dragKey.startsWith("folder:")) ? Arrange.occupant(slotOf, dragTarget, dragKey) : "";
-        if (other === "") {
-            hoverCandidate = "";
-            folderMode = false;
-            folderTimer.stop();
-        } else if (other !== hoverCandidate) {
-            hoverCandidate = other;
-            folderMode = false;
-            folderTimer.restart();
+        const target = grid.currentPage * perPage + row * columns + col;
+        if (target === dragTarget) return;
+        if (dragTarget >= 0 && Math.floor(dragTarget / perPage) === grid.currentPage) {
+            const insideX = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.4;
+            const insideY = Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.4;
+            if (!(insideX && insideY)) return;
         }
+        dragTarget = target;
     }
 
     // Keeps a dragged tile under the pointer and turns the page when it nears a side.
@@ -205,33 +203,60 @@ Kicker.DashboardWindow {
     }
 
     function endDrag() {
-        folderTimer.stop();
         dragKey = "";
         dragTarget = -1;
-        hoverCandidate = "";
-        folderMode = false;
         grid.dragging = false;
         grid.edge = 0;
     }
 
-    // Letting go. Over the middle of another app for a moment (it grows to show this), the
-    // dragged app joins it in a folder; anywhere else it goes into the spot that was opened.
+    // Letting go: the item settles into the spot that was opened for it.
     function dropItem(key) {
         const target = dragTarget;
-        const merge = folderMode ? hoverCandidate : "";
-        endDrag();
         if (target >= 0) {
-            if (merge !== "" && !key.startsWith("folder:")) {
-                if (merge.startsWith("folder:")) {
-                    addToFolder(key, merge.substring(7));
-                } else {
-                    commit(Arrange.createFolder(slotOf, folders, key, merge, Arrange.newFolderId()));
-                }
-            } else {
-                moveItem(key, target);
-            }
+            moveItem(key, target);
         }
+        endDrag();
         grid.snapTo(grid.currentPage);
+    }
+
+    // ---- making a folder: right-click an empty part > New Folder, tick the apps, click Done
+    function startSelecting() {
+        openFolder = "";
+        searchField.clear();
+        selectedKeys = ({});
+        selecting = true;
+    }
+
+    function cancelSelecting() {
+        selecting = false;
+        selectedKeys = ({});
+    }
+
+    function toggleSelected(key) {
+        const next = Object.assign({}, selectedKeys);
+        if (next[key] === true) {
+            delete next[key];
+        } else {
+            next[key] = true;
+        }
+        selectedKeys = next;
+    }
+
+    // Done: the ticked apps become a folder, which opens with its name ready to type.
+    function finishSelecting() {
+        const picked = Object.keys(selectedKeys).filter(k => folderOf[k] === undefined
+            && hiddenMap[k] !== true && slotOf[k] !== undefined);
+        cancelSelecting();
+        if (picked.length === 0) return;
+        const id = Arrange.newFolderId();
+        commit(Arrange.makeFolder(slotOf, folders, picked, id, "New Folder"));
+        if (folders[id] === undefined) return;
+        openFolder = id;
+        renaming = true;
+        Qt.callLater(() => {
+            nameField.forceActiveFocus();
+            nameField.selectAll();
+        });
     }
 
     // Right-click entries.
@@ -266,6 +291,10 @@ Kicker.DashboardWindow {
     // Right-click on an empty part of the screen.
     function backgroundActions() {
         const list = [{
+            text: "New Folder",
+            icon: "folder-new",
+            actionId: "_lp_newfolder"
+        }, {
             text: "Sort By",
             icon: "view-sort",
             subActions: [
@@ -281,7 +310,9 @@ Kicker.DashboardWindow {
     }
 
     function backgroundAction(actionId) {
-        if (actionId === "_lp_sort_az") {
+        if (actionId === "_lp_newfolder") {
+            startSelecting();
+        } else if (actionId === "_lp_sort_az") {
             sortByName(false);
         } else if (actionId === "_lp_sort_za") {
             sortByName(true);
@@ -341,7 +372,9 @@ Kicker.DashboardWindow {
     backgroundColor: "transparent"
 
     onKeyEscapePressed: {
-        if (openFolder !== "") {
+        if (selecting) {
+            cancelSelecting();
+        } else if (openFolder !== "") {
             openFolder = "";
         } else if (searching) {
             searchField.clear();
@@ -365,6 +398,7 @@ Kicker.DashboardWindow {
 
     onVisibleChanged: {
         endDrag();
+        cancelSelecting();
         openFolder = "";
         searchField.clear();
         grid.currentPage = 0;
@@ -396,9 +430,13 @@ Kicker.DashboardWindow {
         Kirigami.Theme.inherit: false
 
         // Clicking the empty background closes the launcher, as in Launchpad.
-        // Right-clicking it opens a small menu (Sort By, Show Hidden Apps).
+        // Right-clicking it opens a small menu (New Folder, Sort By, Show Hidden Apps).
+        // While apps are being picked for a folder, clicks here do nothing.
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => {
+            if (root.selecting) {
+                return;
+            }
             if (mouse.button === Qt.RightButton) {
                 backgroundMenu.actionList = root.backgroundActions();
                 backgroundMenu.open(mouse.x, mouse.y);
@@ -466,6 +504,7 @@ Kicker.DashboardWindow {
                 width: Kirigami.Units.gridUnit * 16
                 placeholderText: "Search"
                 focus: true
+                enabled: !root.selecting
 
                 function clear() {
                     text = "";
@@ -518,18 +557,6 @@ Kicker.DashboardWindow {
                     // After a page turn the pointer is over a different spot.
                     onCurrentPageChanged: root.updateDrag()
 
-                    // Rests on the middle of another app: make a folder if let go now.
-                    Timer {
-                        id: folderTimer
-
-                        interval: 450
-                        onTriggered: {
-                            if (root.hoverCandidate !== "") {
-                                root.folderMode = true;
-                            }
-                        }
-                    }
-
                     // Holding a dragged icon at the left or right side turns the page.
                     Timer {
                         interval: 700
@@ -567,30 +594,37 @@ Kicker.DashboardWindow {
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
                                 z: held ? 5 : 0
-                                // grows when letting go would make a folder with it
-                                scale: root.folderMode && root.hoverCandidate === key ? 1.15 : 1
-                                draggable: true
+                                // the dragged app is lifted a little and follows the pointer
+                                scale: held ? 1.12 : 1
+                                opacity: held ? 0.92 : 1
+                                draggable: !root.selecting
+                                selectMode: root.selecting
+                                selected: root.selectedKeys[key] === true
                                 sourceModel: root.appsModel
                                 iconSize: root.iconSize
                                 extraActions: root.appExtras(key)
 
+                                onToggled: root.toggleSelected(key)
                                 onLaunched: root.interactionConcluded()
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 onDragged: (px, py) => root.dragMove(appTile, px, py)
                                 onDropped: (px, py) => root.dropItem(key)
                                 onDragCanceled: root.endDrag()
 
-                                // the others slide to their new places
+                                // the others glide aside to open the spot; the dropped one settles in
                                 Behavior on x {
                                     enabled: !appTile.held
-                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
                                 }
                                 Behavior on y {
                                     enabled: !appTile.held
-                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
                                 }
                                 Behavior on scale {
-                                    NumberAnimation { duration: 150 }
+                                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: 140 }
                                 }
                             }
                         }
@@ -613,7 +647,9 @@ Kicker.DashboardWindow {
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
                                 z: held ? 5 : 0
-                                scale: root.folderMode && root.hoverCandidate === key ? 1.15 : 1
+                                scale: held ? 1.12 : 1
+                                opacity: root.selecting ? 0.4 : (held ? 0.92 : 1)
+                                enabled: !root.selecting
                                 iconSize: root.iconSize
                                 name: root.folders[modelData] ? root.folders[modelData].name : ""
                                 icons: root.folderIcons(modelData, root.revision)
@@ -630,14 +666,17 @@ Kicker.DashboardWindow {
 
                                 Behavior on x {
                                     enabled: !folderTile.held
-                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
                                 }
                                 Behavior on y {
                                     enabled: !folderTile.held
-                                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
                                 }
                                 Behavior on scale {
-                                    NumberAnimation { duration: 150 }
+                                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: 140 }
                                 }
                             }
                         }
@@ -755,6 +794,52 @@ Kicker.DashboardWindow {
                                 onLaunched: root.interactionConcluded()
                             }
                         }
+                    }
+                }
+            }
+
+            // ---- the bar shown while picking apps for a new folder ----
+            Rectangle {
+                id: selectBar
+
+                visible: root.selecting
+                z: 30
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Kirigami.Units.gridUnit * 3
+                width: selectRow.implicitWidth + Kirigami.Units.gridUnit * 3
+                height: selectRow.implicitHeight + Kirigami.Units.gridUnit * 1.6
+                radius: height / 2
+                color: Qt.rgba(0.1, 0.1, 0.13, 0.88)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.18)
+
+                // keeps clicks on the bar from reaching the background
+                MouseArea {
+                    anchors.fill: parent
+                }
+
+                RowLayout {
+                    id: selectRow
+
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.largeSpacing
+
+                    PlasmaComponents.Label {
+                        text: root.selectedCount === 0 ? "Choose the apps for the new folder"
+                            : (root.selectedCount === 1 ? "1 app chosen" : root.selectedCount + " apps chosen")
+                    }
+
+                    PlasmaComponents.Button {
+                        text: "Cancel"
+                        onClicked: root.cancelSelecting()
+                    }
+
+                    PlasmaComponents.Button {
+                        text: "Done"
+                        enabled: root.selectedCount > 0
+                        highlighted: true
+                        onClicked: root.finishSelecting()
                     }
                 }
             }

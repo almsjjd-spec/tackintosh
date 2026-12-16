@@ -322,7 +322,7 @@ if (topPanel)
             ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
              "org.kde.PlasmaShell.evaluateScript", script],
             capture_output=True, text=True, timeout=30)
-        return result.returncode == 0 and bool(topPanel := read_text(appletsrc))
+        return result.returncode == 0 and "org.tackintosh.controlcenter" in (read_text(appletsrc) or "")
     except (OSError, subprocess.SubprocessError):
         return False
 

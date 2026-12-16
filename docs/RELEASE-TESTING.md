@@ -34,7 +34,8 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Confirm package signatures are accepted after the keyring is trusted.
 - [ ] Confirm unsigned or incorrectly signed package archives are rejected.
 - [ ] Apply a Tackintosh desktop update and confirm the desktop package installs cleanly.
-- [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update; existing custom panel layouts must remain untouched unless the user explicitly chooses the optional layout reset.
+- [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update and are added automatically to an existing top panel at login.
+- [ ] Confirm this migration is idempotent (no duplicate applets) and preserves the user's existing panels, widgets, and panel configuration.
 - [ ] Change a setting away from the Tackintosh default, update, and confirm the user's value is preserved.
 - [ ] Leave a setting at its previous Tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.

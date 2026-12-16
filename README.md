@@ -106,6 +106,7 @@ Updates are signed. Every package in the `[tackintosh]` repository carries a sig
 ```
 curl -fsSL https://raw.githubusercontent.com/almsjjd-spec/tackintosh/main/scripts/get-updates.sh | sudo bash
 ```
+**What's New** in **Software Update** shows the latest entries of [docs/CHANGELOG.md](docs/CHANGELOG.md), fetched from GitHub when the window opens. It is informational only: if the download fails, the last copy is shown and updating is not affected.
 
 ## Build it yourself
 

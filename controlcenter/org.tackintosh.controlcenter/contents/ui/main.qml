@@ -36,8 +36,9 @@ PlasmoidItem {
 
         onNewData: (source, data) => {
             const output = String(data["stdout"] ?? "").trim();
-            if (source === "nmcli radio wifi") {
-                root.wifiAvailable = output === "enabled" || output === "disabled";
+            if (source === "nmcli -t -f TYPE device status") {
+                root.wifiAvailable = output.split(/\\r?\\n/).some(type => type.trim() === "wifi");
+            } else if (source === "nmcli radio wifi") {
                 root.wifiEnabled = output === "enabled";
             } else if (source === "bluetoothctl show") {
                 const powered = output.match(/Powered:\s+(yes|no)/i);
@@ -57,7 +58,7 @@ PlasmoidItem {
                 if (match) root.volume = Math.max(0, Math.min(100, Math.round(Number(match[1]) * 100)));
             } else if (source === "nmcli radio wifi on" || source === "nmcli radio wifi off"
                        || source === "bluetoothctl power on" || source === "bluetoothctl power off") {
-                Qt.callLater(root.refresh);
+                Qt.callLater(() => root.refresh());
             }
             disconnectSource(source);
         }
@@ -68,6 +69,7 @@ PlasmoidItem {
     }
 
     function refresh() {
+        run("nmcli -t -f TYPE device status");
         run("nmcli radio wifi");
         run("bluetoothctl show");
         run("brightnessctl -m");

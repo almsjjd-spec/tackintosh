@@ -17,7 +17,11 @@ CI validates source structure and builds the ISO. It does not replace the follow
 ## Desktop behavior
 
 - [ ] Check light and dark global themes.
-- [ ] Check top bar, dock, Launchpad, logo menu, window buttons and system tray.
+- [ ] Check top bar, dock, Launchpad, logo menu, window buttons, system tray and Control Center.
+- [ ] Create a folder by dragging one app onto another; confirm the target stays put until the folder is created.
+- [ ] Add another app to an existing folder, remove an app, rename and dissolve the folder, then close and reopen Launchpad to confirm the saved layout persists.
+- [ ] Check Control Center Wi-Fi and Bluetooth radio switches, brightness and volume sliders, mute, refresh and System Settings access.
+- [ ] Check Control Center with missing Wi-Fi, Bluetooth, brightness or audio hardware; unavailable controls should be disabled rather than appearing to work.
 - [ ] Check common applications, including GTK and Qt applications.
 - [ ] Check display scaling, screen locking, logout, shutdown and restart.
 - [ ] Confirm stock KDE entries intended to be hidden are not offered in System Settings.
@@ -30,6 +34,7 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Confirm package signatures are accepted after the keyring is trusted.
 - [ ] Confirm unsigned or incorrectly signed package archives are rejected.
 - [ ] Apply a Tackintosh desktop update and confirm the desktop package installs cleanly.
+- [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update; existing custom panel layouts must remain untouched unless the user explicitly chooses the optional layout reset.
 - [ ] Change a setting away from the Tackintosh default, update, and confirm the user's value is preserved.
 - [ ] Leave a setting at its previous Tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.

@@ -17,6 +17,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
+- Control Center in the top bar for Wi-Fi, Bluetooth, brightness and sound controls
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
@@ -130,6 +131,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |
 | `launchpad/` | The Launchpad-style launcher widget (QML) |
+| `controlcenter/` | The Control Center panel applet (QML) |
 | `installer/` | Installer settings and branding, the clean-up that runs on the installed system, and the first-boot job |
 | `assets/layout.js` | The top bar and dock layout |
 | `assets/` | Logo, wallpaper, boot-menu picture and the live-session setup files |

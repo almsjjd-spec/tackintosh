@@ -13,6 +13,7 @@ This audit separates repository facts from automated checks and human judgment. 
 | Bash syntax is checked for shell scripts and PKGBUILDs | Automated check | `scripts/ci-validate.sh` runs `bash -n` over both file types. |
 | PKGBUILD metadata parses and hard dependencies resolve | Automated check | `scripts/check-package-deps.py` runs `makepkg --printsrcinfo` as an unprivileged builder and resolves external dependencies against configured Arch repositories. |
 | ShellCheck errors, workflow YAML syntax and repository-local Markdown links are checked | Automated check | `scripts/ci-validate.sh` runs ShellCheck at error severity, Ruby YAML parsing and `scripts/check-doc-links.py`. |
+| `docs/CHANGELOG.md` is readable by Software Update's What's New | Automated check | `scripts/ci-validate.sh` runs `scripts/check-changelog.py`, which loads the parser from `packages/tackintosh-update/tackintosh-update` and fails on unparsable, undated, duplicate, empty or misordered releases. It does not judge whether entries are accurate or well written. |
 | namcap reports packaging findings | Automated advisory | The validation script runs namcap from each package directory. Its findings are intentionally non-blocking. |
 | Relevant pull requests run the ISO build | Automated check | `.github/workflows/build.yml` has a `pull_request` trigger with paths covering ISO inputs. |
 | The validation workflow runs on relevant pull requests and pushes to main | Automated check | `.github/workflows/validate.yml` defines both triggers and path filters. |

@@ -63,6 +63,8 @@ check "GitHub Actions YAML syntax" ruby -e '
 
 check "Local Markdown links" python scripts/check-doc-links.py
 
+check "Changelog format (What's New in Software Update)" python scripts/check-changelog.py
+
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"
     exit 1

@@ -29,6 +29,7 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 - ShellCheck findings at error severity (when available).
 - YAML syntax for GitHub Actions workflow files.
 - Repository-local Markdown links.
+- `docs/CHANGELOG.md` parses with the Software Update app's own parser and is well-formed (dated versions, newest first, no empty releases).
 - namcap packaging findings are reported as advisory, not as a release gate.
 
 The `Build tackintosh ISO` workflow runs on relevant pull requests and manual dispatch. A successful build proves that the ISO build pipeline completed; it does **not** prove that installation, first boot, hardware support, settings migration, or desktop interactions work on real machines.

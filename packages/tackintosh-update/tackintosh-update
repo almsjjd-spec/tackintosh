@@ -3,7 +3,9 @@
 #   tackintosh-update           opens the window: checks, lists and installs updates
 #   tackintosh-update --check   background check (daily timer): shows a notification if there are updates
 # SPDX-License-Identifier: GPL-2.0-or-later
+import datetime
 import hashlib
+import html
 import json
 import os
 import re
@@ -17,6 +19,15 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.
 DBPATH = os.path.join(CACHE, "db")          # checkupdates' private copy of the package lists
 STATEFILE = os.path.join(CACHE, "state.json")
 LIVE = os.path.isdir("/run/archiso")
+
+# What's New: the changelog is one Markdown file in the GitHub repository. It is only ever shown
+# to the user; nothing in here can stop or change how updates are checked or installed.
+CHANGELOG_URL = (os.environ.get("TACKINTOSH_CHANGELOG_URL")
+                 or "https://raw.githubusercontent.com/almsjjd-spec/tackintosh/main/docs/CHANGELOG.md")
+CHANGELOG_PAGE = "https://github.com/almsjjd-spec/tackintosh/blob/main/docs/CHANGELOG.md"
+CHANGELOG_CACHE = os.path.join(CACHE, "changelog.md")   # last good copy, used offline
+CHANGELOG_MAX_BYTES = 512 * 1024                        # anything bigger is not a changelog
+NEWS_RELEASES = 3                                       # numbered releases shown in the window
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 UPDATE_LINE = re.compile(r"^(\S+)\s+(\S+)\s+->\s+(\S+)")
@@ -119,6 +130,122 @@ def missing_parts():
     return found
 
 
+# ------------------------------------------------------------------ changelog parsing
+_ITEM = re.compile(r"^\s*[-*+]\s+(.*\S)\s*$")
+_RELEASE = re.compile(r"^\[?([^\]\s]+)\]?\s*(?:[-\u2013\u2014:]\s*(.+))?$")
+
+
+def parse_changelog(text):
+    """Turns CHANGELOG.md into [{"version", "date", "unreleased", "groups": [(category, [items])]}].
+    Newest first, exactly as written in the file. It never raises: text that isn't a changelog
+    simply gives an empty list, and unknown lines are skipped."""
+    releases = []
+    try:
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+        cur = group = last = None
+        for line in text.splitlines():
+            h2 = re.match(r"^##(?!#)\s*(.+?)\s*$", line)
+            if h2:
+                title = h2.group(1)
+                m = _RELEASE.match(title)
+                version, date = (m.group(1), (m.group(2) or "").strip()) if m else (title, "")
+                cur = {"version": version, "date": date,
+                       "unreleased": version.lower() == "unreleased", "groups": []}
+                releases.append(cur)
+                group = last = None
+                continue
+            if cur is None:
+                continue
+            h3 = re.match(r"^###(?!#)\s*(.+?)\s*$", line)
+            if h3:
+                group = (h3.group(1), [])
+                cur["groups"].append(group)
+                last = None
+                continue
+            m = _ITEM.match(line)
+            if m:
+                if group is None:
+                    group = ("Changes", [])
+                    cur["groups"].append(group)
+                group[1].append(m.group(1))
+                last = group[1]
+            elif last is not None and line.strip() and line[0] in " \t":
+                last[-1] += " " + line.strip()      # a wrapped line of the previous item
+            elif line.strip():
+                last = None
+    except Exception:
+        return []
+    clean = []
+    for r in releases:
+        groups = []
+        for name, items in r["groups"]:
+            items = [i for i in items if i.strip(". \u2026")]   # skips the "- ..." template lines
+            if items:
+                groups.append((name, items))
+        if groups:
+            r["groups"] = groups
+            clean.append(r)
+    return clean
+
+
+def _inline(text):
+    """One changelog line as safe HTML: only **bold** and `code` survive; links become plain text."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+
+
+def _nice_date(text):
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text.strip())
+    if m:
+        try:
+            d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            return f"{d.day} {d.strftime('%B %Y')}"
+        except ValueError:
+            pass
+    return text.strip()
+
+
+def news_html(releases, muted="gray"):
+    """The What's New text: recent changes first, then the latest few numbered releases."""
+    unreleased = [r for r in releases if r["unreleased"]][:1]
+    numbered = [r for r in releases if not r["unreleased"]][:NEWS_RELEASES]
+    out = []
+    for r in unreleased + numbered:
+        if r["unreleased"]:
+            title, note = "Recent changes", "Not yet part of a numbered release"
+        else:
+            title, note = html.escape("tackintosh " + r["version"]), html.escape(_nice_date(r["date"]))
+        out.append(f'<h3 style="margin:{"0" if not out else "18px"} 0 0 0">{title}</h3>')
+        if note:
+            out.append(f'<p style="margin:0;color:{muted}">{note}</p>')
+        for name, items in r["groups"]:
+            out.append(f'<p style="margin:8px 0 2px 0"><b>{html.escape(name)}</b></p>')
+            out.append('<ul style="margin-top:0">' + "".join(f"<li>{_inline(i)}</li>" for i in items) + "</ul>")
+    out.append(f'<p style="margin-top:14px"><a href="{CHANGELOG_PAGE}">View the full changelog on GitHub</a></p>')
+    return "".join(out)
+
+
+def read_changelog_cache():
+    try:
+        with open(CHANGELOG_CACHE, encoding="utf-8") as f:
+            return parse_changelog(f.read())
+    except (OSError, ValueError):
+        return []
+
+
+def write_changelog_cache(text):
+    try:
+        os.makedirs(CACHE, exist_ok=True)
+        tmp = CHANGELOG_CACHE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, CHANGELOG_CACHE)       # never leaves a half-written cache behind
+    except OSError:
+        pass
+
+
 def plural(n, word):
     return f"{n} {word}" + ("" if n == 1 else "s")
 
@@ -159,10 +286,15 @@ def background_check():
 
 # ------------------------------------------------------------------ window
 def run_window():
-    from PyQt6.QtCore import QDateTime, QProcess, QProcessEnvironment, Qt, QTimer
-    from PyQt6.QtGui import QFont, QFontDatabase, QIcon
+    from PyQt6.QtCore import QDateTime, QProcess, QProcessEnvironment, Qt, QTimer, QUrl
+    from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPalette
     from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
-                                 QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                                 QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+                                 QWidget)
+    try:
+        from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+    except ImportError:          # What's New just stays empty; updating is not affected
+        QNetworkAccessManager = None
 
     class Window(QWidget):
         def __init__(self):
@@ -175,6 +307,12 @@ def run_window():
             self.proc = None
             self.installing = False
             self.buffer = ""
+            self.want_tree = False
+            self.idle = False            # showing "up to date" or an error, so What's New fits
+            self.news_on = False
+            self.news_touched = False
+            self.news_releases = []
+            self.news_state = "loading"
 
             outer = QVBoxLayout(self)
             outer.setContentsMargins(28, 24, 28, 20)
@@ -229,6 +367,12 @@ def run_window():
             self.log.setMaximumBlockCount(5000)
             outer.addWidget(self.log, 1)
 
+            self.news = QTextBrowser()
+            self.news.setOpenLinks(False)
+            self.news.setOpenExternalLinks(False)
+            self.news.anchorClicked.connect(self.news_link)
+            outer.addWidget(self.news, 1)
+
             self.spacer = QWidget()
             outer.addWidget(self.spacer, 1)
 
@@ -237,6 +381,10 @@ def run_window():
             self.details_btn.setFlat(True)
             self.details_btn.clicked.connect(self.toggle_details)
             row.addWidget(self.details_btn)
+            self.news_btn = QPushButton("Show What's New")
+            self.news_btn.setFlat(True)
+            self.news_btn.clicked.connect(self.toggle_news)
+            row.addWidget(self.news_btn)
             row.addStretch(1)
             self.second = QPushButton()
             self.first = QPushButton()
@@ -246,7 +394,9 @@ def run_window():
             outer.addLayout(row)
 
             self.log.hide()
+            self.news.hide()
             QTimer.singleShot(0, self.check)
+            QTimer.singleShot(0, self.news_start)
 
         # -------------------------------------------------- helpers
         def button(self, btn, spec):
@@ -276,14 +426,103 @@ def run_window():
                 else:
                     self.progress.setRange(0, 100)
                     self.progress.setValue(progress)
-            self.tree.setVisible(tree)
-            self.spacer.setVisible(not tree and not self.log.isVisible())
+            self.want_tree = tree
+            self.refresh_center()
             self.details_btn.setVisible(bool(self.log.toPlainText().strip()))
+            self.news_btn.setVisible(not self.installing)
+
+        def refresh_center(self):
+            """The middle of the window shows one of: the update list, What's New, or nothing."""
+            news = self.news_on and not self.installing
+            self.news.setVisible(news)
+            self.tree.setVisible(self.want_tree and not news)
+            self.spacer.setVisible(not news and not self.want_tree and not self.log.isVisible())
+            self.news_btn.setText("Hide What's New" if news else "Show What's New")
 
         def toggle_details(self):
             self.log.setVisible(not self.log.isVisible())
             self.details_btn.setText("Hide Details" if self.log.isVisible() else "Show Details")
-            self.spacer.setVisible(not self.tree.isVisible() and not self.log.isVisible())
+            self.refresh_center()
+
+        # -------------------------------------------------- what's new
+        # Everything here is informational. Each step is guarded so that a problem with the
+        # changelog (no internet, GitHub down, a broken file) can never affect updating.
+        def news_start(self):
+            try:
+                self.news_releases = read_changelog_cache()
+                self.news_state = "ready" if self.news_releases else "loading"
+                self.news_render()
+                self.news_reply = None
+                if QNetworkAccessManager is None:
+                    self.news_state = "ready" if self.news_releases else "unavailable"
+                    self.news_render()
+                    return
+                self.net = QNetworkAccessManager(self)
+                self.net.setRedirectPolicy(QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
+                req = QNetworkRequest(QUrl(CHANGELOG_URL))
+                req.setTransferTimeout(10000)
+                req.setRawHeader(b"User-Agent", ("tackintosh-update/" + VERSION).encode())
+                etag = load_state().get("changelog_etag")
+                if etag and self.news_releases:      # ask GitHub only for a newer copy than ours
+                    req.setRawHeader(b"If-None-Match", str(etag).encode())
+                reply = self.net.get(req)
+                reply.finished.connect(lambda r=reply: self.news_fetched(r))
+            except Exception:
+                self.news_state = "ready" if self.news_releases else "unavailable"
+                self.news_render()
+
+        def news_fetched(self, reply):
+            try:
+                status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+                if reply.error() == QNetworkReply.NetworkError.NoError and status == 200:
+                    data = bytes(reply.readAll())
+                    if 0 < len(data) <= CHANGELOG_MAX_BYTES:
+                        text = data.decode("utf-8", errors="replace")
+                        releases = parse_changelog(text)
+                        if releases:                 # only a readable changelog replaces the cache
+                            self.news_releases = releases
+                            write_changelog_cache(text)
+                            state = load_state()
+                            state["changelog_etag"] = bytes(reply.rawHeader(b"ETag")).decode(errors="replace")
+                            save_state(state)
+                # 304 (unchanged), errors, empty or unreadable replies: keep what we already have
+            except Exception:
+                pass
+            try:
+                reply.deleteLater()
+            except Exception:
+                pass
+            self.news_state = "ready" if self.news_releases else "unavailable"
+            try:
+                self.news_render()
+                self.news_maybe_show()
+            except Exception:
+                pass
+
+        def news_render(self):
+            muted = self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText).name()
+            if self.news_releases:
+                self.news.setHtml(news_html(self.news_releases, muted))
+            elif self.news_state == "loading":
+                self.news.setHtml(f'<p style="color:{muted}">Loading what\u2019s new\u2026</p>')
+            else:
+                self.news.setHtml(f'<p style="color:{muted}">What\u2019s New isn\u2019t available right now. '
+                                  'It will appear here once this computer can reach the internet.</p>')
+
+        def news_maybe_show(self):
+            """Opens What's New by itself when there is nothing else to look at."""
+            if self.idle and not self.news_touched and self.news_releases and not self.installing:
+                self.news_on = True
+                self.refresh_center()
+
+        def toggle_news(self):
+            self.news_touched = True
+            self.news_on = not self.news_on
+            self.refresh_center()
+
+        def news_link(self, url):
+            if url.toString() == CHANGELOG_PAGE:
+                QDesktopServices.openUrl(url)
 
         def add_log(self, text):
             if text:
@@ -292,6 +531,9 @@ def run_window():
 
         # -------------------------------------------------- checking
         def check(self):
+            self.idle = False
+            self.news_on = False
+            self.news_touched = False
             self.log.clear()
             self.log.hide()
             self.details_btn.setText("Show Details")
@@ -336,12 +578,16 @@ def run_window():
                 self.show_state("tackintosh is up to date.",
                                 "Last checked " + when.toString("dddd, d MMMM 'at' h:mm ap") + ".",
                                 first=("Close", self.close), second=("Check Again", self.check))
+                self.idle = True
+                self.news_maybe_show()
             elif code in (0, 2):
                 self.show_available()
             else:
                 self.show_state("Software Update can't check for updates right now.",
                                 "Make sure this computer is connected to the internet, then try again.",
                                 first=("Try Again", self.check), second=("Close", self.close))
+                self.idle = True
+                self.news_maybe_show()
 
         def show_available(self, note=""):
             ours = tackintosh_names()
@@ -372,6 +618,8 @@ def run_window():
         # -------------------------------------------------- installing
         def install(self):
             self.installing = True
+            self.idle = False
+            self.news_on = False
             self.done_steps = 0
             self.error = ""
             self.buffer = ""

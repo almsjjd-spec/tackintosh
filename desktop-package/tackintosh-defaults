@@ -8,7 +8,7 @@
 #   your current settings       ~/.config/..., ~/.gtkrc-2.0, ...
 # and migrates only settings that still match the previous tackintosh baseline. User-edited
 # settings and custom files are left untouched.
-# User changes and custom panel layouts are preserved; changed files are backed up.
+# User changes and custom panel layouts are preserved; core tackintosh applets are added in place.
 #
 #   tackintosh-defaults --login   at login: quietly migrates safe defaults and core panel applets (autostart)
 #   tackintosh-defaults --open    manually review available defaults
@@ -322,7 +322,7 @@ if (topPanel)
             ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
              "org.kde.PlasmaShell.evaluateScript", script],
             capture_output=True, text=True, timeout=30)
-        return result.returncode == 0 and "org.tackintosh.controlcenter" in (read_text(appletsrc) or "")
+        return result.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -480,7 +480,7 @@ def main():
     if mode == "--login":
         time.sleep(8)            # let Plasma finish loading its settings
         # Quietly migrate only settings that still match the previous tackintosh defaults.
-        # User-edited values/files and the panel layout are never changed automatically.
+        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet is added.
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
         if safe:
             apply(safe)

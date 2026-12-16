@@ -23,7 +23,7 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
-- **Control Center:** new installations include quick Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. Existing users can add it from Add Widgets. Missing hardware is shown as unavailable.
+- **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is shown as unavailable.
 
 ### Changed
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it

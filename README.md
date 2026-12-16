@@ -17,7 +17,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
-- Control Center in the top bar for Wi-Fi, Bluetooth, brightness and sound controls
+- Control Center in the default top bar for Wi-Fi, Bluetooth, brightness and sound controls (existing users can add it from Add Widgets)
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
@@ -86,7 +86,7 @@ What updates bring:
 
 | Part | Package |
 |---|---|
-| Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
+| Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, Control Center, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
 | Software Update | `tackintosh-update` |
 | Keeping tackintosh first in the boot list | `tackintosh-bootorder` |
 | Mission Center (task manager) | `mission-center` |

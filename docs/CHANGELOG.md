@@ -23,6 +23,8 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
+- **Control Center:** quick Wi-Fi and Bluetooth radio switches, display brightness and sound
+  controls are available from the top panel. Missing hardware is shown as unavailable.
 
 ### Changed
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it
@@ -35,7 +37,7 @@ HOW TO EDIT (this comment is not shown to users)
 ### Fixed
 - Launchpad: letting go of an app after dragging it no longer opens it, and dragging no longer
   opens a folder by accident.
-- Launchpad: a folder you drag an app onto no longer moves around while you hover over it.
+- Launchpad: app tiles stay in place while dragging, so the target no longer runs away before a folder can be created.
 - Software Update could fail to check for updates on computers that still had leftover data from
   an older update setup. This is fixed.
 

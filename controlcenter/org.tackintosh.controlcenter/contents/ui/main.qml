@@ -28,7 +28,6 @@ PlasmoidItem {
     property bool volumeAvailable: false
     property int brightness: 50
     property int volume: 50
-    property bool refreshing: false
 
     P5Support.DataSource {
         id: commands
@@ -38,17 +37,23 @@ PlasmoidItem {
         onNewData: (source, data) => {
             const output = String(data["stdout"] ?? "").trim();
             if (source === "nmcli radio wifi") {
+                root.wifiAvailable = output === "enabled" || output === "disabled";
                 root.wifiEnabled = output === "enabled";
             } else if (source === "bluetoothctl show") {
-                root.bluetoothEnabled = /Powered:\s+yes/i.test(output);
+                const powered = output.match(/Powered:\\s+(yes|no)/i);
+                root.bluetoothAvailable = powered !== null;
+                root.bluetoothEnabled = powered !== null && powered[1].toLowerCase() === "yes";
             } else if (source === "brightnessctl -m") {
                 const fields = output.split(",");
+                root.brightnessAvailable = fields.length >= 5;
                 if (fields.length >= 5) {
                     const parsed = Number.parseInt(fields[4], 10);
                     if (Number.isFinite(parsed)) root.brightness = Math.max(0, Math.min(100, parsed));
+                    else root.brightnessAvailable = false;
                 }
             } else if (source === "wpctl get-volume @DEFAULT_AUDIO_SINK@") {
-                const match = output.match(/Volume:\s+([0-9.]+)/);
+                const match = output.match(/Volume:\\s+([0-9.]+)/);
+                root.volumeAvailable = match !== null;
                 if (match) root.volume = Math.max(0, Math.min(100, Math.round(Number(match[1]) * 100)));
             } else if (source === "nmcli radio wifi on" || source === "nmcli radio wifi off"
                        || source === "bluetoothctl power on" || source === "bluetoothctl power off") {

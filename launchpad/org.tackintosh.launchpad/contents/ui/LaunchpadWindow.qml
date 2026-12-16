@@ -64,13 +64,10 @@ Kicker.DashboardWindow {
     property string hoverCandidate: ""
     property bool folderMode: false
 
-    // Where everything is drawn: the real layout, or the layout with a gap opened where the
-    // dragged item would land (the other apps slide aside to show it).
-    // Do not preview a normal grid move while hovering over a folder candidate.
-    // Moving the target away here makes the icons chase each other, so the folder timer
-    // cannot reliably complete. Keep the original slots until the pointer leaves.
-    readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0 && hoverCandidate === "" && !folderMode)
-        ? Arrange.move(slotOf, dragKey, dragTarget) : slotOf
+    // Keep the grid in its saved positions while dragging. Live reordering makes the
+    // tile under the pointer move away before the folder hover timer can complete. The
+    // dragged tile follows the pointer; the rest of the grid rearranges after the drop.
+    readonly property var shownSlots: slotOf
 
     function currentOrder() {
         const order = [];

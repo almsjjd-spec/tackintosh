@@ -20,8 +20,12 @@ PlasmoidItem {
     toolTipMainText: "Control Center"
     toolTipSubText: "Quick system controls"
 
+    property bool wifiAvailable: false
     property bool wifiEnabled: false
+    property bool bluetoothAvailable: false
     property bool bluetoothEnabled: false
+    property bool brightnessAvailable: false
+    property bool volumeAvailable: false
     property int brightness: 50
     property int volume: 50
     property bool refreshing: false
@@ -119,10 +123,9 @@ PlasmoidItem {
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize + 3
             }
 
-            PlasmaComponents.ToolButton {
-                icon.name: "view-refresh"
+            PlasmaComponents.Button {
                 text: "Refresh"
-                display: PlasmaComponents.ToolButton.IconOnly
+                icon.name: "view-refresh"
                 onClicked: root.refresh()
             }
         }
@@ -137,6 +140,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 text: root.wifiEnabled ? "Wi-Fi: On" : "Wi-Fi: Off"
                 icon.name: "network-wireless"
+                enabled: root.wifiAvailable
                 onClicked: root.run(root.wifiEnabled ? "nmcli radio wifi off" : "nmcli radio wifi on")
             }
 
@@ -144,6 +148,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 text: root.bluetoothEnabled ? "Bluetooth: On" : "Bluetooth: Off"
                 icon.name: "preferences-system-bluetooth"
+                enabled: root.bluetoothAvailable
                 onClicked: root.run(root.bluetoothEnabled ? "bluetoothctl power off" : "bluetoothctl power on")
             }
         }
@@ -163,10 +168,11 @@ PlasmoidItem {
                 from: 1
                 to: 100
                 value: root.brightness
+                enabled: root.brightnessAvailable
                 onMoved: root.setBrightness(value)
             }
             PlasmaComponents.Label {
-                text: root.brightness + "%"
+                text: root.brightnessAvailable ? root.brightness + "%" : "Unavailable"
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 3
                 horizontalAlignment: Text.AlignRight
             }
@@ -185,13 +191,22 @@ PlasmoidItem {
                 from: 0
                 to: 100
                 value: root.volume
+                enabled: root.volumeAvailable
                 onMoved: root.setVolume(value)
             }
             PlasmaComponents.Label {
-                text: root.volume + "%"
+                text: root.volumeAvailable ? root.volume + "%" : "Unavailable"
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 3
                 horizontalAlignment: Text.AlignRight
             }
+        }
+
+        PlasmaComponents.Button {
+            Layout.fillWidth: true
+            text: "Mute / Unmute"
+            icon.name: "audio-volume-muted"
+            enabled: root.volumeAvailable
+            onClicked: root.run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
         }
 
         Kirigami.Separator { Layout.fillWidth: true }
@@ -206,9 +221,9 @@ PlasmoidItem {
         PlasmaComponents.Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            color: Kirigami.Theme.disabledTextColor
-            text: "Wi-Fi and Bluetooth switches control their radios. Brightness and sound sliders use the system's current default devices."
-            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+            text: "Wi-Fi and Bluetooth switches control their radios. Brightness and sound controls use the system's current devices. Missing hardware is shown as unavailable." 
+            font.pointSize: 9
         }
     }
 }

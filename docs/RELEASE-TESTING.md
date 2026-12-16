@@ -18,8 +18,9 @@ CI validates source structure and builds the ISO. It does not replace the follow
 
 - [ ] Check light and dark global themes.
 - [ ] Check top bar, dock, Launchpad, logo menu, window buttons, system tray and Control Center.
-- [ ] Create a folder by dragging one app onto another; confirm the target stays put until the folder is created.
-- [ ] Add another app to an existing folder, remove an app, rename and dissolve the folder, then close and reopen Launchpad to confirm the saved layout persists.
+- [ ] Drag an app across the Launchpad grid, also towards the edge to change page; confirm the other icons glide smoothly aside to open the spot where it will land, do not flicker along cell borders, and that letting go puts it there.
+- [ ] Right-click an empty part of Launchpad; confirm New Folder and Sort By are listed. Choose New Folder, tick several apps, click Done; confirm the folder appears where the first ticked app was and opens with its name ready to type. Confirm Cancel and Esc change nothing, and that dragging one app onto another no longer makes a folder.
+- [ ] Add another app to an existing folder (right-click an app > Add to Folder), remove an app, rename and dissolve the folder, then close and reopen Launchpad to confirm the saved layout persists.
 - [ ] Check Control Center Wi-Fi and Bluetooth radio switches, brightness and volume sliders, mute, refresh and System Settings access.
 - [ ] Check Control Center with missing Wi-Fi, Bluetooth, brightness or audio hardware; unavailable controls should be disabled rather than appearing to work.
 - [ ] Check common applications, including GTK and Qt applications.

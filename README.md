@@ -98,7 +98,7 @@ Only the live USB parts (live user, installer, first-boot setup) still need a ne
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
-tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
+tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `controlcenter/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
 
 Updates are signed. Every package in the `[tackintosh]` repository carries a signature from the tackintosh signing key, and an installed tackintosh only accepts signed packages once it has the key (the `tackintosh-keyring` package). See [SECURITY.md](SECURITY.md).
 

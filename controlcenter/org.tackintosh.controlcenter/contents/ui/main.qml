@@ -37,7 +37,7 @@ PlasmoidItem {
         onNewData: (source, data) => {
             const output = String(data["stdout"] ?? "").trim();
             if (source === "nmcli -t -f TYPE device status") {
-                root.wifiAvailable = output.split(/\\r?\\n/).some(type => type.trim() === "wifi");
+                root.wifiAvailable = output.split(/\r?\n/).some(type => type.trim() === "wifi");
             } else if (source === "nmcli radio wifi") {
                 root.wifiEnabled = output === "enabled";
             } else if (source === "bluetoothctl show") {

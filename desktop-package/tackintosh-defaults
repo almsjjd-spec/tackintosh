@@ -463,13 +463,16 @@ def main():
         return 0
     mode = sys.argv[1] if len(sys.argv) > 1 else "--open"
     if mode == "--login":
-        # A new desktop package may add core applets. Keep the user's panel and widgets;
-        # add Control Center in place only when it is not already present.
+        # Migrate after Plasma is ready, but only when defaults changed or a core applet is missing.
         appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
-        if "org.tackintosh.controlcenter" not in (read_text(appletsrc) or ""):
-            time.sleep(8)  # let Plasma finish loading before editing its live panel
+        applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
+        defaults_changed = bool(new_version() and new_version() != applied_version())
+        if not defaults_changed and not applet_missing:
+            return 0
+        time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel
+        if applet_missing:
             ensure_control_center()
-        if new_version() and new_version() == applied_version():
+        if not defaults_changed:
             return 0
     items = find_changes()
     if mode == "--list":
@@ -478,7 +481,6 @@ def main():
         print(f"{len(items)} change(s); variant {variant()}; defaults {new_version()}, account {applied_version() or 'never'}")
         return 0
     if mode == "--login":
-        time.sleep(8)            # let Plasma finish loading its settings
         # Quietly migrate only settings that still match the previous tackintosh defaults.
         # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet is added.
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]

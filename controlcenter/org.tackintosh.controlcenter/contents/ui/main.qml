@@ -40,7 +40,7 @@ PlasmoidItem {
                 root.wifiAvailable = output === "enabled" || output === "disabled";
                 root.wifiEnabled = output === "enabled";
             } else if (source === "bluetoothctl show") {
-                const powered = output.match(/Powered:\\s+(yes|no)/i);
+                const powered = output.match(/Powered:\s+(yes|no)/i);
                 root.bluetoothAvailable = powered !== null;
                 root.bluetoothEnabled = powered !== null && powered[1].toLowerCase() === "yes";
             } else if (source === "brightnessctl -m") {
@@ -52,7 +52,7 @@ PlasmoidItem {
                     else root.brightnessAvailable = false;
                 }
             } else if (source === "wpctl get-volume @DEFAULT_AUDIO_SINK@") {
-                const match = output.match(/Volume:\\s+([0-9.]+)/);
+                const match = output.match(/Volume:\s+([0-9.]+)/);
                 root.volumeAvailable = match !== null;
                 if (match) root.volume = Math.max(0, Math.min(100, Math.round(Number(match[1]) * 100)));
             } else if (source === "nmcli radio wifi on" || source === "nmcli radio wifi off"

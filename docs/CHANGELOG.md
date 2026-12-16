@@ -1,0 +1,47 @@
+# tackintosh Changelog
+
+What has changed in tackintosh, in plain language. Software Update shows the newest entries
+from this file in its **What's New** section, so a change you commit to `main` here appears on
+installed computers without a new ISO or an update to Software Update itself.
+
+<!--
+HOW TO EDIT (this comment is not shown to users)
+
+- Add every meaningful, user-facing change under "Unreleased" when it is merged.
+- Write for ordinary desktop users: what they will notice, not how the code changed.
+- Skip internal cleanups, routine dependency bumps and anything users cannot notice.
+- To publish a release, rename "## Unreleased" to "## <version> - <Month YYYY>" (for example
+  "## 1.0.1 - December 2026") and add a fresh, empty "## Unreleased" above it.
+- Headings: "## " starts a release, "### " starts a category (Added, Changed, Fixed, Improved,
+  Security, or any name you like), "- " is one change. Newest release first.
+- In text, only **bold** and `code` are formatted. Links are shown as plain text.
+- Lines that contain only "- ..." are ignored, so an empty template is harmless.
+-->
+
+## Unreleased
+
+### Added
+- **What's New** in Software Update: see what has changed in tackintosh, including changes that
+  arrive as ordinary updates. It also works offline with the last copy it downloaded.
+
+### Changed
+- Splash screen updates now happen silently. If you chose another splash screen, or turned it
+  off, your choice is kept.
+- After an update, settings that you never changed are moved to the new tackintosh defaults
+  quietly at login, with no popup. Settings you changed yourself are left alone, and backups are
+  kept.
+- Menu items no longer end with "…", and the tackintosh menu keeps a steady size.
+
+### Fixed
+- Launchpad: letting go of an app after dragging it no longer opens it, and dragging no longer
+  opens a folder by accident.
+- Launchpad: a folder you drag an app onto no longer moves around while you hover over it.
+- Software Update could fail to check for updates on computers that still had leftover data from
+  an older update setup. This is fixed.
+
+### Improved
+- The start-up animation is smoother in both the light and dark versions.
+
+### Security
+- Software Update now sets up the tackintosh signing key by itself, so only correctly signed
+  tackintosh packages are installed.

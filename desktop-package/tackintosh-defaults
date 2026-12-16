@@ -10,7 +10,7 @@
 # settings and custom files are left untouched.
 # User changes and custom panel layouts are preserved; changed files are backed up.
 #
-#   tackintosh-defaults --login   at login: quietly migrates safe defaults (autostart)
+#   tackintosh-defaults --login   at login: quietly migrates safe defaults and core panel applets (autostart)
 #   tackintosh-defaults --open    manually review available defaults
 #   tackintosh-defaults --list    prints safe changes, changes nothing
 # SPDX-License-Identifier: GPL-2.0-or-later
@@ -299,6 +299,34 @@ def apply_layout(backup):
         pass
 
 
+
+def ensure_control_center():
+    """Add the core Control Center to an existing top panel without rebuilding the user's layout."""
+    appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
+    if "org.tackintosh.controlcenter" in (read_text(appletsrc) or ""):
+        return True
+    script = r'''
+var currentPanels = panels();
+var topPanel = null;
+for (var i = 0; i < currentPanels.length; ++i) {
+    if (String(currentPanels[i].location).toLowerCase() === "top") {
+        topPanel = currentPanels[i];
+        break;
+    }
+}
+if (topPanel)
+    topPanel.addWidget("org.tackintosh.controlcenter");
+'''
+    try:
+        result = subprocess.run(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+             "org.kde.PlasmaShell.evaluateScript", script],
+            capture_output=True, text=True, timeout=30)
+        return result.returncode == 0 and bool(topPanel := read_text(appletsrc))
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def apply_scale(scale):
     try:
         out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
@@ -434,8 +462,15 @@ def main():
     if LIVE or not os.path.isdir(DEFAULTS):
         return 0
     mode = sys.argv[1] if len(sys.argv) > 1 else "--open"
-    if mode == "--login" and new_version() and new_version() == applied_version():
-        return 0
+    if mode == "--login":
+        # A new desktop package may add core applets. Keep the user's panel and widgets;
+        # add Control Center in place only when it is not already present.
+        appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
+        if "org.tackintosh.controlcenter" not in (read_text(appletsrc) or ""):
+            time.sleep(8)  # let Plasma finish loading before editing its live panel
+            ensure_control_center()
+        if new_version() and new_version() == applied_version():
+            return 0
     items = find_changes()
     if mode == "--list":
         for i in items:

@@ -117,3 +117,9 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 | **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
 | **full** | The rules above. Default. |
 | **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+
+## Documentation & Writing Style (Unslop)
+- Use plain, direct language with short sentences.
+- Avoid AI filler, hype words (e.g., "delve", "seamless", "robust", "elevate"), and unnecessary emojis.
+- Keep technical instructions, changelogs, and error messages clear and factual.
+

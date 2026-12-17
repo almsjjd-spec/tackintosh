@@ -744,20 +744,18 @@ step_desktop_and_services() {
     sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
         "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
 
-    # Login screen
-    mkdir -p "$AIR/etc/sddm.conf.d" "$AIR/usr/share/sddm/themes/breeze"
+    # Animated Qt 6 SDDM login theme. The logo and credential controls share one
+    # intro timeline; the boot-time Plymouth hand-off is a separate future integration.
+    local SDDM_THEME="$AIR/usr/share/sddm/themes/tackintosh-login"
+    mkdir -p "$AIR/etc/sddm.conf.d" "$SDDM_THEME"
+    cp -a "$REPO/sddm/tackintosh-login/." "$SDDM_THEME/"
     cat > "$AIR/etc/sddm.conf.d/10-tackintosh.conf" <<EOF
 [Autologin]
 User=liveuser
 Session=${SESSION_FILE}
 
 [Theme]
-Current=breeze
-EOF
-    cat > "$AIR/usr/share/sddm/themes/breeze/theme.conf.user" <<'EOF'
-[General]
-background=/usr/share/backgrounds/tackintosh/tackintosh.jpg
-type=image
+Current=tackintosh-login
 EOF
 
     # Live user + services

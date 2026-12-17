@@ -26,6 +26,8 @@ HOW TO EDIT (this comment is not shown to users)
 - **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is shown as unavailable.
 
 ### Changed
+- New logo and wallpapers: a white tack on a diagonal blend, teal to coral by default and sage to
+  blue for tackintosh alt. If you use your own wallpaper, it stays as it is.
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it
   off, your choice is kept.
 - After an update, settings that you never changed are moved to the new tackintosh defaults

@@ -33,7 +33,7 @@ Rectangle {
         height: 3; radius: 2
         color: "#28313d"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.height * 0.5 + 88
+        y: root.height * 0.35 + 88
         opacity: 0
         Rectangle {
             id: progressFill
@@ -58,7 +58,7 @@ Rectangle {
 
         TextField {
             id: userField
-            width: parent.width; height: 52
+            width: parent.width; height: 2; opacity: 0
             placeholderText: qsTr("Username")
             text: userModel.lastUser
             color: "#f2f5f8"; palette.placeholderText: "#8793a3"
@@ -72,7 +72,7 @@ Rectangle {
         }
         TextField {
             id: passwordField
-            width: parent.width; height: 52
+            width: parent.width; height: 2; opacity: 0
             placeholderText: qsTr("Password")
             echoMode: TextInput.Password
             color: "#f2f5f8"; palette.placeholderText: "#8793a3"
@@ -199,16 +199,23 @@ Rectangle {
             to: progressTrack.width; duration: 1500
             easing.type: Easing.InOutSine
         }
-        ScriptAction {
-            script: {
-                logo.width = 76; logo.height = 76
-                logo.y = root.height * 0.19; logo.scale = 1
-                brand.opacity = 1
-                credentials.opacity = 1; credentials.scale = 1
-                credentials.y = root.height * 0.38
-                systemControls.opacity = 1
-                systemControls.y = root.height - systemControls.height - 42
-                progressTrack.opacity = 0
+        ParallelAnimation {
+            NumberAnimation { target: progressTrack; property: "y"; to: root.height * 0.42 + 26; duration: 500; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: progressTrack; property: "opacity"; to: 0; duration: 550 }
+            NumberAnimation { target: userField; property: "height"; to: 52; duration: 650; easing.type: Easing.OutCubic }
+            NumberAnimation { target: passwordField; property: "height"; to: 52; duration: 750; easing.type: Easing.OutCubic }
+            NumberAnimation { target: userField; property: "opacity"; to: 1; duration: 450 }
+            NumberAnimation { target: passwordField; property: "opacity"; to: 1; duration: 550 }
+            ScriptAction {
+                script: {
+                    logo.width = 76; logo.height = 76
+                    logo.y = root.height * 0.14; logo.scale = 1
+                    brand.opacity = 1
+                    credentials.opacity = 1; credentials.scale = 1
+                    credentials.y = root.height * 0.42
+                    systemControls.opacity = 1
+                    systemControls.y = root.height - systemControls.height - 42
+                }
             }
         }
         PauseAnimation { duration: 650 }

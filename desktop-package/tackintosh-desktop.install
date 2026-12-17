@@ -1,5 +1,31 @@
 # Re-applies tackintosh's system-wide fixes right away when the package is installed or updated
 # (they also run from their pacman hooks whenever KWin, Plasma or other packages update).
+
+# Migrate only the exact SDDM default written by older tackintosh installers.
+# Any customized SDDM configuration is left untouched.
+_login_theme() {
+    local cfg=/etc/sddm.conf.d/10-tackintosh.conf
+    [ -f "$cfg" ] || return 0
+    if [ "$(cat "$cfg")" = 
+    local s
+    for s in tackintosh-hide-stock-splash tackintosh-hide-stock tackintosh-shakecursor tackintosh-refresh-menu; do
+        [ -f "/usr/local/bin/$s" ] && /usr/bin/bash "/usr/local/bin/$s" >/dev/null 2>&1 || true
+    done
+    gtk-update-icon-cache -q -f /usr/share/icons/WhiteSur* >/dev/null 2>&1 || true
+}
+
+post_install() {
+    _fixes
+}
+
+post_upgrade() {
+    _fixes
+}
+[Theme]\\nCurrent=breeze' ]; then
+        printf '[Theme]\\nCurrent=tackintosh-login\\n' > "$cfg"
+    fi
+}
+
 _fixes() {
     local s
     for s in tackintosh-hide-stock-splash tackintosh-hide-stock tackintosh-shakecursor tackintosh-refresh-menu; do

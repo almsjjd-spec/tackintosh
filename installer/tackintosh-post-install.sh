@@ -41,7 +41,7 @@ PRESET
     mkdir -p /etc/sddm.conf.d
     cat > /etc/sddm.conf.d/10-tackintosh.conf <<'SDDM'
 [Theme]
-Current=breeze
+Current=tackintosh-login
 SDDM
 
     # --- Live user and live-only services.

@@ -12,6 +12,7 @@ on:
       - "launchpad/**"
       - "controlcenter/**"
       - "tackmenu/**"
+      - "sddm/**"
       - "installer/**"
   workflow_dispatch:
     inputs:

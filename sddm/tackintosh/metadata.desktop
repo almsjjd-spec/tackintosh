@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=tackintosh
+Description=Animated tackintosh login theme
+Author=tackintosh
+Copyright=(c) tackintosh contributors
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+Website=https://github.com/almsjjd-spec/tackintosh
+Screenshot=
+MainScript=Main.qml
+ConfigFile=theme.conf

@@ -17,7 +17,12 @@ CI validates source structure and builds the ISO. It does not replace the follow
 ## Desktop behavior
 
 - [ ] Check light and dark global themes.
-- [ ] Check top bar, dock, Launchpad, logo menu, window buttons and system tray.
+- [ ] Check top bar, dock, Launchpad, logo menu, window buttons, system tray and Control Center.
+- [ ] Drag an app across the Launchpad grid, also towards the edge to change page; confirm the other icons glide smoothly aside to open the spot where it will land, do not flicker along cell borders, and that letting go puts it there.
+- [ ] Right-click an empty part of Launchpad; confirm New Folder and Sort By are listed. Choose New Folder, tick several apps, click Done; confirm the folder appears where the first ticked app was and opens with its name ready to type. Confirm Cancel and Esc change nothing, and that dragging one app onto another no longer makes a folder.
+- [ ] Add another app to an existing folder (right-click an app > Add to Folder), remove an app, rename and dissolve the folder, then close and reopen Launchpad to confirm the saved layout persists.
+- [ ] Check Control Center Wi-Fi and Bluetooth radio switches, brightness and volume sliders, mute, refresh and System Settings access.
+- [ ] Check Control Center with missing Wi-Fi, Bluetooth, brightness or audio hardware; unavailable controls should be disabled rather than appearing to work.
 - [ ] Check common applications, including GTK and Qt applications.
 - [ ] Check display scaling, screen locking, logout, shutdown and restart.
 - [ ] Confirm stock KDE entries intended to be hidden are not offered in System Settings.
@@ -30,6 +35,8 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Confirm package signatures are accepted after the keyring is trusted.
 - [ ] Confirm unsigned or incorrectly signed package archives are rejected.
 - [ ] Apply a Tackintosh desktop update and confirm the desktop package installs cleanly.
+- [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update and are added automatically to an existing top panel at login.
+- [ ] Confirm this migration is idempotent (no duplicate applets) and preserves the user's existing panels, widgets, and panel configuration.
 - [ ] Change a setting away from the Tackintosh default, update, and confirm the user's value is preserved.
 - [ ] Leave a setting at its previous Tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.

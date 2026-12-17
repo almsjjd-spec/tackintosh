@@ -17,6 +17,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu, window menus, system tray and clock
+- Control Center as a core part of the desktop: Wi-Fi, Bluetooth, brightness and sound controls in the top bar. New installations include it by default; existing systems receive it automatically through Software Update while keeping their custom panel layout.
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
@@ -85,7 +86,7 @@ What updates bring:
 
 | Part | Package |
 |---|---|
-| Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
+| Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, Control Center, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
 | Software Update | `tackintosh-update` |
 | Keeping tackintosh first in the boot list | `tackintosh-bootorder` |
 | Mission Center (task manager) | `mission-center` |
@@ -97,7 +98,7 @@ Only the live USB parts (live user, installer, first-boot setup) still need a ne
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
-tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
+tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `controlcenter/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
 
 Updates are signed. Every package in the `[tackintosh]` repository carries a signature from the tackintosh signing key, and an installed tackintosh only accepts signed packages once it has the key (the `tackintosh-keyring` package). See [SECURITY.md](SECURITY.md).
 
@@ -130,6 +131,7 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |
 | `launchpad/` | The Launchpad-style launcher widget (QML) |
+| `controlcenter/` | The Control Center panel applet (QML) |
 | `installer/` | Installer settings and branding, the clean-up that runs on the installed system, and the first-boot job |
 | `assets/layout.js` | The top bar and dock layout |
 | `assets/` | Logo, wallpaper, boot-menu picture and the live-session setup files |
@@ -153,13 +155,7 @@ See the latest release for the current list.
 
 ## Roadmap
 
-The project is in alpha, so the next priorities are reliability and consistency rather than adding a long list of new features:
-
-- Test fresh installs in both UEFI and legacy BIOS environments, including first boot
-- Test system and tackintosh package updates on real installations
-- Verify that settings migrations preserve user customisations across upgrades
-- Refine desktop integration, menus, dock behaviour and visual consistency
-- Improve release notes, troubleshooting guidance and recovery instructions
+The development plan is maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The immediate priorities are release reliability, a cohesive desktop experience and the new Control Center. A desktop shell independent of KDE Plasma is a long-term goal, not a near-term replacement.
 
 ## Credits
 

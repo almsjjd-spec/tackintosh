@@ -129,24 +129,20 @@ function move(slots, key, slot) {
     return result;
 }
 
-// Which item sits in a slot (other than `except`), or "" if it is empty.
-function occupant(slots, slot, except) {
-    for (const k in slots) {
-        if (slots[k] === slot && k !== except) {
-            return k;
-        }
-    }
-    return "";
-}
-
-// Drop one app on top of another app: a new folder with both, in the other app's slot.
-function createFolder(slots, folders, key, other, id) {
+// A new folder holding the chosen apps. It takes the slot of the first of them, and the apps
+// are kept in the order they had in the grid.
+function makeFolder(slots, folders, keys, id, name) {
     const f = copyOf(folders);
     const s = Object.assign({}, slots);
-    f[id] = { name: "Folder", apps: [other, key] };
-    s["folder:" + id] = s[other];
-    delete s[key];
-    delete s[other];
+    const chosen = keys.filter(k => typeof s[k] === "number")
+        .sort((x, y) => (s[x] - s[y]) || (x < y ? -1 : (x > y ? 1 : 0)));
+    if (chosen.length === 0) {
+        return { slots: s, folders: f };
+    }
+    f[id] = { name: (name || "").trim() || "Folder", apps: chosen };
+    const at = s[chosen[0]];
+    chosen.forEach(k => { delete s[k]; });
+    s["folder:" + id] = at;
     return { slots: s, folders: f };
 }
 

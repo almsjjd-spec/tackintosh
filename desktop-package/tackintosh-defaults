@@ -8,9 +8,9 @@
 #   your current settings       ~/.config/..., ~/.gtkrc-2.0, ...
 # and migrates only settings that still match the previous tackintosh baseline. User-edited
 # settings and custom files are left untouched.
-# User changes and custom panel layouts are preserved; changed files are backed up.
+# User changes and custom panel layouts are preserved; core tackintosh applets are added in place.
 #
-#   tackintosh-defaults --login   at login: quietly migrates safe defaults (autostart)
+#   tackintosh-defaults --login   at login: quietly migrates safe defaults and core panel applets (autostart)
 #   tackintosh-defaults --open    manually review available defaults
 #   tackintosh-defaults --list    prints safe changes, changes nothing
 # SPDX-License-Identifier: GPL-2.0-or-later
@@ -299,6 +299,34 @@ def apply_layout(backup):
         pass
 
 
+
+def ensure_control_center():
+    """Add the core Control Center to an existing top panel without rebuilding the user's layout."""
+    appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
+    if "org.tackintosh.controlcenter" in (read_text(appletsrc) or ""):
+        return True
+    script = r'''
+var currentPanels = panels();
+var topPanel = null;
+for (var i = 0; i < currentPanels.length; ++i) {
+    if (String(currentPanels[i].location).toLowerCase() === "top") {
+        topPanel = currentPanels[i];
+        break;
+    }
+}
+if (topPanel)
+    topPanel.addWidget("org.tackintosh.controlcenter");
+'''
+    try:
+        result = subprocess.run(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+             "org.kde.PlasmaShell.evaluateScript", script],
+            capture_output=True, text=True, timeout=30)
+        return result.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def apply_scale(scale):
     try:
         out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
@@ -434,8 +462,18 @@ def main():
     if LIVE or not os.path.isdir(DEFAULTS):
         return 0
     mode = sys.argv[1] if len(sys.argv) > 1 else "--open"
-    if mode == "--login" and new_version() and new_version() == applied_version():
-        return 0
+    if mode == "--login":
+        # Migrate after Plasma is ready, but only when defaults changed or a core applet is missing.
+        appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
+        applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
+        defaults_changed = bool(new_version() and new_version() != applied_version())
+        if not defaults_changed and not applet_missing:
+            return 0
+        time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel
+        if applet_missing:
+            ensure_control_center()
+        if not defaults_changed:
+            return 0
     items = find_changes()
     if mode == "--list":
         for i in items:
@@ -443,9 +481,8 @@ def main():
         print(f"{len(items)} change(s); variant {variant()}; defaults {new_version()}, account {applied_version() or 'never'}")
         return 0
     if mode == "--login":
-        time.sleep(8)            # let Plasma finish loading its settings
         # Quietly migrate only settings that still match the previous tackintosh defaults.
-        # User-edited values/files and the panel layout are never changed automatically.
+        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet is added.
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
         if safe:
             apply(safe)

@@ -182,7 +182,7 @@ step_packages() {
         # apps
         dolphin konsole geany ark gwenview spectacle firefox
         # networking / audio / sudo
-        networkmanager wpa_supplicant pipewire pipewire-pulse pipewire-jack wireplumber sudo pciutils usbutils tesseract-data-eng
+        networkmanager wpa_supplicant pipewire pipewire-pulse pipewire-jack wireplumber brightnessctl sudo pciutils usbutils tesseract-data-eng
         # look
         kvantum inter-font ttf-jetbrains-mono noto-fonts noto-fonts-emoji imagemagick fastfetch
         # graphics (your Radeon HD 8490 uses the open-source radeon driver + firmware)
@@ -694,6 +694,20 @@ step_launchpad() {
     LAUNCHER="org.tackintosh.launchpad"
 }
 
+# ---------------------------------------------------------------- Control Center
+# A small panel applet for Wi-Fi, Bluetooth, brightness and sound controls.
+step_controlcenter() {
+    local SRC="$REPO/controlcenter/org.tackintosh.controlcenter"
+    if [ ! -d "$SRC" ]; then
+        warn "Control Center source not found - skipping the panel applet"
+        return 0
+    fi
+    log "Adding the tackintosh Control Center"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.controlcenter"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+}
+
 # ---------------------------------------------------------------- logo menu (power buttons)
 # The tackintosh logo in the top-left corner opens a menu with Sleep / Restart / Shut Down /
 # Lock Screen / Log Out, in the same place as the Apple menu. If the folder is missing, the
@@ -842,6 +856,7 @@ main() {
     step_packages
     step_stock_themes
     step_launchpad
+    step_controlcenter
     step_tackmenu
     step_themes
     step_prune_themes

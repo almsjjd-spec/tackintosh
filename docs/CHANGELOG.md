@@ -23,6 +23,7 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
+- **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is shown as unavailable.
 
 ### Changed
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it
@@ -31,16 +32,19 @@ HOW TO EDIT (this comment is not shown to users)
   quietly at login, with no popup. Settings you changed yourself are left alone, and backups are
   kept.
 - Menu items no longer end with "…", and the tackintosh menu keeps a steady size.
+- Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty
+  part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can
+  rename a folder at any time: right-click it, or click its name while it is open.
 
 ### Fixed
-- Launchpad: letting go of an app after dragging it no longer opens it, and dragging no longer
-  opens a folder by accident.
-- Launchpad: a folder you drag an app onto no longer moves around while you hover over it.
+- Launchpad: letting go of an app after dragging it no longer opens it.
 - Software Update could fail to check for updates on computers that still had leftover data from
   an older update setup. This is fixed.
 
 ### Improved
 - The start-up animation is smoother in both the light and dark versions.
+- Launchpad: while you drag an app, the other icons glide aside to show where it will land, and
+  the dragged app is lifted slightly.
 
 ### Security
 - Software Update now sets up the tackintosh signing key by itself, so only correctly signed

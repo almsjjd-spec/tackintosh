@@ -10,6 +10,7 @@ on:
       - "desktop-package/**"
       - "assets/**"
       - "launchpad/**"
+      - "controlcenter/**"
       - "tackmenu/**"
       - "installer/**"
   workflow_dispatch:

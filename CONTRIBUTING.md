@@ -10,7 +10,7 @@ Thanks for helping with tackintosh.
 4. Changes that affect the ISO build also run **Build tackintosh ISO** on the pull request. This takes longer than static validation.
 5. The **Publish tackintosh updates** workflow does not run on pull requests. It publishes the package repository only from `main` or by manual dispatch.
 
-A green CI result is not a substitute for testing a fresh installation, first boot, hardware compatibility, settings migration or package upgrades. Anything under `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `tackmenu/` or `scripts/` can affect installed computers; test the relevant update path before release.
+A green CI result is not a substitute for testing a fresh installation, first boot, hardware compatibility, settings migration or package upgrades. Anything under `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `controlcenter/`, `tackmenu/` or `scripts/` can affect installed computers; test the relevant update path before release.
 
 ## Changelog
 
@@ -24,7 +24,7 @@ to the version and month and start a new empty *Unreleased* above it.
 
 ## Commit messages
 
-Say what changed, in a short line. Good: `Launchpad: other apps slide aside while dragging`.
+Say what changed, in a short line. Good: `Launchpad: keep app targets steady while dragging`.
 Avoid the default `Add files via upload` when you can: a clear message makes it much easier to find which change broke something later. If you upload several unrelated files, upload them in separate commits.
 
 ## Licenses

@@ -24,6 +24,8 @@ assert "addDockFolderStack" not in layout
 assert '"recentlyused:/files/?limit=30"' in finder_qml
 assert '"recentlyused:/locations/?limit=30"' in finder_qml
 assert 'xdg-user-dir DOWNLOAD' in finder_qml
+assert "Behavior on opacity" in finder_qml and "Behavior on scale" in finder_qml
+assert "Kirigami.Theme.backgroundColor" in finder_qml
 assert "Recent Files" in finder_qml and "Recent Folders" in finder_qml and "Downloads" in finder_qml
 assert 'dock.addWidget("org.kde.plasma.trash")' in layout
 assert layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
@@ -45,4 +47,4 @@ assert metadata["X-Plasma-API-Minimum-Version"] == "6.0"
 assert "PlasmoidItem" in divider_qml
 assert "Kirigami.Theme.textColor" in divider_qml
 
-print("Dock layout, Launchpad action, divider packaging and metadata are wired.")
+print("Dock layout, unified Finder popup, Launchpad action, divider packaging and metadata are wired.")

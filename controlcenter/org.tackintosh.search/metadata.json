@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Magnifier button in the top bar that opens search (KRunner)",
+        "EnabledByDefault": true,
+        "Icon": "system-search",
+        "Id": "org.tackintosh.search",
+        "License": "GPL-2.0-or-later",
+        "Name": "Search Button",
+        "Version": "0.1",
+        "Website": "https://github.com/almsjjd-spec/tackintosh"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

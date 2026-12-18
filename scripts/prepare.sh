@@ -716,6 +716,13 @@ step_controlcenter() {
     local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.controlcenter"
     mkdir -p "$DST"
     cp -a "$SRC/." "$DST/"
+    # The search button next to it is optional: if its folder is missing, the top bar just has no magnifier.
+    local SEARCH="$REPO/controlcenter/org.tackintosh.search"
+    if [ -d "$SEARCH" ]; then
+        local SDST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.search"
+        mkdir -p "$SDST"
+        cp -a "$SEARCH/." "$SDST/"
+    fi
 }
 
 # ---------------------------------------------------------------- logo menu (power buttons)

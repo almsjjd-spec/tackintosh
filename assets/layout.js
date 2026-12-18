@@ -66,7 +66,18 @@ safe(function () {
 
 top.addWidget("org.kde.plasma.appmenu");
 top.addWidget("org.kde.plasma.panelspacer");
-top.addWidget("org.kde.plasma.systemtray");
+var tray = top.addWidget("org.kde.plasma.systemtray");
+// Keep the clipboard behind the tray arrow so the bar stays as quiet as a Mac's.
+safe(function () {
+    var trayId = tray.readConfig("SystrayContainmentId");
+    var trayContainment = trayId ? desktopById(trayId) : null;
+    if (trayContainment) {
+        trayContainment.currentConfigGroup = ["General"];
+        trayContainment.writeConfig("hiddenItems", ["org.kde.plasma.clipboard"]);
+    }
+});
+// Magnifier (opens search), then the Control Center, then the clock.
+safe(function () { top.addWidget("org.tackintosh.search"); });
 top.addWidget("org.tackintosh.controlcenter");
 
 var clock = top.addWidget("org.kde.plasma.digitalclock");

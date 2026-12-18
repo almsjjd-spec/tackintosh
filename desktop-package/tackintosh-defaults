@@ -301,10 +301,10 @@ def apply_layout(backup):
 
 
 def ensure_control_center():
-    """Add the core Control Center to an existing top panel without rebuilding the user's layout."""
-    appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
-    if "org.tackintosh.controlcenter" in (read_text(appletsrc) or ""):
-        return True
+    """Make sure the top panel has the search magnifier and the Control Center, just before the clock (like the Mac).
+
+    Adds it when missing and moves it in front of the clock when an earlier update left it last.
+    Nothing else in the user's panel is rebuilt or reset."""
     script = r'''
 var currentPanels = panels();
 var topPanel = null;
@@ -314,8 +314,42 @@ for (var i = 0; i < currentPanels.length; ++i) {
         break;
     }
 }
-if (topPanel)
-    topPanel.addWidget("org.tackintosh.controlcenter");
+function find(type) {
+    var list = topPanel.widgets();
+    for (var j = 0; j < list.length; ++j)
+        if (list[j].type === type) return list[j];
+    return null;
+}
+if (topPanel) {
+    var cc = find("org.tackintosh.controlcenter");
+    if (!cc) cc = topPanel.addWidget("org.tackintosh.controlcenter");
+    var clock = find("org.kde.plasma.digitalclock");
+    try {
+        if (cc && clock && cc.index > clock.index) cc.index = clock.index;
+    } catch (e) {}
+    // Search magnifier just before the Control Center.
+    try {
+        var search = find("org.tackintosh.search");
+        if (!search) search = topPanel.addWidget("org.tackintosh.search");
+        cc = find("org.tackintosh.controlcenter");
+        if (search && cc && search.index > cc.index) search.index = cc.index;
+    } catch (e) {}
+    // Clipboard goes behind the tray arrow (only added to the hidden list, nothing else is changed).
+    try {
+        var tray = find("org.kde.plasma.systemtray");
+        var trayId = tray ? tray.readConfig("SystrayContainmentId") : "";
+        var trayContainment = trayId ? desktopById(trayId) : null;
+        if (trayContainment) {
+            trayContainment.currentConfigGroup = ["General"];
+            var hidden = String(trayContainment.readConfig("hiddenItems") || "").split(",").filter(function (x) { return x; });
+            var shown = String(trayContainment.readConfig("shownItems") || "").split(",");
+            if (hidden.indexOf("org.kde.plasma.clipboard") < 0 && shown.indexOf("org.kde.plasma.clipboard") < 0) {
+                hidden.push("org.kde.plasma.clipboard");
+                trayContainment.writeConfig("hiddenItems", hidden);
+            }
+        }
+    } catch (e) {}
+}
 '''
     try:
         result = subprocess.run(
@@ -470,8 +504,7 @@ def main():
         if not defaults_changed and not applet_missing:
             return 0
         time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel
-        if applet_missing:
-            ensure_control_center()
+        ensure_control_center()  # adds it if missing and keeps it just before the clock
         if not defaults_changed:
             return 0
     items = find_changes()

@@ -23,9 +23,15 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
-- **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is shown as unavailable.
+- **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is hidden.
 
 ### Changed
+- **Control Center** redesigned like the Mac one: round Wi-Fi and Bluetooth tiles, Dark Mode and
+  Do Not Disturb switches, and thick Display and Sound sliders. Tap the speaker to mute, and
+  controls your computer doesn't have are hidden instead of greyed out. The top-bar icon is now
+  the two-toggle icon instead of a gear, placed just left of the clock, as on a Mac.
+- **Top bar** now follows the Mac more closely: a search magnifier (opens search) sits next to the
+  Control Center, and the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
 - System branding: KDE/Plasma and Arch distribution logos are replaced with the tackintosh logo in supported desktop icon locations and system information tools.
 - New logo and wallpapers: a white tack on a diagonal blend, teal to coral by default and sage to
   blue for tackintosh alt. If you use your own wallpaper, it stays as it is.

@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/packages.yml"
       - "packages/**"
       - "desktop-package/**"
       - "assets/**"

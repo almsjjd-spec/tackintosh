@@ -2,7 +2,7 @@
  * One Finder-style entry for the tackintosh dock.
  * Recent files, recent folders and Downloads share one inline browser.
  * FolderModel uses KDE's KIO-backed model and thumbnail pipeline.
- * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import QtQuick
 import QtQuick.Layouts
@@ -53,7 +53,7 @@ PlasmoidItem {
             if (source === "xdg-user-dir DOWNLOAD") {
                 const path = String(data["stdout"] ?? "").trim();
                 if (path.length > 0) {
-                    root.downloadsUrl = path;
+                    root.downloadsUrl = "file://" + encodeURI(path);
                     if (root.activeSection === "downloads") {
                         recentFiles.url = root.downloadsUrl;
                     }

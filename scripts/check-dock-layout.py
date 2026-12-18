@@ -7,6 +7,7 @@ layout = Path("assets/layout.js").read_text()
 prepare = Path("scripts/prepare.sh").read_text()
 package = Path("scripts/build-desktop-package.sh").read_text()
 desktop_pkg = Path("desktop-package/PKGBUILD").read_text()
+defaults = Path("desktop-package/tackintosh-defaults").read_text()
 tile = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml").read_text()
 finder_metadata_path = Path("dockfinder/org.tackintosh.dockfinder/metadata.json")
 finder_qml = Path("dockfinder/org.tackintosh.dockfinder/contents/ui/main.qml").read_text()
@@ -59,5 +60,40 @@ assert metadata["KPackageStructure"] == "Plasma/Applet"
 assert metadata["X-Plasma-API-Minimum-Version"] == "6.0"
 assert "PlasmoidItem" in divider_qml
 assert "Kirigami.Theme.textColor" in divider_qml
+
+assert "file://" in finder_qml and "encodeURI(path)" in finder_qml
+assert "def ensure_dock_utilities" in defaults and "ensure_dock_utilities()" in defaults
+assert finder_metadata["KPlugin"]["License"] == metadata["KPlugin"]["License"] == "GPL-3.0-or-later"
+assert "launchpadSurface.height * 0.2" in launchpad_window
+
+# Real syntax checks, not only string matching.
+compile(defaults, "tackintosh-defaults", "exec")
+
+
+def balanced(name, text):
+    """Braces, brackets and parentheses must pair up (strings and comments skipped)."""
+    stack, i, pairs = [], 0, {")": "(", "]": "[", "}": "{"}
+    while i < len(text):
+        c = text[i]
+        if text.startswith("//", i):
+            i = text.find("\n", i) if "\n" in text[i:] else len(text)
+        elif text.startswith("/*", i):
+            i = text.find("*/", i) + 2
+        elif c in "\"'`":
+            j = i + 1
+            while text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            i = j
+        elif c in "([{":
+            stack.append(c)
+        elif c in pairs:
+            assert stack and stack.pop() == pairs[c], f"{name}: unbalanced {c} near offset {i}"
+        i += 1
+    assert not stack, f"{name}: unclosed {stack[-1]}"
+
+
+for qml in (finder_qml, divider_qml, launchpad_window, tile):
+    balanced("QML", qml)
+balanced("layout.js", layout)
 
 print("Dock layout, unified Finder popup, Launchpad action, divider packaging and metadata are wired.")

@@ -327,6 +327,45 @@ if (topPanel)
         return False
 
 
+def ensure_dock_utilities():
+    """Once per account: add the divider, Finder and Trash to an existing dock without rebuilding it."""
+    marker = os.path.join(STATE, "dock-utilities")
+    if os.path.exists(marker):
+        return True
+    script = r'''
+var dock = null, haveTrash = false;
+var all = panels();
+for (var i = 0; i < all.length; ++i) {
+    if (!dock && all[i].widgets("org.kde.plasma.icontasks").length > 0)
+        dock = all[i];
+    if (all[i].widgets("org.kde.plasma.trash").length > 0)
+        haveTrash = true;
+}
+function known(t) { return typeof knownWidgetTypes === "undefined" || knownWidgetTypes.indexOf(t) >= 0; }
+if (dock) {
+    if (dock.widgets("org.tackintosh.dockfinder").length === 0 && known("org.tackintosh.dockfinder")) {
+        if (dock.widgets("org.tackintosh.dockseparator").length === 0 && known("org.tackintosh.dockseparator"))
+            dock.addWidget("org.tackintosh.dockseparator");
+        dock.addWidget("org.tackintosh.dockfinder");
+    }
+    if (!haveTrash && known("org.kde.plasma.trash"))
+        dock.addWidget("org.kde.plasma.trash");
+}
+'''
+    try:
+        result = subprocess.run(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+             "org.kde.PlasmaShell.evaluateScript", script],
+            capture_output=True, text=True, timeout=30)
+        ok = result.returncode == 0 and "error" not in (result.stdout + result.stderr).lower()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if ok:  # remembered, so a user who later removes one of these is not overruled
+        os.makedirs(STATE, exist_ok=True)
+        open(marker, "w").close()
+    return ok
+
+
 def apply_scale(scale):
     try:
         out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
@@ -467,11 +506,14 @@ def main():
         appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
         applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
         defaults_changed = bool(new_version() and new_version() != applied_version())
-        if not defaults_changed and not applet_missing:
+        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities"))
+        if not defaults_changed and not applet_missing and not dock_pending:
             return 0
         time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel
         if applet_missing:
             ensure_control_center()
+        if dock_pending:
+            ensure_dock_utilities()
         if not defaults_changed:
             return 0
     items = find_changes()
@@ -482,7 +524,7 @@ def main():
         return 0
     if mode == "--login":
         # Quietly migrate only settings that still match the previous tackintosh defaults.
-        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet is added.
+        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet and, once, the dock divider/Finder/Trash are added.
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
         if safe:
             apply(safe)

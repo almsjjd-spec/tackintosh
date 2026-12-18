@@ -165,6 +165,7 @@ function addDockFolderStack(url, icon) {
 // Separate recent files from Downloads, just as Finder exposes both recent
 // items and the Downloads folder. KIO's recently-used worker is installed below.
 addDockFolderStack("recentlyused:/files/?limit=12", "document-open-recent");
+addDockFolderStack("recentlyused:/locations/?limit=8", "folder-open-recent");
 addDockFolderStack("file://" + userDataPath("downloads"), "folder-downloads");
 
 // A real divider (not an invisible panel spacer) separates app launchers from

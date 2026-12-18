@@ -57,51 +57,85 @@ PlasmoidItem {
         }
     }
 
-    fullRepresentation: ColumnLayout {
-        spacing: 0
+    fullRepresentation: Item {
+        id: popup
+
         Layout.minimumWidth: Kirigami.Units.gridUnit * 15
         Layout.preferredWidth: Kirigami.Units.gridUnit * 15
+        implicitWidth: menu.implicitWidth
+        implicitHeight: menu.implicitHeight
+        opacity: 0
+        scale: 0.96
 
-        PlasmaComponents3.Label {
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-            text: "Finder"
-            font.bold: true
+        Component.onCompleted: {
+            opacity = 1;
+            scale = 1;
         }
 
-        Kirigami.Separator {
-            Layout.fillWidth: true
-        }
-
-        PlasmaComponents3.ItemDelegate {
-            Layout.fillWidth: true
-            text: "Recent Files"
-            icon.name: "document-open-recent"
-            onClicked: root.openLocation("recentlyused:/files/?limit=30")
-        }
-
-        PlasmaComponents3.ItemDelegate {
-            Layout.fillWidth: true
-            text: "Recent Folders"
-            icon.name: "folder-open-recent"
-            onClicked: root.openLocation("recentlyused:/locations/?limit=30")
-        }
-
-        PlasmaComponents3.ItemDelegate {
-            Layout.fillWidth: true
-            text: "Downloads"
-            icon.name: "folder-download"
-            onClicked: {
-                root.expanded = false;
-                commands.connectSource("xdg-user-dir DOWNLOAD");
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
             }
         }
 
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        Behavior on scale {
+            NumberAnimation {
+                duration: 190
+                easing.type: Easing.OutCubic
+            }
         }
-    }
-}
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Kirigami.Units.largeSpacing
+            color: Kirigami.Theme.backgroundColor
+            opacity: 0.94
+            border.width: 1
+            border.color: Kirigami.Theme.textColor
+            border.opacity: 0.12
+        }
+
+        ColumnLayout {
+            id: menu
+            anchors.fill: parent
+            spacing: 0
+
+            PlasmaComponents3.Label {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                text: "Finder"
+                font.bold: true
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
+
+            PlasmaComponents3.ItemDelegate {
+                Layout.fillWidth: true
+                text: "Recent Files"
+                icon.name: "document-open-recent"
+                onClicked: root.openLocation("recentlyused:/files/?limit=30")
+            }
+
+            PlasmaComponents3.ItemDelegate {
+                Layout.fillWidth: true
+                text: "Recent Folders"
+                icon.name: "folder-open-recent"
+                onClicked: root.openLocation("recentlyused:/locations/?limit=30")
+            }
+
+            PlasmaComponents3.ItemDelegate {
+                Layout.fillWidth: true
+                text: "Downloads"
+                icon.name: "folder-download"
+                onClicked: {
+                    root.expanded = false;
+                    commands.connectSource("xdg-user-dir DOWNLOAD");
+                }
+            }
+        }
+    }}

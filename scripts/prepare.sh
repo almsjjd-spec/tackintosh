@@ -15,7 +15,7 @@ USE_LAUNCHPAD="yes"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ASSETS="$REPO/assets"
 REPORT="${REPORT:-$REPO/out/build-report.txt}"
-LOGDIR="$REPO/out/logs"
+LOGDIR="${LOGDIR:-$REPO/out/logs}"
 H=/home/builder
 
 log()  { echo "[tackintosh] $*" | tee -a "$REPORT"; }

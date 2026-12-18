@@ -36,8 +36,9 @@ else
     cp -r /usr/share/archiso/configs/releng "$PROFILE"
     LIST=/tmp/tackintosh-releng.list
     (cd "$PROFILE/airootfs" && find . -mindepth 1 \( -type f -o -type l \) | sed 's|^\./||' | sort) > "$LIST"
-    mkdir -p "$REPO/out/logs"
-    REPORT="$REPO/out/desktop-package-report.txt" bash "$REPO/scripts/prepare.sh" "$PROFILE"
+    mkdir -p "$OUT/logs"
+    REPORT="$OUT/desktop-package-report.txt" LOGDIR="$OUT/logs" \
+        bash "$REPO/scripts/prepare.sh" "$PROFILE"
 fi
 AIR="$PROFILE/airootfs"
 [ -d "$AIR/usr/share/plasma" ] || { say "prepare.sh did not run - nothing to package"; exit 1; }

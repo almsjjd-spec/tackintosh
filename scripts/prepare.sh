@@ -91,6 +91,16 @@ EOF2
     done
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-logo.svg"
     install -Dm644 "$ASSETS/tackintosh-launchpad.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-launchpad.svg"
+    install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/tackintosh/tackintosh-logo.svg"
+    if command -v magick >/dev/null 2>&1; then
+        magick "$ASSETS/tackintosh-logo.svg" -background none -resize 256x256 "$AIR/usr/share/tackintosh/tackintosh-logo.png"
+    elif command -v convert >/dev/null 2>&1; then
+        convert "$ASSETS/tackintosh-logo.svg" -background none -resize 256x256 "$AIR/usr/share/tackintosh/tackintosh-logo.png"
+    else
+        warn "ImageMagick is unavailable - legacy PNG logo overrides will be skipped"
+    fi
+    install -Dm755 "$ASSETS/tackintosh-brand-icons.sh" "$AIR/usr/local/bin/tackintosh-brand-icons"
+    install -Dm644 "$ASSETS/tackintosh-brand-icons.hook" "$AIR/etc/pacman.d/hooks/54-tackintosh-brand-icons.hook"
 
     mkdir -p "$AIR/etc"
     echo "tackintosh" > "$AIR/etc/hostname"

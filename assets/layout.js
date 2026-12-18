@@ -112,6 +112,16 @@ if (TACKMENU !== LAUNCHER) {
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 safe(function () {
     tasks.currentConfigGroup = ["General"];
+    // Keep the order the user chooses and let a running window occupy its
+    // pinned launcher's position, instead of sorting icons alphabetically.
+    tasks.writeConfig("sortingStrategy", 1); // TaskManager::TasksModel::SortManual
+    tasks.writeConfig("launchInPlace", true);
+    tasks.writeConfig("separateLaunchers", false);
+    tasks.writeConfig("showToolTips", true); // Includes the small window previews.
+    tasks.writeConfig("showOnlyCurrentDesktop", false);
+    tasks.writeConfig("showOnlyCurrentActivity", false);
+    tasks.writeConfig("showOnlyCurrentScreen", false);
+    tasks.writeConfig("wheelEnabled", false);
     tasks.writeConfig("launchers", [
         "applications:org.kde.dolphin.desktop",
         "applications:firefox.desktop",
@@ -121,3 +131,25 @@ safe(function () {
         "applications:systemsettings.desktop"
     ]);
 });
+
+// The Icons-Only Task Manager already supplies the real dock behavior: launchers,
+// running-window grouping, drag reordering, context actions and hover previews.
+// Keep those interactions native instead of maintaining a second, competing app model.
+//
+// A real divider (not an invisible panel spacer) separates app launchers from
+// file utilities. The widget is reusable, so users can add more dividers later.
+if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
+    dock.addWidget("org.tackintosh.dockseparator");
+}
+
+// One Finder-style entry keeps recent items and Downloads together, rather than
+// cluttering the dock with three separate folder icons.
+if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
+    dock.addWidget("org.tackintosh.dockfinder");
+}
+
+// Trash stays a native Plasma applet so its full/empty state and empty-trash
+// confirmation follow KDE's file-management behavior.
+if (knownWidgetTypes.includes("org.kde.plasma.trash")) {
+    dock.addWidget("org.kde.plasma.trash");
+}

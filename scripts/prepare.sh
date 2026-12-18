@@ -188,6 +188,7 @@ step_packages() {
     local PKGS=(
         # desktop
         plasma-desktop sddm sddm-kcm kscreen powerdevil plasma-nm plasma-pa bluedevil bluez bluez-utils
+        kio-extras
         kde-gtk-config breeze-gtk xdg-desktop-portal-kde appmenu-gtk-module qt6-wayland qt6-tools
         # apps
         dolphin konsole geany ark gwenview spectacle firefox
@@ -704,6 +705,33 @@ step_launchpad() {
     LAUNCHER="org.tackintosh.launchpad"
 }
 
+# ---------------------------------------------------------------- Dock divider
+# A small visible separator for the app and file-utility sections of the dock.
+step_dock_separator() {
+    local SRC="$REPO/dockseparator/org.tackintosh.dockseparator"
+    if [ ! -f "$SRC/metadata.json" ] || [ ! -f "$SRC/contents/ui/main.qml" ]; then
+        warn "dock divider source is incomplete - skipping the custom divider"
+        return 0
+    fi
+    log "Adding the tackintosh dock divider"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.dockseparator"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+}
+
+# ---------------------------------------------------------------- Finder dock entry
+step_dock_finder() {
+    local SRC="$REPO/dockfinder/org.tackintosh.dockfinder"
+    if [ ! -f "$SRC/metadata.json" ] || [ ! -f "$SRC/contents/ui/main.qml" ]; then
+        warn "Finder dock applet source is incomplete - skipping it"
+        return 0
+    fi
+    log "Adding the unified Finder dock applet"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.dockfinder"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+}
+
 # ---------------------------------------------------------------- Control Center
 # A small panel applet for Wi-Fi, Bluetooth, brightness and sound controls.
 step_controlcenter() {
@@ -866,6 +894,8 @@ main() {
     step_packages
     step_stock_themes
     step_launchpad
+    step_dock_separator
+    step_dock_finder
     step_controlcenter
     step_tackmenu
     step_themes

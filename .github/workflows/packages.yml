@@ -21,11 +21,6 @@ on:
       - "scripts/build-mission-center.sh"
       - "scripts/sign-repo.sh"
 
-permissions:
-  contents: write
-  actions: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: publish-repo
@@ -33,6 +28,11 @@ concurrency:
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment:
@@ -68,26 +68,35 @@ jobs:
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build packages and sign every package archive
+      - name: Build package archives (without signing credentials)
+        run: |
+          mkdir -p repo-out
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -v "$GITHUB_WORKSPACE/repo-out:/repo-out" \
+            -e BUILD_MC="${{ steps.mc.outputs.build }}" \
+            archlinux:latest bash -c '
+              set -e
+              pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null
+              pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
+              bash /repo/scripts/build-tackintosh-packages.sh /repo-out "${{ github.repository }}"
+              bash /repo/scripts/build-desktop-package.sh /repo-out
+              if [ "$BUILD_MC" = 1 ]; then
+                bash /repo/scripts/build-mission-center.sh /repo-out \
+                  || echo "WARNING: Mission Center could not be built - it is left out this time"
+              fi
+              cd /repo-out
+              rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
+              repo-add tackintosh.db.tar.gz *.pkg.tar.zst
+            '
+
+      - name: Sign and verify package archives (isolated from package builds)
         env:
           SIGNING_KEY: ${{ secrets.TACKINTOSH_SIGNING_KEY }}
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -e BUILD_MC="${{ steps.mc.outputs.build }}" -e SIGNING_KEY archlinux:latest bash -c '
-            set -e
-            pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null
-            pacman -Syu --noconfirm --needed base-devel git sudo >/dev/null
-            bash /repo/scripts/build-tackintosh-packages.sh /repo/repo-out "${{ github.repository }}"
-            bash /repo/scripts/build-desktop-package.sh /repo/repo-out
-            if [ "$BUILD_MC" = 1 ]; then
-              bash /repo/scripts/build-mission-center.sh /repo/repo-out \
-                || echo "WARNING: Mission Center could not be built - it is left out this time"
-            fi
-            cd /repo/repo-out
-            rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
-            repo-add tackintosh.db.tar.gz *.pkg.tar.zst
-            bash /repo/scripts/sign-repo.sh /repo/repo-out /repo/packages/tackintosh-keyring
-          '
-          sudo chown -R "$USER" repo-out
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnupg
+          bash scripts/sign-repo.sh "$GITHUB_WORKSPACE/repo-out" "$GITHUB_WORKSPACE/packages/tackintosh-keyring"
 
       - name: Lay out the website
         run: |
@@ -150,6 +159,13 @@ jobs:
         if: steps.deploy.outcome == 'failure' && steps.deploy_retry.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+
+  cleanup-old-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - name: Remove the old "repo" release (the repository moved to GitHub Pages)
         env:
           GH_TOKEN: ${{ github.token }}

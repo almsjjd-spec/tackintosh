@@ -719,6 +719,19 @@ step_dock_separator() {
     cp -a "$SRC/." "$DST/"
 }
 
+# ---------------------------------------------------------------- Finder dock entry
+step_dock_finder() {
+    local SRC="$REPO/dockfinder/org.tackintosh.dockfinder"
+    if [ ! -f "$SRC/metadata.json" ] || [ ! -f "$SRC/contents/ui/main.qml" ]; then
+        warn "Finder dock applet source is incomplete - skipping it"
+        return 0
+    fi
+    log "Adding the unified Finder dock applet"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.dockfinder"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+}
+
 # ---------------------------------------------------------------- Control Center
 # A small panel applet for Wi-Fi, Bluetooth, brightness and sound controls.
 step_controlcenter() {
@@ -882,6 +895,7 @@ main() {
     step_stock_themes
     step_launchpad
     step_dock_separator
+    step_dock_finder
     step_controlcenter
     step_tackmenu
     step_themes

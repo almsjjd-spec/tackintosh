@@ -9,7 +9,7 @@ package = Path("scripts/build-desktop-package.sh").read_text()
 desktop_pkg = Path("desktop-package/PKGBUILD").read_text()
 tile = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml").read_text()
 metadata_path = Path("dockseparator/org.tackintosh.dockseparator/metadata.json")
-divider_qml = Path("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml")
+divider_qml = Path("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml").read_text()
 metadata = json.loads(metadata_path.read_text())
 
 assert 'tasks.writeConfig("sortingStrategy", 1)' in layout

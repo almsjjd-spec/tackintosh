@@ -162,11 +162,11 @@ function addDockFolderStack(url, icon) {
     return stack;
 }
 
-// Separate recent files from Downloads, just as Finder exposes both recent
-// items and the Downloads folder. KIO's recently-used worker is installed below.
-addDockFolderStack("recentlyused:/files/?limit=12", "document-open-recent");
-addDockFolderStack("recentlyused:/locations/?limit=8", "folder-open-recent");
-addDockFolderStack("file://" + userDataPath("downloads"), "folder-downloads");
+// One Finder-style entry keeps recent items and Downloads together, rather than
+// cluttering the dock with three separate folder icons.
+if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
+    dock.addWidget("org.tackintosh.dockfinder");
+}
 
 // A real divider (not an invisible panel spacer) separates app launchers from
 // file utilities. The widget is reusable, so users can add more dividers later.

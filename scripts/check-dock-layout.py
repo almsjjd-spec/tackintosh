@@ -38,7 +38,7 @@ assert finder_metadata["KPackageStructure"] == "Plasma/Applet"
 assert "org.tackintosh.dockfinder" in prepare
 assert "step_dock_finder" in prepare
 assert "dockfinder" in package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split('2>/dev/null', 1)[0]
-assert "org.tackintosh.dockfinder" in finder_qml
+assert 'Plasmoid.icon: "folder"' in finder_qml
 assert metadata["KPlugin"]["Id"] == "org.tackintosh.dockseparator"
 assert metadata["KPackageStructure"] == "Plasma/Applet"
 assert metadata["X-Plasma-API-Minimum-Version"] == "6.0"

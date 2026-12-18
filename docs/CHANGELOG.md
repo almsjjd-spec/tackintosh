@@ -58,3 +58,4 @@ HOW TO EDIT (this comment is not shown to users)
 ### Security
 - Software Update now sets up the tackintosh signing key by itself, so only correctly signed
   tackintosh packages are installed.
+- Package signing credentials are kept out of the package-build environment, reducing the risk of exposing the signing key during updates.

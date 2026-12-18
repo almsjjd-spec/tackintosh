@@ -112,6 +112,16 @@ if (TACKMENU !== LAUNCHER) {
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 safe(function () {
     tasks.currentConfigGroup = ["General"];
+    // Keep the order the user chooses and let a running window occupy its
+    // pinned launcher's position, instead of sorting icons alphabetically.
+    tasks.writeConfig("sortingStrategy", 1); // TaskManager::TasksModel::SortManual
+    tasks.writeConfig("launchInPlace", true);
+    tasks.writeConfig("separateLaunchers", true);
+    tasks.writeConfig("showToolTips", true); // Includes the small window previews.
+    tasks.writeConfig("showOnlyCurrentDesktop", false);
+    tasks.writeConfig("showOnlyCurrentActivity", false);
+    tasks.writeConfig("showOnlyCurrentScreen", false);
+    tasks.writeConfig("wheelEnabled", false);
     tasks.writeConfig("launchers", [
         "applications:org.kde.dolphin.desktop",
         "applications:firefox.desktop",

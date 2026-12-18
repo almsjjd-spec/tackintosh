@@ -10,6 +10,7 @@ on:
       - "desktop-package/**"
       - "assets/**"
       - "launchpad/**"
+      - "dockseparator/**"
       - "controlcenter/**"
       - "tackmenu/**"
       - "installer/**"

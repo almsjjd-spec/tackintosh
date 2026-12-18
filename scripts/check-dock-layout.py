@@ -15,6 +15,7 @@ assert 'tasks.writeConfig("sortingStrategy", 1)' in layout
 assert 'tasks.writeConfig("launchInPlace", true)' in layout
 assert 'tasks.writeConfig("showToolTips", true)' in layout
 assert '"recentlyused:/files/?limit=12"' in layout
+assert '"recentlyused:/locations/?limit=8"' in layout
 assert 'userDataPath("downloads")' in layout
 assert 'dock.addWidget("org.kde.plasma.trash")' in layout
 assert 'dock.addWidget("org.tackintosh.dockseparator")' in layout

@@ -97,7 +97,7 @@ fi
 sed -n 's/^SCALE=//p' "$REPO/assets/tackintosh-default-scale.sh" | head -n1 > "$D/scale"
 
 # ---- 3. the package
-n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu dockseparator desktop-package \
+n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu dockseparator dockfinder desktop-package \
         scripts/prepare.sh scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
 VER="1.0.${n:-0}"
 echo "$VER" > "$D/version"

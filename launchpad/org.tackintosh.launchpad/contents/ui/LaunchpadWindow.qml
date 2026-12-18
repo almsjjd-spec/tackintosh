@@ -195,7 +195,7 @@ Kicker.DashboardWindow {
     function dragMove(tile, px, py) {
         const p = tile.mapToItem(grid, px, py);
         dockDropActive = tile.key.indexOf("folder:") !== 0
-            && tile.mapToItem(rootItem, px, py).y >= rootItem.height - Kirigami.Units.gridUnit * 10;
+            && tile.mapToItem(root, px, py).y >= root.height - Kirigami.Units.gridUnit * 10;
         dragKey = tile.key;
         dragPoint = p;
         grid.dragging = true;

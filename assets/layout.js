@@ -116,7 +116,7 @@ safe(function () {
     // pinned launcher's position, instead of sorting icons alphabetically.
     tasks.writeConfig("sortingStrategy", 1); // TaskManager::TasksModel::SortManual
     tasks.writeConfig("launchInPlace", true);
-    tasks.writeConfig("separateLaunchers", true);
+    tasks.writeConfig("separateLaunchers", false);
     tasks.writeConfig("showToolTips", true); // Includes the small window previews.
     tasks.writeConfig("showOnlyCurrentDesktop", false);
     tasks.writeConfig("showOnlyCurrentActivity", false);

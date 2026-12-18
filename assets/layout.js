@@ -121,3 +121,50 @@ safe(function () {
         "applications:systemsettings.desktop"
     ]);
 });
+
+// The Icons-Only Task Manager already supplies the real dock behavior: launchers,
+// running-window grouping, drag reordering, context actions and hover previews.
+// Keep those interactions native instead of maintaining a second, competing app model.
+//
+// A Folder View applet in a panel is a compact folder icon that opens its full
+// representation as a popup. This gives the Dock native file handling and previews.
+function addDockFolderStack(url, icon) {
+    if (!knownWidgetTypes.includes("org.kde.plasma.folder")) {
+        return null;
+    }
+
+    var stack = dock.addWidget("org.kde.plasma.folder");
+    safe(function () {
+        stack.currentConfigGroup = ["General"];
+        stack.writeConfig("url", url);
+        stack.writeConfig("useCustomIcon", true);
+        stack.writeConfig("icon", icon);
+        stack.writeConfig("labelMode", 0);
+        stack.writeConfig("viewMode", 0);       // Icon grid, like a macOS stack.
+        stack.writeConfig("iconSize", 2);       // 48 px; fits the dock popup.
+        stack.writeConfig("previews", true);
+        stack.writeConfig("toolTips", false);
+        stack.writeConfig("sortMode", 4);       // Date.
+        stack.writeConfig("sortDesc", true);    // Newest first.
+        stack.writeConfig("sortDirsFirst", true);
+        stack.reloadConfig();
+    });
+    return stack;
+}
+
+// Separate recent files from Downloads, just as Finder exposes both recent
+// items and the Downloads folder. KIO's recently-used worker is installed below.
+addDockFolderStack("recentlyused:/files/?limit=12", "document-open-recent");
+addDockFolderStack("file://" + userDataPath("downloads"), "folder-downloads");
+
+// A real divider (not an invisible panel spacer) separates app launchers from
+// file utilities. The widget is reusable, so users can add more dividers later.
+if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
+    dock.addWidget("org.tackintosh.dockseparator");
+}
+
+// Trash stays a native Plasma applet so its full/empty state and empty-trash
+// confirmation follow KDE's file-management behavior.
+if (knownWidgetTypes.includes("org.kde.plasma.trash")) {
+    dock.addWidget("org.kde.plasma.trash");
+}

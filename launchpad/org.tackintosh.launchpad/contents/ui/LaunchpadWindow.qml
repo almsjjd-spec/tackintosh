@@ -62,6 +62,7 @@ Kicker.DashboardWindow {
     property point dragPoint: Qt.point(0, 0)
     // Bottom-edge drop target connecting Launchpad to Plasma's native Dock.
     property bool dockDropActive: false
+    property Item launchpadSurface: null
 
     // Where everything is drawn: the real layout, or, while dragging, the layout with a gap
     // opened where the dragged item would land (the other apps slide aside to show it).
@@ -195,7 +196,7 @@ Kicker.DashboardWindow {
     function dragMove(tile, px, py) {
         const p = tile.mapToItem(grid, px, py);
         dockDropActive = tile.key.indexOf("folder:") !== 0
-            && tile.mapToItem(root, px, py).y >= root.height - Kirigami.Units.gridUnit * 10;
+            && tile.mapToItem(launchpadSurface, px, py).y >= launchpadSurface.height - Kirigami.Units.gridUnit * 10;
         dragKey = tile.key;
         dragPoint = p;
         grid.dragging = true;
@@ -443,6 +444,7 @@ Kicker.DashboardWindow {
         id: rootItem
 
         anchors.fill: parent
+        Component.onCompleted: root.launchpadSurface = rootItem
 
         // Light text on a dark, blurred background.
         Kirigami.Theme.colorSet: Kirigami.Theme.Complementary

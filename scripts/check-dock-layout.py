@@ -26,7 +26,7 @@ assert '"recentlyused:/locations/?limit=30"' in finder_qml
 assert 'xdg-user-dir DOWNLOAD' in finder_qml
 assert "Recent Files" in finder_qml and "Recent Folders" in finder_qml and "Downloads" in finder_qml
 assert 'dock.addWidget("org.kde.plasma.trash")' in layout
-assert 'dock.addWidget("org.tackintosh.dockseparator")' in layout
+assert layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
 assert 'action.text = "Pin to Dock"' in tile
 assert "kio-extras" in prepare
 assert "'kio-extras'" in desktop_pkg

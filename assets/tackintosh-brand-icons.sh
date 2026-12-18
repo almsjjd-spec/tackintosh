@@ -34,7 +34,7 @@ for theme in /usr/share/icons/hicolor /usr/share/icons/WhiteSur*; do
                 ;;
         esac
     done < <(awk '
-        /^\\[[^]]+\\]$/ { section = substr($0, 2, length($0) - 2) }
+        /^\[[^]]+\]$/ { section = substr($0, 2, length($0) - 2) }
         /^Context=(Applications|Places)$/ { print section }
     ' "$index")
 done

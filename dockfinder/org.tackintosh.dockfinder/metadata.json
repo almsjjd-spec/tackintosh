@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh"
+            }
+        ],
+        "Category": "File Management",
+        "Description": "A single Finder-style menu for recent files, folders and Downloads",
+        "Icon": "folder",
+        "Id": "org.tackintosh.dockfinder",
+        "License": "GPL-2.0-or-later",
+        "Name": "Finder",
+        "Version": "1.0",
+        "Website": "https://github.com/almsjjd-spec/tackintosh"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -60,6 +60,8 @@ Kicker.DashboardWindow {
     property string dragKey: ""
     property int dragTarget: -1
     property point dragPoint: Qt.point(0, 0)
+    // Bottom-edge drop target connecting Launchpad to Plasma's native Dock.
+    property bool dockDropActive: false
 
     // Where everything is drawn: the real layout, or, while dragging, the layout with a gap
     // opened where the dragged item would land (the other apps slide aside to show it).
@@ -192,6 +194,8 @@ Kicker.DashboardWindow {
     // Keeps a dragged tile under the pointer and turns the page when it nears a side.
     function dragMove(tile, px, py) {
         const p = tile.mapToItem(grid, px, py);
+        dockDropActive = tile.key.indexOf("folder:") !== 0
+            && tile.mapToItem(rootItem, px, py).y >= rootItem.height - Kirigami.Units.gridUnit * 10;
         dragKey = tile.key;
         dragPoint = p;
         grid.dragging = true;
@@ -205,18 +209,32 @@ Kicker.DashboardWindow {
     function endDrag() {
         dragKey = "";
         dragTarget = -1;
+        dockDropActive = false;
         grid.dragging = false;
         grid.edge = 0;
     }
 
-    // Letting go: the item settles into the spot that was opened for it.
+    function pinToDock(key) {
+        if (key.indexOf("folder:") === 0 || !appsModel) return false;
+        for (let i = 0; i < keys.count; ++i) {
+            const entry = keys.objectAt(i);
+            if (!entry || entry.key !== key) continue;
+            const actions = entry.model && entry.model.actionList ? entry.model.actionList : [];
+            if (!Array.from(actions).some(action => action.actionId === "addToTaskManager")) return false;
+            return appsModel.trigger(i, "addToTaskManager", null) === true;
+        }
+        return false;
+    }
+
+    // Dropping on the bottom shelf uses Plasma's native pin action. Ordinary drops
+    // continue to use the Launchpad grid's existing animated gap/reorder behavior.
     function dropItem(key) {
         const target = dragTarget;
-        if (target >= 0) {
-            moveItem(key, target);
-        }
+        const pinned = dockDropActive && pinToDock(key);
+        if (!pinned && target >= 0) moveItem(key, target);
         endDrag();
         grid.snapTo(grid.currentPage);
+        if (pinned) Qt.callLater(() => root.interactionConcluded());
     }
 
     // ---- making a folder: right-click an empty part > New Folder, tick the apps, click Done
@@ -593,7 +611,7 @@ Kicker.DashboardWindow {
                                 width: root.cellW
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
-                                y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
+                                y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH - (root.dockDropActive ? Kirigami.Units.smallSpacing * 2 : 0)
                                 z: held ? 5 : 0
                                 // the dragged app is lifted a little and follows the pointer
                                 scale: held ? 1.12 : 1
@@ -646,7 +664,7 @@ Kicker.DashboardWindow {
                                 width: root.cellW
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
-                                y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
+                                y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH - (root.dockDropActive ? Kirigami.Units.smallSpacing * 2 : 0)
                                 z: held ? 5 : 0
                                 scale: held ? 1.12 : 1
                                 opacity: root.selecting ? 0.4 : (held ? 0.92 : 1)
@@ -795,6 +813,50 @@ Kicker.DashboardWindow {
                                 onLaunched: root.interactionConcluded()
                             }
                         }
+                    }
+                }
+            }
+
+            // The shelf fades in at the bottom while an app is dragged toward the Dock.
+            // Grid tiles lift together and their existing position Behaviors slide neighbors aside.
+            Rectangle {
+                id: dockDropShelf
+                z: 40
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Kirigami.Units.gridUnit * 3
+                width: dockDropRow.implicitWidth + Kirigami.Units.gridUnit * 3
+                height: dockDropRow.implicitHeight + Kirigami.Units.gridUnit * 1.5
+                radius: height / 2
+                color: Kirigami.Theme.backgroundColor
+                border.width: 1
+                border.color: Kirigami.Theme.textColor
+                border.opacity: 0.2
+                opacity: root.dockDropActive ? 1 : 0
+                scale: root.dockDropActive ? 1 : 0.94
+                visible: opacity > 0.01
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                }
+                Behavior on scale {
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+
+                RowLayout {
+                    id: dockDropRow
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.Icon {
+                        source: "list-add"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    }
+
+                    PlasmaComponents.Label {
+                        text: "Add to Dock"
+                        font.bold: true
                     }
                 }
             }

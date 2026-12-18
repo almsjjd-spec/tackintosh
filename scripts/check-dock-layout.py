@@ -21,15 +21,28 @@ assert 'tasks.writeConfig("separateLaunchers", false)' in layout
 assert 'tasks.writeConfig("showToolTips", true)' in layout
 assert 'dock.addWidget("org.tackintosh.dockfinder")' in layout
 assert "addDockFolderStack" not in layout
-assert '"recentlyused:/files/?limit=30"' in finder_qml
-assert '"recentlyused:/locations/?limit=30"' in finder_qml
+assert 'recentlyused:/files' in finder_qml
+assert 'recentlyused:/locations' in finder_qml
 assert 'xdg-user-dir DOWNLOAD' in finder_qml
 assert "Behavior on opacity" in finder_qml and "Behavior on scale" in finder_qml
 assert "Kirigami.Theme.backgroundColor" in finder_qml
 assert "Recent Files" in finder_qml and "Recent Folders" in finder_qml and "Downloads" in finder_qml
+assert "Folder.FolderModel" in finder_qml
+assert "Folder.ItemViewAdapter" in finder_qml
+assert "previews: true" in finder_qml
+assert "adapterIconSize: 128" in finder_qml
+assert "grid.currentItem" in finder_qml
+assert "recentFiles.run(index)" in finder_qml
+assert "This section is empty" in finder_qml
 assert 'dock.addWidget("org.kde.plasma.trash")' in layout
 assert layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
 assert 'action.text = "Pin to Dock"' in tile
+launchpad_window = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml").read_text()
+assert "dockDropActive" in launchpad_window
+assert "function pinToDock(key)" in launchpad_window
+assert 'appsModel.trigger(i, "addToTaskManager", null)' in launchpad_window
+assert '"Add to Dock"' in launchpad_window
+assert "Behavior on opacity" in launchpad_window
 assert "kio-extras" in prepare
 assert "'kio-extras'" in desktop_pkg
 assert "step_dock_separator" in prepare

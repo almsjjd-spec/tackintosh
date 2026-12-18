@@ -5,7 +5,6 @@ set -euo pipefail
 SVG=/usr/share/tackintosh/tackintosh-logo.svg
 PNG=/usr/share/tackintosh/tackintosh-logo.png
 [ -s "$SVG" ] || exit 0
-[ -s "$PNG" ] || exit 0
 
 APP_ICONS=(plasma kde kde-logo plasma-logo)
 PLACE_ICONS=(start-here start-here-kde start-here-kde-plasma distributor-logo distributor-logo-archlinux archlinux archlinux-logo)
@@ -20,13 +19,13 @@ for theme in /usr/share/icons/hicolor /usr/share/icons/WhiteSur*; do
     while IFS= read -r directory; do
         [ -n "$directory" ] || continue
         case "$directory" in
-            apps/*)
+            */apps|apps)
                 mkdir -p "$theme/$directory"
                 for name in "${APP_ICONS[@]}" "${PLACE_ICONS[@]}"; do
                     install -m644 "$SVG" "$theme/$directory/$name.svg"
                 done
                 ;;
-            places/*)
+            */places|places)
                 mkdir -p "$theme/$directory"
                 for name in "${PLACE_ICONS[@]}" "${APP_ICONS[@]}"; do
                     install -m644 "$SVG" "$theme/$directory/$name.svg"
@@ -43,7 +42,9 @@ done
 # after its transactions so system-information tools using the fixed paths are branded too.
 for name in archlinux-logo archlinux; do
     install -Dm644 "$SVG" "/usr/share/pixmaps/$name.svg"
-    install -Dm644 "$PNG" "/usr/share/pixmaps/$name.png"
+    if [ -s "$PNG" ]; then
+        install -Dm644 "$PNG" "/usr/share/pixmaps/$name.png"
+    fi
 done
 
 for theme in /usr/share/icons/hicolor /usr/share/icons/WhiteSur*; do

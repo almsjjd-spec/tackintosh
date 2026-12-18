@@ -11,6 +11,7 @@ on:
       - "assets/**"
       - "launchpad/**"
       - "dockseparator/**"
+      - "dockfinder/**"
       - "controlcenter/**"
       - "tackmenu/**"
       - "installer/**"

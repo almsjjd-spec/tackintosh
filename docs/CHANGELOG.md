@@ -21,6 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Added
+- Launchpad: right-clicking an app now labels Plasma's existing pin action **Pin to Dock**, making the action clearer in tackintosh.
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
 - **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is shown as unavailable.

@@ -65,6 +65,8 @@ check "Local Markdown links" python scripts/check-doc-links.py
 
 check "Changelog format (What's New in Software Update)" python scripts/check-changelog.py
 
+check "Dock and Launchpad integration wiring" python scripts/check-dock-layout.py
+
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"
     exit 1

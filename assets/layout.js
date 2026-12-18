@@ -136,16 +136,16 @@ safe(function () {
 // running-window grouping, drag reordering, context actions and hover previews.
 // Keep those interactions native instead of maintaining a second, competing app model.
 //
-// One Finder-style entry keeps recent items and Downloads together, rather than
-// cluttering the dock with three separate folder icons.
-if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
-    dock.addWidget("org.tackintosh.dockfinder");
-}
-
 // A real divider (not an invisible panel spacer) separates app launchers from
 // file utilities. The widget is reusable, so users can add more dividers later.
 if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
     dock.addWidget("org.tackintosh.dockseparator");
+}
+
+// One Finder-style entry keeps recent items and Downloads together, rather than
+// cluttering the dock with three separate folder icons.
+if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
+    dock.addWidget("org.tackintosh.dockfinder");
 }
 
 // Trash stays a native Plasma applet so its full/empty state and empty-trash

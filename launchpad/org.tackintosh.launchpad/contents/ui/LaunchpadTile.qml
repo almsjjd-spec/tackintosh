@@ -83,7 +83,15 @@ MouseArea {
         const own = (model && model.hasActionList === true) ? model.actionList : null;
         if (own && own.length > 0) {
             list.push({ type: "separator" });
-            Array.from(own).forEach(a => list.push(a));
+            Array.from(own).forEach(a => {
+                // The Launchpad is paired with the dock, so use the same action Plasma
+                // provides for pinning while presenting tackintosh's user-facing wording.
+                const action = Object.assign({}, a);
+                if (action.actionId === "addToTaskManager") {
+                    action.text = "Pin to Dock";
+                }
+                list.push(action);
+            });
         }
         if (extraActions && extraActions.length > 0) {
             list.push({ type: "separator" });

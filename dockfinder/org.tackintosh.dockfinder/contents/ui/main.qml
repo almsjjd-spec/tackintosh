@@ -93,19 +93,15 @@ PlasmoidItem {
             Layout.fillWidth: true
             text: "Downloads"
             icon.name: "folder-download"
-            onClicked: commands.connectSource("xdg-user-dir DOWNLOAD")
+            onClicked: {
+                root.expanded = false;
+                commands.connectSource("xdg-user-dir DOWNLOAD");
+            }
         }
 
         Kirigami.Separator {
             Layout.fillWidth: true
             Layout.bottomMargin: Kirigami.Units.smallSpacing
-        }
-
-        PlasmaComponents3.ItemDelegate {
-            Layout.fillWidth: true
-            text: "Home"
-            icon.name: "user-home"
-            onClicked: root.openLocation("~")
         }
     }
 }

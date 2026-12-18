@@ -53,7 +53,7 @@ PlasmoidItem {
             if (source === "xdg-user-dir DOWNLOAD") {
                 const path = String(data["stdout"] ?? "").trim();
                 if (path.length > 0) {
-                    root.downloadsUrl = "file://" + encodeURI(path);
+                    root.downloadsUrl = path;
                     if (root.activeSection === "downloads") {
                         recentFiles.url = root.downloadsUrl;
                     }
@@ -67,8 +67,7 @@ PlasmoidItem {
         id: recentFiles
         url: "recentlyused:/files"
         previews: true
-        sortMode: 0
-        sortDesc: true
+        sortMode: -1
         sortDirsFirst: false
         showHiddenFiles: false
     }
@@ -149,10 +148,9 @@ PlasmoidItem {
 
                 Item { Layout.fillWidth: true }
 
-                PlasmaComponents3.ToolButton {
-                    icon.name: "folder-open"
+                PlasmaComponents3.Button {
                     text: "Open in Dolphin"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
+                    icon.name: "folder-open"
                     onClicked: {
                         root.expanded = false;
                         Qt.openUrlExternally(recentFiles.url);

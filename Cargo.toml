@@ -1,0 +1,31 @@
+[package]
+name = "tackintosh-shell"
+version = "0.1.0"
+edition = "2021"
+description = "Tackintosh desktop shell, Launchpad, and TackMenu in Rust for KWin Wayland on Arch Linux"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "tackintosh-shell"
+path = "src/main.rs"
+
+[[bin]]
+name = "tackintosh-settings"
+path = "src/bin/settings.rs"
+
+[dependencies]
+# Aligned to Arch Linux system libraries: gtk4 4.24.2, gtk4-layer-shell 1.3.0
+gtk4 = { version = "0.9", features = ["v4_12"] }
+gtk4-layer-shell = "0.4"
+tokio = { version = "1", features = ["full"] }
+async-channel = "2"
+futures-util = "0.3"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+freedesktop-desktop-entry = "0.7"
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+dirs = "5"
+meval = "0.2"
+notify = "6"
+xattr = "1"

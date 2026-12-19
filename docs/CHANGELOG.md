@@ -46,6 +46,7 @@ HOW TO EDIT (this comment is not shown to users)
   rename a folder at any time: right-click it, or click its name while it is open.
 
 ### Fixed
+- Updates no longer stop with a "hook ... invalid value Reinstall" error. The system logo restore step had one invalid setting that made the package manager refuse every update; it is removed.
 - Launchpad: letting go of an app after dragging it no longer opens it.
 - Software Update could fail to check for updates on computers that still had leftover data from
   an older update setup. This is fixed.

@@ -23,13 +23,15 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
-- **Control Center:** a core part of the tackintosh desktop, with Wi-Fi and Bluetooth radio switches, display brightness and sound controls in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel. Missing hardware is hidden.
+- **Control Center:** a core part of the tackintosh desktop, in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel.
+- **About This tackintosh:** the first item in the tackintosh menu. It shows your computer's model, processor, graphics, memory, name and tackintosh version, with a **More Info** button for the full system details.
 
 ### Changed
-- **Control Center** redesigned like the Mac one: round Wi-Fi and Bluetooth tiles, Dark Mode and
-  Do Not Disturb switches, and thick Display and Sound sliders. Tap the speaker to mute, and
-  controls your computer doesn't have are hidden instead of greyed out. The top-bar icon is now
-  the two-toggle icon instead of a gear, placed just left of the clock, as on a Mac.
+- **Control Center** now looks like the Mac one: Wi-Fi, Bluetooth and Dark Mode in one card, Focus
+  (Do Not Disturb) with Overview and Displays shortcuts, Display and Sound sliders, a Now Playing
+  card with play/pause and next, and a button for System Settings. Controls your computer doesn't
+  have, such as Bluetooth or screen brightness on a desktop PC, stay in place but are greyed out.
+  The popup has one fixed size and can no longer be resized by dragging.
 - **Top bar** now follows the Mac more closely: a search magnifier (opens search) sits next to the
   Control Center, and the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
 - System branding: KDE/Plasma and Arch distribution logos are replaced with the tackintosh logo in supported desktop icon locations and system information tools.

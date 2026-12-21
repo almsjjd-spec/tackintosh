@@ -21,7 +21,8 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Drag an app across the Launchpad grid, also towards the edge to change page; confirm the other icons glide smoothly aside to open the spot where it will land, do not flicker along cell borders, and that letting go puts it there.
 - [ ] Right-click an empty part of Launchpad; confirm New Folder and Sort By are listed. Choose New Folder, tick several apps, click Done; confirm the folder appears where the first ticked app was and opens with its name ready to type. Confirm Cancel and Esc change nothing, and that dragging one app onto another no longer makes a folder.
 - [ ] Add another app to an existing folder (right-click an app > Add to Folder), remove an app, rename and dissolve the folder, then close and reopen Launchpad to confirm the saved layout persists.
-- [ ] Check Control Center Wi-Fi and Bluetooth radio switches, brightness and volume sliders, mute, refresh and System Settings access.
+- [ ] Check Control Center Wi-Fi and Bluetooth radio switches, brightness and volume sliders, mute, Focus, Overview, Displays, Now Playing (play/pause, next) and System Settings access. Confirm the popup cannot be resized by dragging its edges.
+- [ ] Open **About This tackintosh** from the logo menu on a desktop and a laptop: model, vendor, processor, graphics, memory, name and version are correct, the window cannot be resized, and **More Info** opens System Settings.
 - [ ] Check Control Center with missing Wi-Fi, Bluetooth, brightness or audio hardware; unavailable controls should be disabled rather than appearing to work.
 - [ ] Check common applications, including GTK and Qt applications.
 - [ ] Check display scaling, screen locking, logout, shutdown and restart.

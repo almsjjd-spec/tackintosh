@@ -1,14 +1,14 @@
 /*
     tackintosh Control Center: quick access to common desktop controls.
     It uses the same Plasma executable data engine already used by tackintosh menu.
-    All commands are fixed system utilities; slider values are rounded and clamped.
+    Commands are fixed system utilities; slider values are rounded and clamped, and media
+    player names are checked before they are put into a command.
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as P5Support
 
@@ -18,9 +18,12 @@ PlasmoidItem {
     Plasmoid.icon: "preferences-system"
     toolTipMainText: "Control Center"
     toolTipSubText: "Quick system controls"
+    hideOnWindowDeactivate: true
 
     property bool wifiAvailable: false
     property bool wifiEnabled: false
+    property string wifiName: ""
+    property bool ethernetConnected: false
     property bool bluetoothAvailable: false
     property bool bluetoothEnabled: false
     property bool brightnessAvailable: false
@@ -29,11 +32,81 @@ PlasmoidItem {
     property bool darkMode: true
     property int brightness: 50
     property int volume: 50
+
+    property string player: ""
+    property bool playing: false
+    property string trackTitle: ""
+    property string trackArtist: ""
+    property string trackArt: ""
+    property var playerStatus: ({})
+
     readonly property var dnd: dndLoader.status === Loader.Ready ? dndLoader.item : null
+    readonly property string mprisPrefix: "org.mpris.MediaPlayer2."
+    readonly property string playerPath: " /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player "
 
     Loader {
         id: dndLoader
         source: "DndSettings.qml"
+    }
+
+    // busctl wraps values in {"type", "data"} objects, sometimes inside arrays. These two
+    // helpers read through that wrapping.
+    function leaf(v) {
+        if (typeof v === "string") return v;
+        if (Array.isArray(v)) return v.length ? leaf(v[0]) : "";
+        if (v && typeof v === "object") return "data" in v ? leaf(v.data) : "";
+        return "";
+    }
+
+    function find(obj, key) {
+        if (!obj || typeof obj !== "object") return undefined;
+        if (!Array.isArray(obj) && key in obj) return obj[key];
+        for (const k in obj) {
+            const found = find(obj[k], key);
+            if (found !== undefined) return found;
+        }
+        return undefined;
+    }
+
+    function parseJson(text) {
+        try { return JSON.parse(text); } catch (e) { return undefined; }
+    }
+
+    function validPlayer(name) {
+        return /^org\.mpris\.MediaPlayer2\.[A-Za-z0-9._-]+$/.test(name);
+    }
+
+    // Prefers a player that is playing, then one that is paused, then any other.
+    function pickPlayer() {
+        let best = "";
+        let rank = -1;
+        for (const name in root.playerStatus) {
+            const status = root.playerStatus[name];
+            const r = status === "Playing" ? 2 : status === "Paused" ? 1 : 0;
+            if (r > rank) { rank = r; best = name; }
+        }
+        if (best !== root.player) {
+            root.player = best;
+            root.trackTitle = root.trackArtist = root.trackArt = "";
+        }
+        root.playing = best !== "" && root.playerStatus[best] === "Playing";
+        if (best !== "") {
+            run("busctl --user --json=short get-property " + best + root.playerPath + "Metadata");
+        }
+    }
+
+    function readWifiAndEthernet(output) {
+        let wifi = "";
+        let ethernet = false;
+        for (const line of output.split(/\r?\n/)) {
+            const cut = line.lastIndexOf(":");
+            if (cut < 0) continue;
+            const type = line.slice(cut + 1);
+            if (type === "802-11-wireless" || type === "wifi") wifi = line.slice(0, cut).replace(/\\:/g, ":");
+            else if (type === "802-3-ethernet" || type === "ethernet") ethernet = true;
+        }
+        root.wifiName = wifi;
+        root.ethernetConnected = ethernet;
     }
 
     P5Support.DataSource {
@@ -47,6 +120,8 @@ PlasmoidItem {
                 root.wifiAvailable = output.split(/\r?\n/).some(type => type.trim() === "wifi");
             } else if (source === "nmcli radio wifi") {
                 root.wifiEnabled = output === "enabled";
+            } else if (source === "nmcli -t -f NAME,TYPE connection show --active") {
+                root.readWifiAndEthernet(output);
             } else if (source === "bluetoothctl show") {
                 const powered = output.match(/Powered:\s+(yes|no)/i);
                 root.bluetoothAvailable = powered !== null;
@@ -66,6 +141,31 @@ PlasmoidItem {
                 if (match) root.volume = Math.max(0, Math.min(100, Math.round(Number(match[1]) * 100)));
             } else if (source === "kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage") {
                 root.darkMode = output.toLowerCase().indexOf("dark") !== -1;
+            } else if (source === "busctl --user --no-legend list") {
+                const names = output.split(/\r?\n/).map(line => line.split(/\s+/)[0])
+                    .filter(name => name.indexOf(root.mprisPrefix) === 0 && root.validPlayer(name));
+                const known = {};
+                for (const name of names) known[name] = root.playerStatus[name] ?? "";
+                root.playerStatus = known;
+                if (names.length === 0) root.pickPlayer();
+                for (const name of names) {
+                    root.run("busctl --user --json=short get-property " + name + root.playerPath + "PlaybackStatus");
+                }
+            } else if (source.indexOf("busctl --user --json=short get-property ") === 0) {
+                const name = source.split(" ")[4];
+                if (source.endsWith(" PlaybackStatus") && root.validPlayer(name)) {
+                    const status = root.leaf(root.parseJson(output));
+                    const next = Object.assign({}, root.playerStatus);
+                    next[name] = status;
+                    root.playerStatus = next;
+                    root.pickPlayer();
+                } else if (source.endsWith(" Metadata") && name === root.player) {
+                    const meta = root.parseJson(output);
+                    root.trackTitle = root.leaf(root.find(meta, "xesam:title"));
+                    root.trackArtist = root.leaf(root.find(meta, "xesam:artist"));
+                    const art = root.leaf(root.find(meta, "mpris:artUrl"));
+                    root.trackArt = /^(file|https?):\/\//.test(art) ? art : "";
+                }
             }
             disconnectSource(source);
         }
@@ -78,10 +178,12 @@ PlasmoidItem {
     function refresh() {
         run("nmcli -t -f TYPE device status");
         run("nmcli radio wifi");
+        run("nmcli -t -f NAME,TYPE connection show --active");
         run("bluetoothctl show");
         run("brightnessctl -m");
         run("wpctl get-volume @DEFAULT_AUDIO_SINK@");
         run("kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage");
+        run("busctl --user --no-legend list");
         if (dnd) dnd.reload();
     }
 
@@ -112,6 +214,30 @@ PlasmoidItem {
     function toggleMute() {
         root.muted = !root.muted;
         run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle");
+    }
+
+    function playPause() {
+        if (!validPlayer(root.player)) return;
+        root.playing = !root.playing;
+        run("busctl --user call " + root.player + root.playerPath + "PlayPause");
+    }
+
+    function nextTrack() {
+        if (validPlayer(root.player)) run("busctl --user call " + root.player + root.playerPath + "Next");
+    }
+
+    // Opens a settings page or tool after the popup has closed.
+    function openLater(command) {
+        root.expanded = false;
+        launcher.command = command;
+        launcher.restart();
+    }
+
+    Timer {
+        id: launcher
+        property string command: ""
+        interval: 250
+        onTriggered: root.run(command)
     }
 
     // Keep the tiles honest while the panel is open (for example if Wi-Fi is switched elsewhere).
@@ -150,256 +276,7 @@ PlasmoidItem {
         }
     }
 
-    // A round icon button plus two lines of text, like the tiles in the macOS Control Center.
-    component Tile: Rectangle {
-        id: tile
-        property string iconName
-        property string title
-        property string subtitle
-        property bool active: false
-        signal clicked()
-
-        Layout.fillWidth: true
-        implicitHeight: Kirigami.Units.gridUnit * 3.4
-        radius: Kirigami.Units.gridUnit * 0.8
-        color: Qt.alpha(Kirigami.Theme.textColor, tileArea.containsMouse ? 0.14 : 0.08)
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing * 2
-            spacing: Kirigami.Units.smallSpacing * 2
-
-            Rectangle {
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 2.2
-                Layout.preferredHeight: Layout.preferredWidth
-                radius: width / 2
-                color: tile.active ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.16)
-
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Kirigami.Units.iconSizes.smallMedium
-                    height: width
-                    source: tile.iconName
-                    isMask: true
-                    color: tile.active ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    text: tile.title
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    text: tile.subtitle
-                    opacity: 0.7
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    elide: Text.ElideRight
-                }
-            }
-        }
-
-        MouseArea {
-            id: tileArea
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: tile.clicked()
-        }
-    }
-
-    // A thick rounded slider with its icon inside. Tapping the icon emits iconClicked().
-    component BigSlider: Item {
-        id: slider
-        property string iconName
-        property real from: 0
-        property real to: 100
-        property real value: 0
-        property bool dimmed: false
-        signal moved(real value)
-        signal iconClicked()
-
-        readonly property real shown: area.pressed ? area.dragValue : slider.value
-
-        Layout.fillWidth: true
-        implicitHeight: Kirigami.Units.gridUnit * 2.4
-
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
-            clip: true
-
-            Rectangle {
-                width: Math.max(parent.height, parent.width * (slider.shown - slider.from) / (slider.to - slider.from))
-                height: parent.height
-                radius: height / 2
-                color: slider.dimmed ? Qt.alpha(Kirigami.Theme.textColor, 0.35) : Kirigami.Theme.textColor
-                opacity: slider.dimmed ? 1 : 0.9
-            }
-        }
-
-        Kirigami.Icon {
-            x: (parent.height - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: Kirigami.Units.iconSizes.smallMedium
-            height: width
-            source: slider.iconName
-            isMask: true
-            color: Kirigami.Theme.backgroundColor
-        }
-
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            property real dragValue: slider.value
-            property bool onIcon: false
-
-            function update(mouseX) {
-                const span = Math.max(1, width - height);
-                const ratio = Math.max(0, Math.min(1, (mouseX - height / 2) / span));
-                dragValue = slider.from + ratio * (slider.to - slider.from);
-                slider.moved(dragValue);
-            }
-            onPressed: mouse => {
-                onIcon = mouse.x < height && slider.iconName !== "";
-                dragValue = slider.value;
-                if (!onIcon) update(mouse.x);
-            }
-            onPositionChanged: mouse => {
-                if (pressed && !onIcon) update(mouse.x);
-            }
-            onReleased: mouse => {
-                if (onIcon && mouse.x < height) slider.iconClicked();
-                onIcon = false;
-            }
-        }
-    }
-
-    fullRepresentation: ColumnLayout {
-        id: panel
-        spacing: Kirigami.Units.smallSpacing * 2
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 19
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 19
-        Layout.minimumHeight: implicitHeight
-        Layout.preferredHeight: implicitHeight
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: Kirigami.Units.smallSpacing * 2
-            rowSpacing: Kirigami.Units.smallSpacing * 2
-            visible: root.wifiAvailable || root.bluetoothAvailable
-
-            Tile {
-                visible: root.wifiAvailable
-                iconName: "network-wireless-symbolic"
-                title: "Wi-Fi"
-                subtitle: root.wifiEnabled ? "On" : "Off"
-                active: root.wifiEnabled
-                onClicked: root.toggleWifi()
-            }
-            Tile {
-                visible: root.bluetoothAvailable
-                iconName: "bluetooth-symbolic"
-                title: "Bluetooth"
-                subtitle: root.bluetoothEnabled ? "On" : "Off"
-                active: root.bluetoothEnabled
-                onClicked: root.toggleBluetooth()
-            }
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: Kirigami.Units.smallSpacing * 2
-            rowSpacing: Kirigami.Units.smallSpacing * 2
-
-            Tile {
-                iconName: "weather-clear-night-symbolic"
-                title: "Dark Mode"
-                subtitle: root.darkMode ? "On" : "Off"
-                active: root.darkMode
-                onClicked: root.setDarkMode(!root.darkMode)
-            }
-            Tile {
-                visible: root.dnd !== null
-                iconName: "notifications-disabled-symbolic"
-                title: "Do Not Disturb"
-                subtitle: root.dnd && root.dnd.inhibited ? "On" : "Off"
-                active: root.dnd !== null && root.dnd.inhibited
-                onClicked: root.dnd.toggle()
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            visible: root.brightnessAvailable
-            radius: Kirigami.Units.gridUnit * 0.8
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
-            implicitHeight: displayColumn.implicitHeight + Kirigami.Units.smallSpacing * 4
-
-            ColumnLayout {
-                id: displayColumn
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing * 2
-                spacing: Kirigami.Units.smallSpacing
-
-                PlasmaComponents.Label {
-                    text: "Display"
-                    font.weight: Font.DemiBold
-                }
-                BigSlider {
-                    iconName: "display-brightness-symbolic"
-                    from: 1
-                    value: root.brightness
-                    onMoved: v => root.setBrightness(v)
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            visible: root.volumeAvailable
-            radius: Kirigami.Units.gridUnit * 0.8
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
-            implicitHeight: soundColumn.implicitHeight + Kirigami.Units.smallSpacing * 4
-
-            ColumnLayout {
-                id: soundColumn
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing * 2
-                spacing: Kirigami.Units.smallSpacing
-
-                PlasmaComponents.Label {
-                    text: root.muted ? "Sound (muted)" : "Sound"
-                    font.weight: Font.DemiBold
-                }
-                BigSlider {
-                    iconName: root.muted || root.volume === 0 ? "audio-volume-muted-symbolic"
-                            : root.volume < 34 ? "audio-volume-low-symbolic"
-                            : root.volume < 67 ? "audio-volume-medium-symbolic" : "audio-volume-high-symbolic"
-                    value: root.volume
-                    dimmed: root.muted
-                    onMoved: v => root.setVolume(v)
-                    onIconClicked: root.toggleMute()
-                }
-            }
-        }
-
-        PlasmaComponents.ItemDelegate {
-            Layout.fillWidth: true
-            text: "System Settings…"
-            icon.name: "preferences-system-symbolic"
-            onClicked: {
-                root.expanded = false;
-                root.run("systemsettings");
-            }
-        }
+    fullRepresentation: Panel {
+        cc: root
     }
 }

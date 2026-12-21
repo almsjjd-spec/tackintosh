@@ -1,6 +1,7 @@
 /*
     tackintosh menu: the logo in the top-left corner. Clicking it opens a small menu with
-    System Settings, Software Update, Sleep, Restart, Shut Down, Lock Screen and Log Out, like the Apple menu.
+    About This tackintosh, System Settings, Software Update, Sleep, Restart, Shut Down, Lock Screen
+    and Log Out, like the Apple menu.
     The power actions use Plasma's own session manager, so they show the normal
     "are you sure?" screen before anything happens.
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -37,6 +38,17 @@ PlasmoidItem {
 
     function run(cmd) {
         runner.connectSource(cmd);
+    }
+
+    // The About window is only loaded the first time it is opened.
+    Loader {
+        id: about
+        active: false
+        source: "AboutWindow.qml"
+        function open() {
+            active = true;
+            if (item) item.open();
+        }
     }
 
     function choose(action) {
@@ -78,6 +90,12 @@ PlasmoidItem {
             Layout.bottomMargin: Kirigami.Units.smallSpacing
         }
 
+        Entry {
+            text: "About This tackintosh"
+            icon.name: "help-about"
+            onClicked: root.choose(() => about.open())
+        }
+        Divider {}
         Entry {
             text: "System Settings"
             icon.name: "preferences-system"

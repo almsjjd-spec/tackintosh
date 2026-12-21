@@ -22,7 +22,8 @@ ColumnLayout {
     readonly property bool dark: Kirigami.Theme.textColor.hslLightness > 0.5
     readonly property color cardColor: dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.6)
     readonly property color discColor: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.12)
-    readonly property color focusColor: "#5e5ce6"
+    readonly property color accentColor: "#14808a"
+    readonly property color focusColor: "#ff7f62"
     readonly property color noteColor: "#ff375f"
 
     function icon(name) {
@@ -46,7 +47,7 @@ ColumnLayout {
     component Disc: Rectangle {
         property string name
         property bool active: false
-        property color activeColor: Kirigami.Theme.highlightColor
+        property color activeColor: panel.accentColor
         implicitWidth: panel.unit * 1.9
         implicitHeight: implicitWidth
         radius: width / 2

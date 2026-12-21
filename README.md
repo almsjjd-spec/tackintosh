@@ -16,8 +16,8 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - The Launchpad launcher, drag-to-rearrange, folders and right-click menus added
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
-- Top bar with a logo menu, window menus, system tray and clock
-- Control Center as a core part of the desktop: Wi-Fi, Bluetooth, brightness and sound controls in the top bar. New installations include it by default; existing systems receive it automatically through Software Update while keeping their custom panel layout.
+- Top bar with a logo menu (including About This tackintosh), window menus, system tray and clock
+- Control Center as a core part of the desktop: Wi-Fi, Bluetooth, Dark Mode, Focus, brightness, sound and Now Playing controls in the top bar. New installations include it by default; existing systems receive it automatically through Software Update while keeping their custom panel layout.
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code

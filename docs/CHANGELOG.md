@@ -20,6 +20,9 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Security
+- Software Update now stops without installing anything if package signature checking cannot be turned on.
+
 ### Added
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.

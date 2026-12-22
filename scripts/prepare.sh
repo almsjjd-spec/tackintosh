@@ -761,21 +761,20 @@ step_desktop_and_services() {
     sed -i -e "s|@LAUNCHER@|${LAUNCHER}|" -e "s|@TACKMENU@|${TACKMENU:-$LAUNCHER}|" -e "s|@PANEL_OPACITY@|${BOOT_OPACITY}|g" \
         "$AIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/layout.js"
 
-    # Login screen
-    mkdir -p "$AIR/etc/sddm.conf.d" "$AIR/usr/share/sddm/themes/breeze"
+    # Login screen. The theme is also packaged by build-desktop-package.sh for installed systems.
+    mkdir -p "$AIR/etc/sddm.conf.d" "$AIR/usr/share/sddm/themes"
+    install -d "$AIR/usr/share/sddm/themes/tackintosh"
+    cp -a "$REPO/sddm/tackintosh/." "$AIR/usr/share/sddm/themes/tackintosh/"
     cat > "$AIR/etc/sddm.conf.d/10-tackintosh.conf" <<EOF
 [Autologin]
 User=liveuser
 Session=${SESSION_FILE}
 
 [Theme]
-Current=breeze
+Current=tackintosh
 EOF
-    cat > "$AIR/usr/share/sddm/themes/breeze/theme.conf.user" <<'EOF'
-[General]
-background=/usr/share/backgrounds/tackintosh/tackintosh.jpg
-type=image
-EOF
+    install -Dm755 "$REPO/sddm/tackintosh-theme.sh" "$AIR/usr/bin/tackintosh-sddm-theme"
+    install -Dm644 "$REPO/sddm/90-tackintosh-sddm-theme.hook" "$AIR/usr/share/libalpm/hooks/90-tackintosh-sddm-theme.hook"
 
     # Live user + services
     install -Dm644 "$ASSETS/tackintosh-liveuser.service" "$AIR/etc/systemd/system/tackintosh-liveuser.service"

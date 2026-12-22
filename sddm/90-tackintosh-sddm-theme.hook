@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = tackintosh-desktop
+
+[Action]
+Description = Select the tackintosh login theme when the default is still active
+When = PostTransaction
+Exec = /usr/bin/tackintosh-sddm-theme

@@ -33,6 +33,8 @@ pacman -S --noconfirm --needed tackintosh-keyring \
     || fail "The Tackintosh signing key could not be installed. Check the repository connection and try again."
 /usr/lib/tackintosh-update/repo-setup \
     || fail "Tackintosh package-signature verification could not be enabled."
+pacman-conf --repo=tackintosh SigLevel 2>/dev/null | grep -x 'PackageRequired' >/dev/null \
+    || fail "Package signature checking could not be turned on, so nothing was installed. Please report this."
 
 # The Arch keyring goes first, so packages signed with new Arch keys are accepted.
 if pacman -Qu archlinux-keyring >/dev/null 2>&1; then

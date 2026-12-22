@@ -13,7 +13,7 @@
         "Id": "org.tackintosh.controlcenter",
         "License": "GPL-2.0-or-later",
         "Name": "Control Center",
-        "Version": "0.2",
+        "Version": "0.3",
         "Website": "https://github.com/almsjjd-spec/tackintosh"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

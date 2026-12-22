@@ -69,7 +69,7 @@ save_to_cache() {
 }
 
 # The installer (Calamares) is not in Arch's normal repositories, so build it from the AUR.
-# If that fails, the ISO is still built, just without the installer.
+# If that fails, the build stops.
 if reason="$(cached_ok calamares)"; then
     mkdir -p "$LOCAL"
     cp "$PKGCACHE"/calamares-[0-9]*.pkg.tar.* "$LOCAL/"
@@ -81,14 +81,14 @@ else
         save_to_cache calamares
     else
         {
-            echo "[tackintosh] WARNING: the installer could not be built. Last 40 lines of its log:"
+            echo "[tackintosh] ERROR: the installer could not be built. Last 40 lines of its log:"
             tail -n 40 "$OUT/logs/calamares-build.log"
         } | tee -a "$REPORT"
-        rm -rf "$LOCAL"
+        exit 1
     fi
 fi
 
-# The task manager (Mission Center) also comes from the AUR. If it fails, the ISO is still built.
+# The task manager (Mission Center) also comes from the AUR. If it fails, the build stops.
 if reason="$(cached_ok mission-center)"; then
     mkdir -p "$LOCAL"
     cp "$PKGCACHE"/mission-center-[0-9]*.pkg.tar.* "$LOCAL/"
@@ -100,9 +100,10 @@ else
         save_to_cache mission-center
     else
         {
-            echo "[tackintosh] WARNING: the task manager could not be built. Last 30 lines of its log:"
+            echo "[tackintosh] ERROR: the task manager could not be built. Last 30 lines of its log:"
             tail -n 30 "$OUT/logs/mission-center-build.log"
         } | tee -a "$REPORT"
+        exit 1
     fi
 fi
 
@@ -113,9 +114,10 @@ if bash "$REPO/scripts/build-tackintosh-packages.sh" "$LOCAL" "${TACK_GITHUB_REP
     log "tackintosh packages built: $(cd "$LOCAL" && ls tackintosh-*.pkg.tar.* | tr '\n' ' ')"
 else
     {
-        echo "[tackintosh] WARNING: tackintosh's own packages could not be built. Last 30 lines of the log:"
+        echo "[tackintosh] ERROR: tackintosh's own packages could not be built. Last 30 lines of the log:"
         tail -n 30 "$OUT/logs/tackintosh-packages.log"
     } | tee -a "$REPORT"
+    exit 1
 fi
 
 # One package list for the ISO build (the build scripts make it too, but not when both copies came from the saved ones).
@@ -144,10 +146,10 @@ if bash "$REPO/scripts/build-desktop-package.sh" "$LOCAL" "$PROFILE" "$REPO/buil
         || echo "[tackintosh] WARNING: could not update the local package list" | tee -a "$REPORT"
 else
     {
-        echo "[tackintosh] WARNING: tackintosh-desktop could not be packaged - its files stay in the ISO,"
-        echo "[tackintosh]          but installed computers won't get theme and menu changes as updates. Last 30 lines:"
+        echo "[tackintosh] ERROR: tackintosh-desktop could not be packaged, so the build stops. Last 30 lines:"
         tail -n 30 "$OUT/logs/desktop-package.log"
     } | tee -a "$REPORT"
+    exit 1
 fi
 
 # Software Update goes into the ISO. When it is installed, it also adds the [tackintosh]

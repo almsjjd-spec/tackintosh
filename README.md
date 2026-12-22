@@ -13,7 +13,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
 - A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
-- The Launchpad launcher, drag-to-rearrange, folders and right-click menus added
+- In Launchpad you can drag apps to rearrange them, make folders and use right-click menus
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu (including About This tackintosh), window menus, system tray and clock
@@ -80,7 +80,7 @@ Boot the ISO as before, then double-click **Install tackintosh** on the desktop 
 
 ## Updates
 
-An installed tackintosh updates itself: open **Software Update** from the app grid (or the logo menu). It lists what's new, asks for your password and installs everything: Arch's packages and tackintosh's own. It also checks once a day and shows a notification when updates are ready. If the kernel or the desktop was updated, it offers to restart.
+An installed tackintosh updates itself: open **Software Update** from the logo menu. It lists what's new, asks for your password and installs everything: Arch's packages and tackintosh's own. It also checks once a day and shows a notification when updates are ready. If the kernel or the desktop was updated, it offers to restart.
 
 What updates bring:
 
@@ -98,7 +98,7 @@ Only the live USB parts (live user, installer, first-boot setup) still need a ne
 
 New parts of tackintosh arrive the same way: the `tackintosh` package lists them all (`packages/tackintosh/PKGBUILD`), and Software Update installs whatever is new.
 
-tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. The **Publish tackintosh updates** workflow publishes changes from `main` when files in `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `controlcenter/`, `tackmenu/` or the relevant build scripts change. It does not publish pull-request changes.
+tackintosh's own updates come from the `[tackintosh]` package repository at GitHub Pages, so it never shows up under Releases. Publishing is manual: after a change is merged and tested, run the **Publish tackintosh updates** workflow on `main`. It runs the repository checks first.
 
 Updates are signed. Every package in the `[tackintosh]` repository carries a signature from the tackintosh signing key, and an installed tackintosh only accepts signed packages once it has the key (the `tackintosh-keyring` package). See [SECURITY.md](SECURITY.md).
 

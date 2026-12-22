@@ -4,31 +4,22 @@ name: Publish tackintosh updates
 # GitHub Pages (https://<owner>.github.io/<repo>/repo). Installed tackintosh computers get
 # these through Software Update. The database is unsigned for bootstrap compatibility;
 # every package archive is signed and verified by pacman.
+# Publishing is manual on purpose: merge to main, build the ISO or test the change, then
+# press "Run workflow" here. Nothing reaches users just because it was merged.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/packages.yml"
-      - "packages/**"
-      - "desktop-package/**"
-      - "assets/**"
-      - "launchpad/**"
-      - "controlcenter/**"
-      - "tackmenu/**"
-      - "scripts/prepare.sh"
-      - "scripts/build-tackintosh-packages.sh"
-      - "scripts/build-desktop-package.sh"
-      - "scripts/build-mission-center.sh"
-      - "scripts/sign-repo.sh"
-
 
 concurrency:
   group: publish-repo
   cancel-in-progress: false
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
   publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       actions: read
@@ -51,7 +42,9 @@ jobs:
           mkdir -p repo-out
           ver=""
           tmp="$(mktemp -d)"
-          if git clone -q --depth 1 https://aur.archlinux.org/mission-center.git "$tmp/aur"; then
+          source scripts/pins.env
+          if git clone -q https://aur.archlinux.org/mission-center.git "$tmp/aur" \
+              && git -C "$tmp/aur" checkout -q --detach "$MISSION_CENTER_COMMIT"; then
             pkgver="$(sed -n 's/^[[:space:]]*pkgver = //p' "$tmp/aur/.SRCINFO" | head -1)"
             pkgrel="$(sed -n 's/^[[:space:]]*pkgrel = //p' "$tmp/aur/.SRCINFO" | head -1)"
             epoch="$(sed -n 's/^[[:space:]]*epoch = //p' "$tmp/aur/.SRCINFO" | head -1)"
@@ -62,10 +55,13 @@ jobs:
           if [ -z "$ver" ]; then
             echo "::warning::Could not read the Mission Center version from the AUR - it will be built"
             echo "build=1" >> "$GITHUB_OUTPUT"
-          elif curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file"; then
+          elif curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file" \
+              && curl -fsSL -o "$tmp/sig" "https://${owner,,}.github.io/$name/repo/$file.sig" \
+              && GNUPGHOME="$tmp" gpg --batch --quiet --import packages/tackintosh-keyring/tackintosh.gpg \
+              && GNUPGHOME="$tmp" gpg --batch --verify "$tmp/sig" "repo-out/$file"; then
             echo "Reusing $file"; echo "build=0" >> "$GITHUB_OUTPUT"
           else
-            rm -f "repo-out/$file"; echo "Mission Center $ver has not been published yet - it will be built"
+            rm -f "repo-out/$file"; echo "No correctly signed Mission Center $ver published yet - it will be built"
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
 
@@ -83,8 +79,7 @@ jobs:
               bash /repo/scripts/build-tackintosh-packages.sh /repo-out "${{ github.repository }}"
               bash /repo/scripts/build-desktop-package.sh /repo-out
               if [ "$BUILD_MC" = 1 ]; then
-                bash /repo/scripts/build-mission-center.sh /repo-out \
-                  || echo "WARNING: Mission Center could not be built - it is left out this time"
+                bash /repo/scripts/build-mission-center.sh /repo-out
               fi
               cd /repo-out
               rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*

@@ -12,7 +12,7 @@
 - Inspect the current branch, relevant files, and callers before editing.
 - Keep changes focused. Do not reformat unrelated files or replace working architecture just to make a change easier.
 - Do not commit secrets, private signing keys, credentials, personal data, generated ISO files, or build caches.
-- Do not publish packages or releases from a pull request. The update repository is published only by the dedicated workflow on `main` or manual dispatch.
+- Do not publish packages or releases from a pull request. The update repository is published only by running the dedicated workflow by hand on `main`.
 - Preserve pinned GitHub Actions commit SHAs unless there is a deliberate, verified dependency update.
 - When changing package contents, inspect the corresponding `PKGBUILD`, install hooks, dependencies, package versioning logic, and update path.
 - Package versions for Tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
@@ -34,7 +34,7 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 
 The `Build tackintosh ISO` workflow runs on relevant pull requests and manual dispatch. A successful build proves that the ISO build pipeline completed; it does **not** prove that installation, first boot, hardware support, settings migration, or desktop interactions work on real machines.
 
-The `Publish tackintosh updates` workflow publishes the update repository from `main` (or manual dispatch). It is not a pull-request test and must not be made to publish unreviewed PR content.
+The `Publish tackintosh updates` workflow publishes the update repository from `main`, and is started by hand. It is not a pull-request test and must not be made to publish unreviewed PR content.
 
 Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists. The manual release test matrix is in `docs/RELEASE-TESTING.md`.
 

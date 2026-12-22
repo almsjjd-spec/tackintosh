@@ -188,11 +188,13 @@ PlasmoidItem {
     }
 
     function setBrightness(value) {
-        run("brightnessctl set " + Math.max(1, Math.min(100, Math.round(value))) + "%");
+        root.brightness = Math.max(1, Math.min(100, Math.round(value)));
+        run("brightnessctl set " + root.brightness + "%");
     }
 
     function setVolume(value) {
-        run("wpctl set-volume @DEFAULT_AUDIO_SINK@ " + Math.max(0, Math.min(100, Math.round(value))) + "%");
+        root.volume = Math.max(0, Math.min(100, Math.round(value)));
+        run("wpctl set-volume @DEFAULT_AUDIO_SINK@ " + root.volume + "%");
     }
 
     // The panel and the dock follow the look: the Dark Mode tile applies the matching tackintosh theme.

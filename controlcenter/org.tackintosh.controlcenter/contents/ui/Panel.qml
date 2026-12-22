@@ -24,7 +24,6 @@ ColumnLayout {
     readonly property color discColor: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.12)
     readonly property color accentColor: "#14808a"
     readonly property color focusColor: "#ff7f62"
-    readonly property color noteColor: "#ff375f"
 
     function icon(name) {
         return Qt.resolvedUrl("../icons/" + name + ".svg");
@@ -65,12 +64,14 @@ ColumnLayout {
 
     component Title: PlasmaComponents.Label {
         Layout.fillWidth: true
+        textFormat: Text.PlainText
         font.weight: Font.DemiBold
         elide: Text.ElideRight
     }
 
     component Subtitle: PlasmaComponents.Label {
         Layout.fillWidth: true
+        textFormat: Text.PlainText
         opacity: 0.65
         font.pointSize: Kirigami.Theme.smallFont.pointSize
         elide: Text.ElideRight
@@ -427,7 +428,7 @@ ColumnLayout {
                     height: width
                     source: panel.icon("music")
                     isMask: true
-                    color: panel.noteColor
+                    color: panel.focusColor
                     visible: art.status !== Image.Ready
                 }
                 Image {

@@ -31,6 +31,16 @@ PlasmoidItem {
 
     Plasmoid.icon: Plasmoid.configuration.icon
 
+    // QML cannot convert a string directly to Plasma's QKeySequence property.
+    // Use QtQuick's Shortcut sequence as the typed QKeySequence value, while
+    // keeping the local Shortcut disabled; Plasma registers it globally.
+    Shortcut {
+        id: launchpadShortcutSequence
+        sequence: "Meta"
+        enabled: false
+    }
+    Plasmoid.globalShortcut: launchpadShortcutSequence.sequence
+
     // Like Plasma's own Icon-only Task Manager: ask the panel to give this widget the full
     // thickness of the dock. Without this the panel shrinks the widget by the Plasma style's
     // own margins, and those differ between the light and dark styles, which is why the

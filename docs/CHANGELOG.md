@@ -21,6 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
+- Super now opens Launchpad: Plasma receives the shortcut through the applet's own saved global-shortcut setting, including existing layouts after the next Plasma sign-in.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security

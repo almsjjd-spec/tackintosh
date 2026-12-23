@@ -21,7 +21,6 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
-- Super (Windows) now activates the tackintosh Launchpad widget directly, instead of being claimed by KDE’s stock application launcher.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security

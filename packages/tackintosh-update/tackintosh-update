@@ -19,6 +19,7 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.
 DBPATH = os.path.join(CACHE, "db")          # checkupdates' private copy of the package lists
 STATEFILE = os.path.join(CACHE, "state.json")
 LIVE = os.path.isdir("/run/archiso")
+CHANNEL_FILE = "/etc/tackintosh/channel"
 
 # What's New: the changelog is one Markdown file in the GitHub repository. It is only ever shown
 # to the user; nothing in here can stop or change how updates are checked or installed.
@@ -59,6 +60,14 @@ def check_env():
     env["CHECKUPDATES_DB"] = DBPATH
     env["LC_ALL"] = "C"
     return env
+
+
+def on_testing():
+    try:
+        with open(CHANNEL_FILE) as f:
+            return f.read().strip() == "testing"
+    except OSError:
+        return False
 
 
 def clear_stale_db_signature():
@@ -288,7 +297,7 @@ def background_check():
 def run_window():
     from PyQt6.QtCore import QDateTime, QProcess, QProcessEnvironment, Qt, QTimer, QUrl
     from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPalette
-    from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
+    from PyQt6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
                                  QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                  QWidget)
     try:
@@ -386,6 +395,12 @@ def run_window():
             self.news_btn.clicked.connect(self.toggle_news)
             row.addWidget(self.news_btn)
             row.addStretch(1)
+            self.testing = QCheckBox("Test updates")
+            self.testing.setToolTip("Get updates early, before everyone else. They may have problems.")
+            self.testing.setChecked(on_testing())
+            self.testing.setVisible(not LIVE)
+            self.testing.clicked.connect(self.set_channel)
+            row.addWidget(self.testing)
             self.second = QPushButton()
             self.first = QPushButton()
             self.first.setDefault(True)
@@ -427,6 +442,7 @@ def run_window():
                     self.progress.setRange(0, 100)
                     self.progress.setValue(progress)
             self.want_tree = tree
+            self.testing.setEnabled(progress != "busy" and not self.installing)
             self.refresh_center()
             self.details_btn.setVisible(bool(self.log.toPlainText().strip()))
             self.news_btn.setVisible(not self.installing)
@@ -528,6 +544,24 @@ def run_window():
             if text:
                 self.log.appendPlainText(text.rstrip("\n"))
                 self.details_btn.show()
+
+        # -------------------------------------------------- channel
+        def set_channel(self, testing):
+            self.testing.setEnabled(False)
+            p = QProcess(self)
+            p.finished.connect(lambda code, _s: self.channel_done(code))
+            p.errorOccurred.connect(lambda e: e == QProcess.ProcessError.FailedToStart and self.channel_done(1))
+            p.start("pkexec", [HELPER, "channel", "testing" if testing else "stable"])
+
+        def channel_done(self, code):
+            self.testing.setEnabled(True)
+            self.testing.setChecked(on_testing())    # shows what is really set, also after Cancel
+            if code == 0:
+                try:
+                    os.unlink(os.path.join(DBPATH, "sync", "tackintosh.db"))
+                except OSError:
+                    pass
+                self.check()
 
         # -------------------------------------------------- checking
         def check(self):

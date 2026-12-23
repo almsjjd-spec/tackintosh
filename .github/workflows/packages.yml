@@ -1,11 +1,9 @@
-name: Publish tackintosh updates
+name: Publish tackintosh updates to testing
 
-# Builds everything in packages/ and publishes the [tackintosh] package repository on
-# GitHub Pages (https://<owner>.github.io/<repo>/repo). Installed tackintosh computers get
-# these through Software Update. The database is unsigned for bootstrap compatibility;
-# every package archive is signed and verified by pacman.
-# Publishing is manual on purpose: merge to main, build the ISO or test the change, then
-# press "Run workflow" here. Nothing reaches users just because it was merged.
+# Builds everything in packages/ and publishes it to the TESTING channel only
+# (https://<owner>.github.io/<repo>/testing). Stable (/repo) is left exactly as it is;
+# it only changes through the "Promote to stable" workflow. Every package archive is signed.
+# Publishing is manual on purpose: nothing reaches anyone just because it was merged.
 on:
   workflow_dispatch:
 
@@ -21,47 +19,37 @@ jobs:
     needs: validate
     if: github.ref == 'refs/heads/main'
     permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url || steps.deploy_retry_2.outputs.page_url }}
     steps:
       - name: Get the project files (with history, for the version numbers)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
+      - name: Get the current stable and testing channels
+        env:
+          LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/repo
+        run: bash scripts/channel.sh load state
+
       - name: Mission Center - reuse the published copy if the AUR version hasn't changed
         id: mc
         run: |
           mkdir -p repo-out
-          ver=""
-          tmp="$(mktemp -d)"
           source scripts/pins.env
-          if git clone -q https://aur.archlinux.org/mission-center.git "$tmp/aur" \
-              && git -C "$tmp/aur" checkout -q --detach "$MISSION_CENTER_COMMIT"; then
-            pkgver="$(sed -n 's/^[[:space:]]*pkgver = //p' "$tmp/aur/.SRCINFO" | head -1)"
-            pkgrel="$(sed -n 's/^[[:space:]]*pkgrel = //p' "$tmp/aur/.SRCINFO" | head -1)"
-            epoch="$(sed -n 's/^[[:space:]]*epoch = //p' "$tmp/aur/.SRCINFO" | head -1)"
-            if [ -n "$pkgver" ] && [ -n "$pkgrel" ] && [ -z "$epoch" ]; then ver="$pkgver-$pkgrel"; fi
+          tmp="$(mktemp -d)"
+          ver=""
+          if git clone -q https://aur.archlinux.org/mission-center.git "$tmp" \
+              && git -C "$tmp" checkout -q --detach "$MISSION_CENTER_COMMIT"; then
+            ver="$(awk '$1 == "pkgver" { v = $3 } $1 == "pkgrel" { r = $3 } END { if (v && r) print v "-" r }' "$tmp/.SRCINFO")"
           fi
-          owner="${GITHUB_REPOSITORY%%/*}"; name="${GITHUB_REPOSITORY#*/}"
           file="mission-center-$ver-x86_64.pkg.tar.zst"
-          if [ -z "$ver" ]; then
-            echo "::warning::Could not read the Mission Center version from the AUR - it will be built"
-            echo "build=1" >> "$GITHUB_OUTPUT"
-          elif curl -fsSL -o "repo-out/$file" "https://${owner,,}.github.io/$name/repo/$file" \
-              && curl -fsSL -o "$tmp/sig" "https://${owner,,}.github.io/$name/repo/$file.sig" \
-              && GNUPGHOME="$tmp" gpg --batch --quiet --import packages/tackintosh-keyring/tackintosh.gpg \
-              && GNUPGHOME="$tmp" gpg --batch --verify "$tmp/sig" "repo-out/$file"; then
-            echo "Reusing $file"; echo "build=0" >> "$GITHUB_OUTPUT"
+          found="$(ls state/testing/"$file" state/repo/"$file" 2>/dev/null | head -n1 || true)"
+          if [ -n "$ver" ] && [ -n "$found" ]; then
+            cp "$found" repo-out/
+            echo "build=0" >> "$GITHUB_OUTPUT"
           else
-            rm -f "repo-out/$file"; echo "No correctly signed Mission Center $ver published yet - it will be built"
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
 
@@ -82,6 +70,13 @@ jobs:
                 bash /repo/scripts/build-mission-center.sh /repo-out
               fi
               cd /repo-out
+              # Same name and version as an already published package: keep the published bytes,
+              # so one version never exists in two different builds.
+              for f in *.pkg.tar.zst; do
+                for old in "/repo/state/testing/$f" "/repo/state/repo/$f"; do
+                  if [ -f "$old" ]; then cp "$old" "$f"; break; fi
+                done
+              done
               rm -f tackintosh-local.db* tackintosh-local.files* tackintosh.db* tackintosh.files*
               repo-add tackintosh.db.tar.gz *.pkg.tar.zst
             '
@@ -94,70 +89,27 @@ jobs:
           sudo apt-get install -y --no-install-recommends gnupg
           bash scripts/sign-repo.sh "$GITHUB_WORKSPACE/repo-out" "$GITHUB_WORKSPACE/packages/tackintosh-keyring"
 
-      - name: Lay out the website
+      - name: Replace the testing channel (stable is not touched)
         run: |
-          mkdir -p site/repo
-          cd repo-out
-          cp *.pkg.tar.zst tackintosh.db.tar.gz tackintosh.files.tar.gz ../site/repo/
-          cp tackintosh.db.tar.gz ../site/repo/tackintosh.db
-          cp tackintosh.files.tar.gz ../site/repo/tackintosh.files
-          shopt -s nullglob
-          for sig in *.pkg.tar.zst.sig; do cp "$sig" ../site/repo/; done
-          cd ../site
-          {
-            echo '<!doctype html><meta charset="utf-8"><title>tackintosh update repository</title>'
-            echo '<body style="font-family:sans-serif;max-width:40em;margin:3em auto;line-height:1.5">'
-            echo '<h1>tackintosh update repository</h1>'
-            echo '<p>This is where installed tackintosh computers get their updates (through the Software Update app).'
-            echo 'There is nothing to download here. To get tackintosh, go to the'
-            echo '<a href="https://github.com/${{ github.repository }}/releases">releases page</a>.</p>'
-            echo '<ul>'; for f in repo/*.pkg.tar.zst; do echo "<li>${f#repo/}</li>"; done; echo '</ul>'
-          } > index.html
-          find . -type f | sort
+          rm -rf state/testing && mkdir -p state/testing
+          cp repo-out/*.pkg.tar.zst repo-out/*.pkg.tar.zst.sig state/testing/
+          cp repo-out/tackintosh.db.tar.gz repo-out/tackintosh.files.tar.gz state/testing/
+          cp repo-out/tackintosh.db.tar.gz state/testing/tackintosh.db
+          cp repo-out/tackintosh.files.tar.gz state/testing/tackintosh.files
+          echo "${{ github.run_number }}" > state/testing/BUILD.txt
+          bash scripts/channel.sh save state
 
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
-        with:
-          path: site
-
-      # GitHub's artifact API can briefly lag behind a successful upload. Wait until
-      # the Pages artifact is visible before asking the deploy action to consume it.
-      - name: Wait for the GitHub Pages artifact to become available
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for attempt in {1..12}; do
-            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
-              --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' \
-              | grep -q .; then
-              echo "GitHub Pages artifact is visible."
-              exit 0
-            fi
-            echo "Artifact not visible yet (check $attempt/12); waiting 5 seconds..."
-            sleep 5
-          done
-          echo "::error::GitHub Pages artifact did not become visible within 60 seconds."
-          exit 1
-
-      - name: Publish on GitHub Pages
-        id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-      - name: Retry GitHub Pages deployment (attempt 2)
-        id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
-        continue-on-error: true
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-      - name: Retry GitHub Pages deployment (attempt 3)
-        id: deploy_retry_2
-        if: steps.deploy.outcome == 'failure' && steps.deploy_retry.outcome == 'failure'
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
+  deploy:
+    needs: publish
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
 
   cleanup-old-release:
-    needs: publish
+    needs: deploy
     runs-on: ubuntu-latest
     permissions:
       contents: write

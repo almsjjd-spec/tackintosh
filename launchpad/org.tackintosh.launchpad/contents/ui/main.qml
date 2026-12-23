@@ -31,10 +31,6 @@ PlasmoidItem {
 
     Plasmoid.icon: Plasmoid.configuration.icon
 
-    // Register Super as this widget's activation shortcut. Plasma emits activated,
-    // which the dock button below handles by toggling the Launchpad window.
-    Plasmoid.globalShortcut: "Meta"
-
     // Like Plasma's own Icon-only Task Manager: ask the panel to give this widget the full
     // thickness of the dock. Without this the panel shrinks the widget by the Plasma style's
     // own margins, and those differ between the light and dark styles, which is why the

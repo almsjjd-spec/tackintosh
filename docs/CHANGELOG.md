@@ -21,6 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
+- The Super (Windows) key now correctly opens Launchpad. The keyboard shortcut settings are written as valid KDE configuration, so the launcher, search and window-close shortcuts can register.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security

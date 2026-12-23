@@ -99,9 +99,11 @@ sed -n 's/^SCALE=//p' "$REPO/assets/tackintosh-default-scale.sh" | head -n1 > "$
 
 # ---- 3. the package
 n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu desktop-package \
-        scripts/prepare.sh scripts/prepare.d scripts/pins.env scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
+        VERSION scripts/prepare.sh scripts/prepare.d scripts/pins.env scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
 VER="1.0.${n:-0}"
 echo "$VER" > "$D/version"
+# The version people see in About This tackintosh. Raise it in the VERSION file for each release.
+cp "$REPO/VERSION" "$WORK/stage/usr/share/tackintosh/release"
 # New users start out "up to date" with these defaults.
 U="$WORK/stage/etc/skel/.local/share/tackintosh/defaults"
 mkdir -p "$U/baseline"

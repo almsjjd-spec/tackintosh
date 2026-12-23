@@ -36,7 +36,7 @@ Window {
     title: "About This tackintosh"
     flags: Qt.Tool
     // One fixed size: the window cannot be resized or maximised.
-    readonly property real fixedWidth: unit * 18
+    readonly property real fixedWidth: unit * 21
     readonly property real fixedHeight: content.implicitHeight + unit * 2.4
     width: fixedWidth
     height: fixedHeight
@@ -99,7 +99,7 @@ Window {
             "cat /sys/class/dmi/id/product_name", "cat /sys/class/dmi/id/sys_vendor",
             "cat /sys/class/dmi/id/product_version", "cat /sys/class/dmi/id/chassis_type",
             "grep -m1 'model name' /proc/cpuinfo", "grep MemTotal /proc/meminfo",
-            "lspci -mm", "hostname", "cat /usr/share/tackintosh/defaults/version"]) {
+            "lspci -mm", "hostname", "cat /usr/share/tackintosh/release"]) {
             info.connectSource(command);
         }
     }
@@ -126,7 +126,7 @@ Window {
             else if (source === "grep MemTotal /proc/meminfo") win.memory = win.formatMemory(Number((output.match(/\d+/) || [0])[0]));
             else if (source === "lspci -mm") win.readGraphics(output);
             else if (source === "hostname") win.computerName = output;
-            else if (source === "cat /usr/share/tackintosh/defaults/version") win.version = /^[0-9][0-9.]*$/.test(output) ? output : "";
+            else if (source === "cat /usr/share/tackintosh/release") win.version = output;
             disconnectSource(source);
         }
     }

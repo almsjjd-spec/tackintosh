@@ -13,7 +13,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
 - A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
-- In Launchpad you can drag apps to rearrange them, make folders and use right-click menus
+- In Launchpad you can drag apps to rearrange them, create folders from the right-click menu, and use app context menus
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
 - Top bar with a logo menu (including About This tackintosh), window menus, system tray and clock
@@ -46,7 +46,7 @@ Tap the key over and over right after pressing the power button. On many laptops
 
 | Maker | Boot menu | BIOS / UEFI settings | Good to know |
 |---|---|---|---|
-| HP | Esc, then F9 | Esc, then F10 | Turn off **Fast Boot**. If tackintosh isn't listed, use **Customized Boot** and enter `\EFI\tackintosh\grubx64.efi` |
+| HP | Esc, then F9 | Esc, then F10 | Turn off **Fast Boot**. If tackintosh isn't listed, use **Customized Boot** and enter `\\EFI\\tackintosh\\grubx64.efi` |
 | Dell | F12 | F2 | **Boot Sequence → Add Boot Option** can add tackintosh by hand |
 | Lenovo | F12 (Fn+F12) | F1 or F2 | Some IdeaPads have a small **Novo** pinhole button instead. Turn off **OS Optimized Defaults** if Secure Boot can't be switched off |
 | Acer | F12 | F2 | Turn on **F12 Boot Menu** in the BIOS first. Set a **Supervisor Password** before Secure Boot can be changed (you can clear it again after) |
@@ -126,7 +126,11 @@ GitHub starts an Arch Linux container, takes Arch's official live-ISO template, 
 
 | Path | What it does |
 | --- | --- |
-| `.github/workflows/build.yml` | The GitHub Actions workflow that builds the ISO manually and for relevant pull requests |\n| `.github/workflows/validate.yml` | Lightweight syntax, package-metadata, dependency, workflow-YAML and documentation-link checks |\n| `AGENTS.md` | Development instructions and a clear record of what CI does and does not verify |\n| `docs/RELEASE-TESTING.md` | Manual installation, desktop, update and hardware test checklist for release candidates |\n| `docs/AGENTS-AUDIT.md` | Claim-by-claim audit separating implemented facts, automated checks and human judgment |
+| `.github/workflows/build.yml` | The GitHub Actions workflow that builds the ISO manually and for relevant pull requests |
+| `.github/workflows/validate.yml` | Lightweight syntax, package-metadata, dependency, workflow-YAML and documentation-link checks |
+| `AGENTS.md` | Development instructions and a clear record of what CI does and does not verify |
+| `docs/RELEASE-TESTING.md` | Manual installation, desktop, update and hardware test checklist for release candidates |
+| `docs/AGENTS-AUDIT.md` | Claim-by-claim audit separating implemented facts, automated checks and human judgment |
 | `scripts/ci-build.sh` | Runs inside the Arch container and calls `mkarchiso` |
 | `scripts/prepare.sh` | Brands the profile, picks packages, installs themes, writes desktop settings |
 | `scripts/build-calamares.sh` | Builds the Calamares installer from the AUR into a small local package repo |

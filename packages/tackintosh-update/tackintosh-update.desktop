@@ -6,6 +6,7 @@ Comment=Keep tackintosh up to date
 Exec=tackintosh-update
 Icon=system-software-update
 Terminal=false
+NoDisplay=true
 Categories=System;Settings;
 Keywords=update;upgrade;packages;pacman;
 StartupNotify=true

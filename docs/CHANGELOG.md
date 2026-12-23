@@ -33,6 +33,7 @@ HOW TO EDIT (this comment is not shown to users)
 - **About This tackintosh:** the first item in the tackintosh menu. It shows your computer's model, processor, graphics, memory, name and tackintosh version, with a **More Info** button for the full system details.
 
 ### Changed
+- Software Update no longer appears in Launchpad. Open it from the logo menu in the top bar.
 - The Search magnifier is hidden from the top bar for now, which closes the gap next to Control Center.
 - Control Center has a new sliders icon in the top bar, with less space around it.
 - About This tackintosh shows the release version (v0.1.2-alpha), and its title is no longer cut off.

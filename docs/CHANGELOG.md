@@ -21,7 +21,6 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
-- The Super key now activates the tackintosh Launchpad through Plasma's global applet shortcut, using a typed key sequence.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security

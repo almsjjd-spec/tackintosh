@@ -33,6 +33,7 @@ HOW TO EDIT (this comment is not shown to users)
 - **About This tackintosh:** the first item in the tackintosh menu. It shows your computer's model, processor, graphics, memory, name and tackintosh version, with a **More Info** button for the full system details.
 
 ### Changed
+- Pressing the Super (Windows) key now opens Launchpad. Super+Space remains reserved for search.
 - **Control Center** now looks like the Mac one: Wi-Fi, Bluetooth and Dark Mode in one card, Focus
   (Do Not Disturb) with Overview and Displays shortcuts, Display and Sound sliders, a Now Playing
   card with play/pause and next, and a button for System Settings. Controls your computer doesn't

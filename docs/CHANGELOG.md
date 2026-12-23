@@ -21,7 +21,6 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
-- Pressing the Super key opens Launchpad directly.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security

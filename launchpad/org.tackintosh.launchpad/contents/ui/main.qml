@@ -31,13 +31,6 @@ PlasmoidItem {
 
     Plasmoid.icon: Plasmoid.configuration.icon
 
-    // Plasma's attached globalShortcut property expects a Qt Quick Shortcut object.
-    // This activates the applet, which toggles the full-screen Launchpad below.
-    Plasmoid.globalShortcut: Shortcut {
-        sequence: "Meta"
-    }
-
-
     // Like Plasma's own Icon-only Task Manager: ask the panel to give this widget the full
     // thickness of the dock. Without this the panel shrinks the widget by the Plasma style's
     // own margins, and those differ between the light and dark styles, which is why the

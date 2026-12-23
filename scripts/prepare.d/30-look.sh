@@ -141,8 +141,7 @@ step_config() {
     printf '[Formats]\nLANG=en_US.UTF-8\n'                            > "$C/plasma-localerc"
     printf '[Wallet]\nEnabled=false\n'                                > "$C/kwalletrc"
     # Spotlight-style search on Super+Space, Super+Q closes a window.
-    # Super opens the app launcher (Launchpad); search stays on Super+Space.
-    printf '[services][org.kde.krunner.desktop]\n_launch=Meta+Space\tAlt+Space\tAlt+F2\tSearch\n\n[plasmashell]\nactivate application launcher=none,none,Activate Application Launcher\n\n[kwin]\nWindow Close=Alt+F4\tMeta+Q,Alt+F4,Close Window\n' > "$C/kglobalshortcutsrc"
+    printf '[services][org.kde.krunner.desktop]\n_launch=Meta+Space\\tAlt+Space\\tAlt+F2\\tSearch\n\n[kwin]\nWindow Close=Alt+F4\\tMeta+Q,Alt+F4,Close Window\n' > "$C/kglobalshortcutsrc"
 
     local PREFER_DARK=0
     if [ "$VW" = "dark" ]; then PREFER_DARK=1; fi

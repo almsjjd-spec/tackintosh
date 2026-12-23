@@ -46,7 +46,7 @@ Tap the key over and over right after pressing the power button. On many laptops
 
 | Maker | Boot menu | BIOS / UEFI settings | Good to know |
 |---|---|---|---|
-| HP | Esc, then F9 | Esc, then F10 | Turn off **Fast Boot**. If tackintosh isn't listed, use **Customized Boot** and enter `\\EFI\\tackintosh\\grubx64.efi` |
+| HP | Esc, then F9 | Esc, then F10 | Turn off **Fast Boot**. If tackintosh isn't listed, use **Customized Boot** and enter `\EFI\tackintosh\grubx64.efi` |
 | Dell | F12 | F2 | **Boot Sequence → Add Boot Option** can add tackintosh by hand |
 | Lenovo | F12 (Fn+F12) | F1 or F2 | Some IdeaPads have a small **Novo** pinhole button instead. Turn off **OS Optimized Defaults** if Secure Boot can't be switched off |
 | Acer | F12 | F2 | Turn on **F12 Boot Menu** in the BIOS first. Set a **Supervisor Password** before Secure Boot can be changed (you can clear it again after) |

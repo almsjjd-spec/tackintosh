@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = tackintosh-desktop
+
+[Action]
+Description = Configure the Launchpad Super-key shortcut for existing users
+When = PostTransaction
+Exec = /usr/local/bin/tackintosh-launchpad-shortcut

@@ -123,3 +123,7 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 - Avoid AI filler, hype words (e.g., "delve", "seamless", "robust", "elevate"), and unnecessary emojis.
 - Keep technical instructions, changelogs, and error messages clear and factual.
 
+## Version number
+- `VERSION` holds the version that About This tackintosh shows, written like the release tags (for example `v0.1.2-alpha`).
+- Before finishing a change, compare `VERSION` with the latest release on GitHub. It must never be lower than that release.
+- When a new release is published, or the owner names a new version, update `VERSION` to match.

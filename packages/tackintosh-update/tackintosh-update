@@ -398,10 +398,11 @@ def run_window():
             self.testing = QCheckBox("Test updates")
             self.testing.setToolTip("Get updates early, before everyone else. They may have problems.")
             self.testing.setChecked(on_testing())
-            # Hidden unless this computer has used it before. Ctrl+Shift+T shows it.
-            self.testing.setVisible(not LIVE and os.path.exists(CHANNEL_FILE))
+            # Always starts hidden. Ctrl+Shift+T shows or hides it; hiding doesn't change the channel.
+            self.testing.setVisible(False)
             if not LIVE:
-                QShortcut(QKeySequence("Ctrl+Shift+T"), self).activated.connect(self.testing.show)
+                QShortcut(QKeySequence("Ctrl+Shift+T"), self).activated.connect(
+                    lambda: self.testing.setVisible(self.testing.isHidden()))
             self.testing.clicked.connect(self.set_channel)
             row.addWidget(self.testing)
             self.second = QPushButton()

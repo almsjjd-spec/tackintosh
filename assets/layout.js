@@ -107,11 +107,6 @@ safe(function () { dock.maximumLength = 900; });
 if (TACKMENU !== LAUNCHER) {
     var launchpad = dock.addWidget(LAUNCHER);
     safe(function () {
-        // Plasma reads an applet's global shortcut from its instance-level
-        // [Shortcuts] group during restore(). Setting it here avoids assigning
-        // QKeySequence from QML, which Plasma's QML engine cannot convert.
-        launchpad.currentConfigGroup = ["Shortcuts"];
-        launchpad.writeConfig("global", "Meta");
         launchpad.currentConfigGroup = ["General"];
         launchpad.writeConfig("icon", "tackintosh-launchpad");
         launchpad.writeConfig("alphaSort", true);

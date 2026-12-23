@@ -27,8 +27,6 @@ HOW TO EDIT (this comment is not shown to users)
 - Software Update now stops without installing anything if package signature checking cannot be turned on.
 
 ### Added
-- **Test updates** switch in Software Update: tick it to get updates early, untick it to go back.
-  After unticking, newer test versions stay installed until normal updates catch up.
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
 - **Control Center:** a core part of the tackintosh desktop, in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel.

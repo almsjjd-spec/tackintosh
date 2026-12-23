@@ -296,7 +296,7 @@ def background_check():
 # ------------------------------------------------------------------ window
 def run_window():
     from PyQt6.QtCore import QDateTime, QProcess, QProcessEnvironment, Qt, QTimer, QUrl
-    from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QPalette
+    from PyQt6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon, QKeySequence, QPalette, QShortcut
     from PyQt6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
                                  QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                  QWidget)
@@ -398,7 +398,10 @@ def run_window():
             self.testing = QCheckBox("Test updates")
             self.testing.setToolTip("Get updates early, before everyone else. They may have problems.")
             self.testing.setChecked(on_testing())
-            self.testing.setVisible(not LIVE)
+            # Hidden unless this computer has used it before. Ctrl+Shift+T shows it.
+            self.testing.setVisible(not LIVE and os.path.exists(CHANNEL_FILE))
+            if not LIVE:
+                QShortcut(QKeySequence("Ctrl+Shift+T"), self).activated.connect(self.testing.show)
             self.testing.clicked.connect(self.set_channel)
             row.addWidget(self.testing)
             self.second = QPushButton()

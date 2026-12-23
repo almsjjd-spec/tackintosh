@@ -143,6 +143,13 @@ step_config() {
     # Spotlight-style search on Super+Space, Super+Q closes a window.
     # Super opens the app launcher (Launchpad); search stays on Super+Space.
     printf '[services][org.kde.krunner.desktop]\n_launch=Meta+Space\tAlt+Space\tAlt+F2\tSearch\n\n[plasmashell]\nactivate application launcher=none,none,Activate Application Launcher\n\n[kwin]\nWindow Close=Alt+F4\tMeta+Q,Alt+F4,Close Window\n' > "$C/kglobalshortcutsrc"
+    # Configure Super on the Launchpad applet itself. The package hook migrates
+    # existing user layouts; the look-and-feel layout writes the same setting
+    # for newly created panels.
+    install -Dm755 "$ASSETS/tackintosh-launchpad-shortcut.sh" \
+        "$AIR/usr/local/bin/tackintosh-launchpad-shortcut"
+    install -Dm644 "$ASSETS/tackintosh-launchpad-shortcut.hook" \
+        "$AIR/usr/share/libalpm/hooks/55-tackintosh-launchpad-shortcut.hook"
 
     local PREFER_DARK=0
     if [ "$VW" = "dark" ]; then PREFER_DARK=1; fi

@@ -34,7 +34,7 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 
 The `Build tackintosh ISO` workflow runs on relevant pull requests and manual dispatch. A successful build proves that the ISO build pipeline completed; it does **not** prove that installation, first boot, hardware support, settings migration, or desktop interactions work on real machines.
 
-The `Publish tackintosh updates` workflow publishes the update repository from `main`, and is started by hand. It is not a pull-request test and must not be made to publish unreviewed PR content.
+The `Publish tackintosh updates to testing` workflow publishes the testing channel from `main`, and is started by hand. `Promote to stable` (also by hand) copies testing to stable without rebuilding. It is not a pull-request test and must not be made to publish unreviewed PR content.
 
 Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists. The manual release test matrix is in `docs/RELEASE-TESTING.md`.
 

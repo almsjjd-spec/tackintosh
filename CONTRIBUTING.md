@@ -8,7 +8,7 @@ Thanks for helping with tackintosh.
 2. Open a pull request and say what changed and why.
 3. The **Validate repository** workflow runs lightweight checks on relevant pull requests: Bash syntax, PKGBUILD metadata parsing, hard dependency resolution, ShellCheck errors, workflow YAML syntax, local Markdown links and the format of `docs/CHANGELOG.md`. namcap findings are advisory.
 4. Changes that affect the ISO build also run **Build tackintosh ISO** on the pull request. This takes longer than static validation.
-5. The **Publish tackintosh updates** workflow does not run on pull requests. It is started by hand and publishes the package repository only from `main`, after the repository checks pass.
+5. The **Publish tackintosh updates to testing** and **Promote to stable** workflows do not run on pull requests. They are started by hand, only from `main`.
 
 A green CI result is not a substitute for testing a fresh installation, first boot, hardware compatibility, settings migration or package upgrades. Anything under `packages/`, `desktop-package/`, `assets/`, `launchpad/`, `controlcenter/`, `tackmenu/` or `scripts/` can affect installed computers; test the relevant update path before release.
 

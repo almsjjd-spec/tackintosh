@@ -8,6 +8,10 @@
 set -euo pipefail
 CONF="${PACMAN_CONF:-/etc/pacman.conf}"
 URL="@REPO_URL@"
+# "testing" in this file (written by the switch in Software Update) selects the testing channel.
+if [[ "$(cat "${TACK_CHANNEL_FILE:-/etc/tackintosh/channel}" 2>/dev/null)" == testing ]]; then
+    URL="${URL%/repo}/testing"
+fi
 B1="# >>> tackintosh: hide KDE stock themes (kept by tackintosh-update) >>>"
 E1="# <<< tackintosh: hide KDE stock themes <<<"
 B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"

@@ -28,11 +28,11 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: button
         hoverEnabled: true
-        Layout.minimumWidth: Kirigami.Units.iconSizes.medium
+        Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing
         Layout.minimumHeight: Kirigami.Units.iconSizes.medium
-        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing
         Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-        Layout.maximumWidth: Kirigami.Units.iconSizes.medium
+        Layout.maximumWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing
         Layout.maximumHeight: Kirigami.Units.iconSizes.medium
         onClicked: commands.connectSource("krunner")
 

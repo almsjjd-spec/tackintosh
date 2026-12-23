@@ -20,6 +20,9 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Fixed
+- Dragging an app in the dock no longer shows a second, floating copy of its icon.
+
 ### Security
 - Software Update now stops without installing anything if package signature checking cannot be turned on.
 

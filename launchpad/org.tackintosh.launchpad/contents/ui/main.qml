@@ -161,6 +161,38 @@ PlasmoidItem {
                 active: mouseArea.containsMouse
             }
 
+            // Dragging a dock app shows two icons: the real one sliding along the dock and a
+            // floating drag picture. Plasma's task manager has no setting for this, so find its
+            // drag helper in this dock and clear the picture each time it is set.
+            property Item dragHelper: null
+
+            function hideDragPicture(item: Item): bool {
+                if (item.Drag.dragType === Drag.Automatic) {
+                    item.Drag.imageSourceChanged.connect(() => {
+                        if (String(item.Drag.imageSource) !== "") {
+                            item.Drag.imageSource = "";
+                        }
+                    });
+                    dragHelper = item;
+                    return true;
+                }
+                return Array.from(item.children).some(child => hideDragPicture(child));
+            }
+
+            // Retried because the task manager can load after this widget, or be added later.
+            Timer {
+                interval: 3000
+                repeat: true
+                running: button.dragHelper === null
+                onTriggered: {
+                    let top = button;
+                    while (top.parent) {
+                        top = top.parent;
+                    }
+                    button.hideDragPicture(top);
+                }
+            }
+
             Accessible.name: "Launchpad"
             Accessible.role: Accessible.Button
 

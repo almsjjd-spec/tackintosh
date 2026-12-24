@@ -1,5 +1,8 @@
 {
     "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ],
     "KPlugin": {
         "Authors": [
             {

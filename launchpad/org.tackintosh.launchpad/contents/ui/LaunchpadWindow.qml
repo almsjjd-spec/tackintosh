@@ -358,6 +358,29 @@ Kicker.DashboardWindow {
 
     signal interactionConcluded()
 
+    // True while the closing animation runs; the window is hidden when it ends.
+    property bool closing: false
+
+    function dismiss() {
+        if (!visible || closing) return;
+        openAnimation.stop();
+        closing = true;
+        closeAnimation.restart();
+    }
+
+    // Used by the dock button and the Super key.
+    function toggleAnimated() {
+        if (!visible) {
+            toggle();
+        } else if (closing) {
+            closeAnimation.stop();
+            closing = false;
+            openAnimation.restart();
+        } else {
+            dismiss();
+        }
+    }
+
     readonly property bool searching: searchField.text !== ""
 
     // Grid size: about 7 x 5 icons on a full HD screen, fewer on small ones.
@@ -380,13 +403,13 @@ Kicker.DashboardWindow {
         } else if (searching) {
             searchField.clear();
         } else {
-            root.interactionConcluded();
+            root.dismiss();
         }
     }
 
     onActiveChanged: {
         if (!active && visible) {
-            root.interactionConcluded();
+            root.dismiss();
         }
     }
 
@@ -403,8 +426,13 @@ Kicker.DashboardWindow {
         openFolder = "";
         searchField.clear();
         grid.currentPage = 0;
+        closeAnimation.stop();
+        closing = false;
         if (visible) {
             searchField.forceActiveFocus(Qt.OtherFocusReason);
+            scrim.opacity = 0;
+            content.opacity = 0;
+            content.scale = 1.14;
             openAnimation.restart();
         }
     }
@@ -414,7 +442,7 @@ Kicker.DashboardWindow {
             const m = runnerModel.modelForRow(i);
             if (m && m.count > 0) {
                 if (m.trigger(0, "", null)) {
-                    root.interactionConcluded();
+                    root.dismiss();
                 }
                 return;
             }
@@ -442,7 +470,7 @@ Kicker.DashboardWindow {
                 backgroundMenu.actionList = root.backgroundActions();
                 backgroundMenu.open(mouse.x, mouse.y);
             } else {
-                root.interactionConcluded();
+                root.dismiss();
             }
         }
 
@@ -466,10 +494,20 @@ Kicker.DashboardWindow {
             onObjectRemoved: Qt.callLater(root.rebuild)
         }
 
+        // Dims the blurred desktop behind the window.
         Rectangle {
+            id: scrim
+
             anchors.fill: parent
-            color: "black"
-            opacity: 0.45
+            color: Qt.rgba(20 / 255, 20 / 255, 24 / 255, 0.48)
+        }
+
+        // Ignores clicks while the window is closing.
+        MouseArea {
+            anchors.fill: parent
+            z: 100
+            enabled: root.closing
+            acceptedButtons: Qt.AllButtons
         }
 
         Item {
@@ -480,20 +518,21 @@ Kicker.DashboardWindow {
             ParallelAnimation {
                 id: openAnimation
 
-                NumberAnimation {
-                    target: content
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 180
-                }
-                NumberAnimation {
-                    target: content
-                    property: "scale"
-                    from: 1.06
-                    to: 1
-                    duration: 220
-                    easing.type: Easing.OutCubic
+                NumberAnimation { target: scrim; property: "opacity"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+                NumberAnimation { target: content; property: "opacity"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+                NumberAnimation { target: content; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+            }
+
+            ParallelAnimation {
+                id: closeAnimation
+
+                NumberAnimation { target: scrim; property: "opacity"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { target: content; property: "opacity"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { target: content; property: "scale"; to: 1.12; duration: 250; easing.type: Easing.OutCubic }
+
+                onFinished: {
+                    root.closing = false;
+                    root.interactionConcluded();
                 }
             }
 
@@ -606,7 +645,7 @@ Kicker.DashboardWindow {
                                 extraActions: root.appExtras(key)
 
                                 onToggled: root.toggleSelected(key)
-                                onLaunched: root.interactionConcluded()
+                                onLaunched: root.dismiss()
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 onDragged: (px, py) => root.dragMove(appTile, px, py)
                                 onDropped: (px, py) => root.dropItem(key)
@@ -792,7 +831,7 @@ Kicker.DashboardWindow {
                                 sourceModel: section.sectionModel
                                 iconSize: root.iconSize
 
-                                onLaunched: root.interactionConcluded()
+                                onLaunched: root.dismiss()
                             }
                         }
                     }
@@ -939,7 +978,7 @@ Kicker.DashboardWindow {
                                     iconSize: root.iconSize
                                     extraActions: root.folderAppExtras(key)
 
-                                    onLaunched: root.interactionConcluded()
+                                    onLaunched: root.dismiss()
                                     onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 }
                             }

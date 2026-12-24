@@ -113,8 +113,8 @@ PlasmoidItem {
 
             readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
-            readonly property Kicker.DashboardWindow window: windowComponent.status === Component.Ready
-                ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
+            readonly property LaunchpadWindow window: windowComponent.status === Component.Ready
+                ? windowComponent.createObject(button, { visualParent: button }) as LaunchpadWindow
                 : null
 
             // A square cell, as thick as the dock.
@@ -123,7 +123,7 @@ PlasmoidItem {
 
             function toggleGrid(): void {
                 if (window) {
-                    window.toggle();
+                    window.toggleAnimated();
                 }
             }
 

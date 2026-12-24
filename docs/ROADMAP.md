@@ -47,7 +47,6 @@ Develop original applications where they provide a clear improvement over the ex
 - **Software Store:** discover, install and remove applications with clear package-source and trust information.
 - **About tackintosh:** OS version, hardware summary, support links and diagnostics.
 - **System Monitor:** a focused, approachable view of CPU, memory, storage, network and running applications.
-- **Device sharing:** explore a secure, opt-in way to exchange files with nearby devices.
 
 Avoid building replacements just for the sake of having tackintosh-branded applications. Reuse mature KDE and Linux components when they already do the job well.
 

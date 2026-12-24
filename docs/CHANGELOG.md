@@ -21,6 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
+- Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
 
 ### Security
@@ -51,8 +52,8 @@ HOW TO EDIT (this comment is not shown to users)
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it
   off, your choice is kept.
 - After an update, settings that you never changed are moved to the new tackintosh defaults
-  quietly at login, with no popup. Settings you changed yourself are left alone, and backups are
-  kept.
+  quietly at login, with no popup. Settings you changed yourself are left alone, and backups
+  are kept.
 - Menu items no longer end with "…", and the tackintosh menu keeps a steady size.
 - Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty
   part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can

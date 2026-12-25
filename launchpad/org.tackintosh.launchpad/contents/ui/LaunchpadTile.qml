@@ -23,6 +23,10 @@ MouseArea {
 
     property bool draggable: false
     property bool held: false
+    property bool editing: false
+    property bool focused: false
+    property bool merging: false
+    signal heldLong()
     // Prevents the click emitted after a completed drag from launching the app.
     property bool dragOccurred: false
     property point start
@@ -50,6 +54,11 @@ MouseArea {
             held = false;
         }
     }
+    onPressAndHold: mouse => {
+        if (mouse.button !== Qt.LeftButton || held) return;
+        dragOccurred = true;
+        heldLong();
+    }
     onPositionChanged: mouse => {
         if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
@@ -73,6 +82,7 @@ MouseArea {
     // Starts the app.
     function activate() {
         if (sourceModel && sourceModel.trigger(index, "", null)) {
+            launchFeedback.restart();
             launched();
         }
     }
@@ -104,7 +114,7 @@ MouseArea {
             menu.open(mouse.x, mouse.y);
             return;
         }
-        if (dragOccurred) return;
+        if (dragOccurred || editing) return;
         activate();
     }
 
@@ -129,7 +139,7 @@ MouseArea {
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
         color: "white"
-        opacity: tile.pressed ? 0.22 : (tile.selected ? 0.2 : (tile.containsMouse ? 0.12 : 0))
+        opacity: tile.pressed || tile.merging ? 0.22 : (tile.selected || tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
     ColumnLayout {
@@ -137,16 +147,37 @@ MouseArea {
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
 
+        // Jiggle while editing; each tile gets its own speed so they are out of step.
+        SequentialAnimation on rotation {
+            running: tile.editing && !tile.held && tile.visible
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            PauseAnimation { duration: Math.floor(Math.random() * 90) }
+            NumberAnimation { to: -1.6; duration: 70 }
+            NumberAnimation { to: 1.6; duration: 140 }
+            NumberAnimation { to: 0; duration: 70 }
+        }
+
         Item {
             Layout.fillHeight: true
             Layout.fillWidth: true
 
             Kirigami.Icon {
+                id: appIcon
                 anchors.centerIn: parent
                 width: tile.iconSize
                 height: tile.iconSize
                 source: tile.model.decoration
                 animated: false
+                scale: (tile.merging ? 1.15 : 1) * pop
+                property real pop: 1
+
+                // The icon pops as its app starts.
+                SequentialAnimation {
+                    id: launchFeedback
+                    NumberAnimation { target: appIcon; property: "pop"; to: 1.3; duration: 140; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: appIcon; property: "pop"; to: 1; duration: 140 }
+                }
             }
 
             // The tick circle shown while picking apps for a folder.

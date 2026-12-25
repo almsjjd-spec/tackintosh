@@ -20,6 +20,9 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Added
+- Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. The existing mirrorlist stays in place if a refresh cannot complete.
+
 ### Fixed
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.

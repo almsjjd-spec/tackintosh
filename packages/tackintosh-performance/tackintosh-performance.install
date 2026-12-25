@@ -1,9 +1,6 @@
 #!/usr/bin/bash
-# Activate Tackintosh's zram-generator configuration as soon as the package is
-# installed or upgraded. The generator will also recreate the device at boot.
-#
-# Package transactions can run in an image-build chroot where systemd is not
-# running, so only try runtime activation on a real systemd boot.
+# Activate Tackintosh's ZRAM configuration and schedule automatic mirror refreshes.
+# Package transactions can run in an image-build chroot where systemd is not running.
 
 activate_zram() {
     [[ -d /run/systemd/system ]] || return 0
@@ -18,19 +15,37 @@ activate_zram() {
     fi
 }
 
+configure_reflector() {
+    if ! systemctl --root=/ enable reflector.timer >/dev/null 2>&1; then
+        logger -t tackintosh-performance "Could not enable reflector.timer; automatic mirror refreshes need to be enabled manually." || true
+        return 0
+    fi
+
+    [[ -d /run/systemd/system ]] || return 0
+
+    systemctl daemon-reload || return 0
+    systemctl start reflector.timer >/dev/null 2>&1 || \
+        logger -t tackintosh-performance "Could not start reflector.timer; it will be enabled for the next boot." || true
+    systemctl start reflector.service >/dev/null 2>&1 || \
+        logger -t tackintosh-performance "The initial mirror refresh did not complete; the existing mirrorlist was kept and the weekly timer will retry." || true
+}
+
 post_install() {
     activate_zram
+    configure_reflector
 }
 
 post_upgrade() {
     activate_zram
+    configure_reflector
 }
 
 post_remove() {
-    # Stop the generated swap unit before reloading systemd so the removed
-    # configuration cannot leave an active generated unit behind.
     if [[ -d /run/systemd/system ]]; then
         systemctl stop /dev/zram0 >/dev/null 2>&1 || true
+        systemctl disable --now reflector.timer >/dev/null 2>&1 || true
         systemctl daemon-reload >/dev/null 2>&1 || true
+    else
+        systemctl --root=/ disable reflector.timer >/dev/null 2>&1 || true
     fi
 }

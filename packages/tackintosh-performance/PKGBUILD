@@ -1,5 +1,5 @@
 # tackintosh-performance: conservative system performance defaults.
-# ZRAM is configured through systemd's native zram-generator.
+# ZRAM and automatic Arch mirror selection are configured through systemd.
 pkgname=tackintosh-performance
 pkgver=1.0.0
 pkgrel=1
@@ -7,10 +7,12 @@ pkgdesc="Hardware-neutral performance defaults for tackintosh"
 arch=('any')
 url="https://github.com/almsjjd-spec/tackintosh"
 license=('GPL-3.0-only')
-depends=('zram-generator')
+depends=('zram-generator' 'reflector')
 install=tackintosh-performance.install
 
 package() {
     install -Dm644 "$startdir/10-tackintosh.conf" \
         "$pkgdir/usr/lib/systemd/zram-generator.conf.d/10-tackintosh.conf"
+    install -Dm644 "$startdir/reflector.conf" \
+        "$pkgdir/etc/xdg/reflector/reflector.conf"
 }

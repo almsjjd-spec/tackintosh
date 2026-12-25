@@ -20,9 +20,6 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
-### Changed
-- The screen scale is now 100% by default. Existing accounts are switched to it once, at their next login.
-
 ### Fixed
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.
@@ -61,6 +58,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty
   part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can
   rename a folder at any time: right-click it, or click its name while it is open.
+- The screen scale is now 100% by default. Existing accounts are switched to it once, at their next login.
 
 ### Fixed
 - Updates no longer stop with a "hook ... invalid value Reinstall" error. The system logo restore step had one invalid setting that made the package manager refuse every update; it is removed.

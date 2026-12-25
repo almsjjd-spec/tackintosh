@@ -14,5 +14,7 @@ package() {
     install -Dm644 "$startdir/10-tackintosh.conf" \
         "$pkgdir/usr/lib/systemd/zram-generator.conf.d/10-tackintosh.conf"
     install -Dm644 "$startdir/reflector.conf" \
-        "$pkgdir/etc/xdg/reflector/reflector.conf"
+        "$pkgdir/usr/lib/tackintosh/reflector.conf"
+    install -Dm644 "$startdir/10-tackintosh-reflector.conf" \
+        "$pkgdir/usr/lib/systemd/system/reflector.service.d/10-tackintosh.conf"
 }

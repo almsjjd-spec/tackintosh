@@ -21,7 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Added
-- Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. The existing mirrorlist stays in place if a refresh cannot complete.
+- Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 
 ### Fixed
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
@@ -42,39 +42,25 @@ HOW TO EDIT (this comment is not shown to users)
 - Control Center has a new sliders icon in the top bar, with less space around it.
 - About This tackintosh shows the release version (v0.1.2-alpha), and its title is no longer cut off.
 - Plasma's own windows now show a white thumbtack in the Dock instead of the KDE Plasma logo.
-- **Control Center** now looks like the Mac one: Wi-Fi, Bluetooth and Dark Mode in one card, Focus
-  (Do Not Disturb) with Overview and Displays shortcuts, Display and Sound sliders, a Now Playing
-  card with play/pause and next, and a button for System Settings. Controls your computer doesn't
-  have, such as Bluetooth or screen brightness on a desktop PC, stay in place but are greyed out.
-  The popup has one fixed size and can no longer be resized by dragging.
-- **Top bar** now follows the Mac more closely: a search magnifier (opens search) sits next to the
-  Control Center, and the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
+- **Control Center** now looks like the Mac one: Wi-Fi, Bluetooth and Dark Mode in one card, Focus (Do Not Disturb) with Overview and Displays shortcuts, Display and Sound sliders, a Now Playing card with play/pause and next, and a button for System Settings. Controls your computer doesn't have, such as Bluetooth or screen brightness on a desktop PC, stay in place but are greyed out. The popup has one fixed size and can no longer be resized by dragging.
+- **Top bar** now follows the Mac more closely: a search magnifier (opens search) sits next to the Control Center, and the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
 - System branding: KDE/Plasma and Arch distribution logos are replaced with the tackintosh logo in supported desktop icon locations and system information tools.
-- New logo and wallpapers: a white tack on a diagonal blend, teal to coral by default and sage to
-  blue for tackintosh alt. If you use your own wallpaper, it stays as it is.
-- Splash screen updates now happen silently. If you chose another splash screen, or turned it
-  off, your choice is kept.
-- After an update, settings that you never changed are moved to the new tackintosh defaults
-  quietly at login, with no popup. Settings you changed yourself are left alone, and backups are
-  kept.
+- New logo and wallpapers: a white tack on a diagonal blend, teal to coral by default and sage to blue for tackintosh alt. If you use your own wallpaper, it stays as it is.
+- Splash screen updates now happen silently. If you chose another splash screen, or turned it off, your choice is kept.
+- After an update, settings that you never changed are moved to the new tackintosh defaults quietly at login, with no popup. Settings you changed yourself are left alone, and backups are kept.
 - Menu items no longer end with "…", and the tackintosh menu keeps a steady size.
-- Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty
-  part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can
-  rename a folder at any time: right-click it, or click its name while it is open.
+- Launchpad: folders are no longer made by dragging one app onto another. Right-click an empty part of Launchpad and choose **New Folder**, tick the apps you want, then click **Done**. You can rename a folder at any time: right-click it, or click its name while it is open.
 - The screen scale is now 100% by default. Existing accounts are switched to it once, at their next login.
 
 ### Fixed
 - Updates no longer stop with a "hook ... invalid value Reinstall" error. The system logo restore step had one invalid setting that made the package manager refuse every update; it is removed.
 - Launchpad: letting go of an app after dragging it no longer opens it.
-- Software Update could fail to check for updates on computers that still had leftover data from
-  an older update setup. This is fixed.
+- Software Update could fail to check for updates on computers that still had leftover data from an older update setup. This is fixed.
 
 ### Improved
 - The start-up animation is smoother in both the light and dark versions.
-- Launchpad: while you drag an app, the other icons glide aside to show where it will land, and
-  the dragged app is lifted slightly.
+- Launchpad: while you drag an app, the other icons glide aside to show where it will land, and the dragged app is lifted slightly.
 
 ### Security
-- Software Update now sets up the tackintosh signing key by itself, so only correctly signed
-  tackintosh packages are installed.
+- Software Update now sets up the tackintosh signing key by itself, so only correctly signed tackintosh packages are installed.
 - Package signing credentials are kept out of the package-build environment, reducing the risk of exposing the signing key during updates.

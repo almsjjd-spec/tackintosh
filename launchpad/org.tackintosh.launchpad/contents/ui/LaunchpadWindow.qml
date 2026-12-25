@@ -9,6 +9,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
@@ -89,6 +90,38 @@ Kicker.DashboardWindow {
                 if (t.opened) t.opened(); else t.activate();
                 return;
             }
+        }
+    }
+
+    // Keyboard selection inside an open folder.
+    property int kbFolder: -1
+    function folderTiles() {
+        const list = [];
+        for (let i = 0; i < folderFlow.children.length; ++i) {
+            const t = folderFlow.children[i];
+            if (t.key !== undefined && t.visible) list.push(t);
+        }
+        return list;
+    }
+    function folderKey(event) {
+        if (renaming) return;
+        const steps = {};
+        steps[Qt.Key_Left] = -1;
+        steps[Qt.Key_Backtab] = -1;
+        steps[Qt.Key_Right] = 1;
+        steps[Qt.Key_Tab] = 1;
+        steps[Qt.Key_Up] = -folderView.cols;
+        steps[Qt.Key_Down] = folderView.cols;
+        const tiles = folderTiles();
+        if (steps[event.key] !== undefined && tiles.length > 0) {
+            kbFolder = kbFolder < 0 ? 0 : Math.max(0, Math.min(tiles.length - 1, kbFolder + steps[event.key]));
+            const t = tiles[kbFolder];
+            folderScroll.contentY = Math.max(0, Math.min(folderScroll.contentHeight - folderScroll.height,
+                Math.max(t.y + t.height - folderScroll.height, Math.min(folderScroll.contentY, t.y))));
+            event.accepted = true;
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && tiles[kbFolder]) {
+            tiles[kbFolder].activate();
+            event.accepted = true;
         }
     }
 
@@ -472,6 +505,9 @@ Kicker.DashboardWindow {
 
     onOpenFolderChanged: {
         renaming = false;
+        kbFolder = -1;
+        // Keys go to the folder while it is open, then back to the search box.
+        Qt.callLater(() => (openFolder !== "" ? nameField : searchField).forceActiveFocus());
         if (openFolder !== "" && folders[openFolder] !== undefined) {
             nameField.text = folders[openFolder].name;
         }
@@ -668,6 +704,9 @@ Kicker.DashboardWindow {
                     } else if (event.key === Qt.Key_PageUp) {
                         grid.snapTo(grid.currentPage - 1);
                         event.accepted = true;
+                    } else if (!root.searching && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                        root.moveSelection(event.key === Qt.Key_Tab ? 1 : -1);
+                        event.accepted = true;
                     } else if (!root.searching && steps[event.key] !== undefined) {
                         root.moveSelection(steps[event.key]);
                         event.accepted = true;
@@ -686,6 +725,12 @@ Kicker.DashboardWindow {
                 visible: opacity > 0
                 enabled: !root.searching
                 Behavior on opacity { NumberAnimation { duration: 160 } }
+                layer.enabled: folderView.progress > 0
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blurMax: 32
+                    blur: folderView.progress
+                }
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: searchField.bottom
                 anchors.topMargin: Kirigami.Units.gridUnit * 2
@@ -1100,6 +1145,7 @@ Kicker.DashboardWindow {
                         horizontalAlignment: Text.AlignHCenter
                         placeholderText: "Folder name"
                         readOnly: !root.renaming
+                        Keys.onPressed: event => root.folderKey(event)
 
                         onEditingFinished: {
                             root.renaming = false;
@@ -1140,6 +1186,7 @@ Kicker.DashboardWindow {
                                 model: root.appsModel
 
                                 delegate: LaunchpadTile {
+                                    id: folderApp
                                     readonly property string key: model.favoriteId || model.display
 
                                     visible: folderView.shownFolder !== "" && root.folderOf[key] === folderView.shownFolder
@@ -1148,6 +1195,7 @@ Kicker.DashboardWindow {
                                     sourceModel: root.appsModel
                                     iconSize: root.iconSize
                                     extraActions: root.folderAppExtras(key)
+                                    focused: root.kbFolder >= 0 && root.folderTiles()[root.kbFolder] === folderApp
 
                                     onLaunched: root.dismiss()
                                     onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)

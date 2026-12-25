@@ -146,6 +146,9 @@ MouseArea {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
+        scale: tile.pressed && !tile.held ? 0.92 : 1
+        opacity: tile.pressed && !tile.held ? 0.85 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
 
         // Jiggle while editing; each tile gets its own speed so they are out of step.
         SequentialAnimation on rotation {
@@ -161,6 +164,18 @@ MouseArea {
         Item {
             Layout.fillHeight: true
             Layout.fillWidth: true
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: tile.iconSize * 1.3
+                height: width
+                radius: width * 0.22
+                color: Qt.rgba(1, 1, 1, 0.22)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.35)
+                opacity: tile.merging ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+            }
 
             Kirigami.Icon {
                 id: appIcon
@@ -210,8 +225,9 @@ MouseArea {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
-            maximumLineCount: 2
-            wrapMode: Text.Wrap
+            maximumLineCount: 1
+            style: Text.Raised
+            styleColor: Qt.rgba(0, 0, 0, 0.55)
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.model.display ?? ""

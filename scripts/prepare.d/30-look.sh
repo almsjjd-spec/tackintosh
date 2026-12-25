@@ -132,7 +132,7 @@ step_config() {
 
     printf '[Daemon]\nAutolock=false\nLockOnResume=false\n'           > "$C/kscreenlockerrc"
 
-    # Screen scale: 120% on the first login (see the script for how it works).
+    # Screen scale: 100% on the first login (see the script for how it works).
     install -Dm755 "$ASSETS/tackintosh-default-scale.sh"      "$AIR/usr/local/bin/tackintosh-default-scale"
     install -Dm644 "$ASSETS/tackintosh-default-scale.desktop" "$AIR/etc/xdg/autostart/tackintosh-default-scale.desktop"
     printf '[Basic Settings]\nIndexing-Enabled=false\n'                > "$C/baloofilerc"

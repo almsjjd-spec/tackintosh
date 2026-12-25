@@ -20,6 +20,9 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Changed
+- The screen scale is now 100% by default. Existing accounts are switched to it once, at their next login.
+
 ### Fixed
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.

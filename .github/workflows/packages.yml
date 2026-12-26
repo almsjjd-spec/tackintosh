@@ -3,8 +3,11 @@ name: Publish tackintosh updates to testing
 # Builds everything in packages/ and publishes it to the TESTING channel only
 # (https://<owner>.github.io/<repo>/testing). Stable (/repo) is left exactly as it is;
 # it only changes through the "Promote to stable" workflow. Every package archive is signed.
-# Publishing is manual on purpose: nothing reaches anyone just because it was merged.
+# Every commit pushed to main is validated, built, signed, and published to TESTING.
+# Stable (/repo) is left untouched; it only changes through "Promote to stable".
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

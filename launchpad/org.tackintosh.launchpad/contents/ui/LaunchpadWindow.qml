@@ -23,11 +23,13 @@ import "arrange.js" as Arrange
 Kicker.DashboardWindow {
     id: root
 
-    // A layer-shell surface that stops above a bottom Dock, so the Dock stays visible and
-    // clickable. The top bar keeps its own space too.
+    // A layer-shell surface that covers the top bar, as on a Mac, and stops above a bottom
+    // Dock, so the Dock stays visible and clickable.
     property int dockSpace: 0
     LayerShell.Window.scope: "tackintosh-launchpad"
-    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    // -1: cover the space panels reserve for themselves.
+    LayerShell.Window.exclusionZone: -1
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
         | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.margins.bottom: dockSpace

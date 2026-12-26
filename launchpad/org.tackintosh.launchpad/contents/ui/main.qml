@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
@@ -113,8 +114,8 @@ PlasmoidItem {
 
             readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
-            readonly property Kicker.DashboardWindow window: windowComponent.status === Component.Ready
-                ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
+            readonly property LaunchpadWindow window: windowComponent.status === Component.Ready
+                ? windowComponent.createObject(button, { visualParent: button }) as LaunchpadWindow
                 : null
 
             // A square cell, as thick as the dock.
@@ -123,7 +124,10 @@ PlasmoidItem {
 
             function toggleGrid(): void {
                 if (window) {
-                    window.toggle();
+                    // The panel window's height is the space the Dock takes, floating gap included.
+                    window.dockSpace = Plasmoid.location === PlasmaCore.Types.BottomEdge && button.Window.window
+                        ? button.Window.window.height : 0;
+                    window.toggleAnimated();
                 }
             }
 

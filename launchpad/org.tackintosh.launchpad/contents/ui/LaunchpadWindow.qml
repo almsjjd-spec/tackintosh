@@ -9,9 +9,11 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.layershell as LayerShell
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.private.kicker as Kicker
@@ -20,6 +22,18 @@ import "arrange.js" as Arrange
 
 Kicker.DashboardWindow {
     id: root
+
+    // A layer-shell surface that covers the top bar, as on a Mac, and stops above a bottom
+    // Dock, so the Dock stays visible and clickable.
+    property int dockSpace: 0
+    LayerShell.Window.scope: "tackintosh-launchpad"
+    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    // -1: cover the space panels reserve for themselves.
+    LayerShell.Window.exclusionZone: -1
+    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
+        | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
+    LayerShell.Window.margins.bottom: dockSpace
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
     required property Kicker.RootModel rootModel
     required property Kicker.RunnerModel runnerModel
@@ -63,6 +77,72 @@ Kicker.DashboardWindow {
 
     // Where everything is drawn: the real layout, or, while dragging, the layout with a gap
     // opened where the dragged item would land (the other apps slide aside to show it).
+    // Drag one app onto another (or onto a folder) to group them.
+    property string mergeKey: ""
+    property int pendingSlot: -1
+    // Jiggle mode (press and hold, or hold Alt) and the keyboard selection.
+    property bool editing: false
+    property int kbSlot: -1
+    property point folderOrigin: Qt.point(width / 2, height / 2)
+
+    function keyAt(slot) {
+        return Object.keys(shownSlots).find(k => shownSlots[k] === slot && k !== dragKey) || "";
+    }
+
+    function moveSelection(step) {
+        if (itemCount === 0) return;
+        kbSlot = kbSlot < 0 ? grid.currentPage * perPage : Math.max(0, Math.min(itemCount - 1, kbSlot + step));
+        grid.snapTo(Math.floor(kbSlot / perPage));
+    }
+
+    function activateSelection() {
+        const key = keyAt(kbSlot);
+        for (let i = 0; i < strip.children.length; ++i) {
+            const t = strip.children[i];
+            if (t.key === key && t.visible) {
+                if (t.opened) t.opened(); else t.activate();
+                return;
+            }
+        }
+    }
+
+    // Keyboard selection inside an open folder.
+    property int kbFolder: -1
+    function folderTiles() {
+        const list = [];
+        for (let i = 0; i < folderFlow.children.length; ++i) {
+            const t = folderFlow.children[i];
+            if (t.key !== undefined && t.visible) list.push(t);
+        }
+        return list;
+    }
+    function folderKey(event) {
+        if (renaming) return;
+        const steps = {};
+        steps[Qt.Key_Left] = -1;
+        steps[Qt.Key_Backtab] = -1;
+        steps[Qt.Key_Right] = 1;
+        steps[Qt.Key_Tab] = 1;
+        steps[Qt.Key_Up] = -folderView.cols;
+        steps[Qt.Key_Down] = folderView.cols;
+        const tiles = folderTiles();
+        if (steps[event.key] !== undefined && tiles.length > 0) {
+            kbFolder = kbFolder < 0 ? 0 : Math.max(0, Math.min(tiles.length - 1, kbFolder + steps[event.key]));
+            const t = tiles[kbFolder];
+            folderScroll.contentY = Math.max(0, Math.min(folderScroll.contentHeight - folderScroll.height,
+                Math.max(t.y + t.height - folderScroll.height, Math.min(folderScroll.contentY, t.y))));
+            event.accepted = true;
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && tiles[kbFolder]) {
+            tiles[kbFolder].activate();
+            event.accepted = true;
+        }
+    }
+
+    function showFolder(id, tile) {
+        folderOrigin = tile.mapToItem(content, tile.width / 2, tile.height / 2);
+        openFolder = id;
+    }
+
     readonly property var shownSlots: (dragKey !== "" && dragTarget >= 0)
         ? Arrange.move(slotOf, dragKey, dragTarget) : slotOf
 
@@ -180,13 +260,21 @@ Kicker.DashboardWindow {
         const col = Math.max(0, Math.min(columns - 1, Math.floor(p.x / cellW)));
         const row = Math.max(0, Math.min(rowCount - 1, Math.floor(p.y / cellH)));
         const target = grid.currentPage * perPage + row * columns + col;
-        if (target === dragTarget) return;
-        if (dragTarget >= 0 && Math.floor(dragTarget / perPage) === grid.currentPage) {
-            const insideX = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.4;
-            const insideY = Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.4;
-            if (!(insideX && insideY)) return;
+        // Resting on the middle of another item groups; near its edge makes room instead.
+        const central = Math.abs(p.x - (col + 0.5) * cellW) < cellW * 0.25
+            && Math.abs(p.y - (row + 0.5) * cellH) < cellH * 0.3;
+        const holder = keyAt(target);
+        if (central && holder !== "" && !dragKey.startsWith("folder:")) {
+            mergeKey = holder;
+            pendingSlot = -1;
+            reorderTimer.stop();
+            return;
         }
-        dragTarget = target;
+        mergeKey = "";
+        if (target !== pendingSlot) {
+            pendingSlot = target;
+            reorderTimer.restart();
+        }
     }
 
     // Keeps a dragged tile under the pointer and turns the page when it nears a side.
@@ -205,14 +293,25 @@ Kicker.DashboardWindow {
     function endDrag() {
         dragKey = "";
         dragTarget = -1;
+        mergeKey = "";
+        pendingSlot = -1;
+        reorderTimer.stop();
         grid.dragging = false;
         grid.edge = 0;
     }
 
     // Letting go: the item settles into the spot that was opened for it.
     function dropItem(key) {
-        const target = dragTarget;
-        if (target >= 0) {
+        const onto = mergeKey;
+        const target = pendingSlot >= 0 ? pendingSlot : dragTarget;
+        if (onto.startsWith("folder:")) {
+            addToFolder(key, onto.slice(7));
+        } else if (onto !== "") {
+            // Just after the other app, so the new folder takes that app's place.
+            const slots = Object.assign({}, slotOf);
+            slots[key] = slots[onto] + 0.5;
+            commit(Arrange.makeFolder(slots, folders, [onto, key], Arrange.newFolderId(), "New Folder"));
+        } else if (target >= 0) {
             moveItem(key, target);
         }
         endDrag();
@@ -358,14 +457,39 @@ Kicker.DashboardWindow {
 
     signal interactionConcluded()
 
+    // True while the closing animation runs; the window is hidden when it ends.
+    property bool closing: false
+
+    function dismiss() {
+        if (!visible || closing) return;
+        openAnimation.stop();
+        closing = true;
+        closeAnimation.restart();
+    }
+
+    // Used by the dock button and the Super key.
+    function toggleAnimated() {
+        if (!visible) {
+            toggle();
+        } else if (closing) {
+            closeAnimation.stop();
+            closing = false;
+            openAnimation.restart();
+        } else {
+            dismiss();
+        }
+    }
+
     readonly property bool searching: searchField.text !== ""
 
     // Grid size: about 7 x 5 icons on a full HD screen, fewer on small ones.
-    readonly property int columns: width >= 1700 ? 7 : (width >= 1250 ? 6 : (width >= 900 ? 5 : 4))
-    readonly property int cellW: Math.floor(Math.min(width * 0.82, columns * 190) / columns)
-    readonly property int iconSize: Math.max(48, Math.min(112, Math.round(cellW * 0.55)))
+    readonly property int sizeColumns: width >= 1700 ? 7 : (width >= 1250 ? 6 : (width >= 900 ? 5 : 4))
+    readonly property int sizeCell: Math.floor(Math.min(width * 0.82, sizeColumns * 190) / sizeColumns)
+    readonly property int iconSize: Math.max(48, Math.min(112, Math.round(sizeCell * 0.55)))
+    readonly property int columns: Math.max(4, Math.min(7, Math.floor(width * 0.9 / (iconSize * 1.6))))
+    readonly property int cellW: Math.floor(Math.min(width * 0.9, columns * 190) / columns)
     readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 3.4)
-    readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 14) / cellH)))
+    readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 10) / cellH)))
 
     // Typing goes to the search box, except while a folder is open: then it goes to the
     // folder's name box, which ignores it unless the name is being edited.
@@ -377,21 +501,26 @@ Kicker.DashboardWindow {
             cancelSelecting();
         } else if (openFolder !== "") {
             openFolder = "";
+        } else if (editing) {
+            editing = false;
         } else if (searching) {
             searchField.clear();
         } else {
-            root.interactionConcluded();
+            root.dismiss();
         }
     }
 
     onActiveChanged: {
         if (!active && visible) {
-            root.interactionConcluded();
+            root.dismiss();
         }
     }
 
     onOpenFolderChanged: {
         renaming = false;
+        kbFolder = -1;
+        // Keys go to the folder while it is open, then back to the search box.
+        Qt.callLater(() => (openFolder !== "" ? nameField : searchField).forceActiveFocus());
         if (openFolder !== "" && folders[openFolder] !== undefined) {
             nameField.text = folders[openFolder].name;
         }
@@ -401,10 +530,17 @@ Kicker.DashboardWindow {
         endDrag();
         cancelSelecting();
         openFolder = "";
+        editing = false;
+        kbSlot = -1;
         searchField.clear();
         grid.currentPage = 0;
+        closeAnimation.stop();
+        closing = false;
         if (visible) {
             searchField.forceActiveFocus(Qt.OtherFocusReason);
+            scrim.opacity = 0;
+            content.opacity = 0;
+            content.scale = 1.14;
             openAnimation.restart();
         }
     }
@@ -414,7 +550,7 @@ Kicker.DashboardWindow {
             const m = runnerModel.modelForRow(i);
             if (m && m.count > 0) {
                 if (m.trigger(0, "", null)) {
-                    root.interactionConcluded();
+                    root.dismiss();
                 }
                 return;
             }
@@ -438,11 +574,15 @@ Kicker.DashboardWindow {
             if (root.selecting) {
                 return;
             }
+            if (root.editing && mouse.button === Qt.LeftButton) {
+                root.editing = false;
+                return;
+            }
             if (mouse.button === Qt.RightButton) {
                 backgroundMenu.actionList = root.backgroundActions();
                 backgroundMenu.open(mouse.x, mouse.y);
             } else {
-                root.interactionConcluded();
+                root.dismiss();
             }
         }
 
@@ -452,6 +592,12 @@ Kicker.DashboardWindow {
             visualParent: rootItem
 
             onActionClicked: (actionId, actionArgument) => root.backgroundAction(actionId)
+        }
+
+        Timer {
+            id: reorderTimer
+            interval: 250
+            onTriggered: root.dragTarget = root.pendingSlot
         }
 
         Instantiator {
@@ -466,10 +612,20 @@ Kicker.DashboardWindow {
             onObjectRemoved: Qt.callLater(root.rebuild)
         }
 
+        // Dims the blurred desktop behind the window.
         Rectangle {
+            id: scrim
+
             anchors.fill: parent
-            color: "black"
-            opacity: 0.45
+            color: Qt.rgba(20 / 255, 20 / 255, 24 / 255, 0.48)
+        }
+
+        // Ignores clicks while the window is closing.
+        MouseArea {
+            anchors.fill: parent
+            z: 100
+            enabled: root.closing
+            acceptedButtons: Qt.AllButtons
         }
 
         Item {
@@ -477,23 +633,40 @@ Kicker.DashboardWindow {
 
             anchors.fill: parent
 
+            // Spread the fingers to close, as on a Mac, on devices where Qt delivers the gesture.
+            PinchHandler {
+                target: null
+                onActiveScaleChanged: {
+                    if (!active || root.closing) return;
+                    openAnimation.stop();
+                    const amount = Math.max(0, Math.min(1, (activeScale - 1) / 0.4));
+                    content.scale = 1 + 0.14 * amount;
+                    scrim.opacity = 1 - amount;
+                }
+                onActiveChanged: {
+                    if (active || root.closing) return;
+                    if (scrim.opacity < 0.5) root.dismiss(); else openAnimation.restart();
+                }
+            }
+
             ParallelAnimation {
                 id: openAnimation
 
-                NumberAnimation {
-                    target: content
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 180
-                }
-                NumberAnimation {
-                    target: content
-                    property: "scale"
-                    from: 1.06
-                    to: 1
-                    duration: 220
-                    easing.type: Easing.OutCubic
+                NumberAnimation { target: scrim; property: "opacity"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+                NumberAnimation { target: content; property: "opacity"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+                NumberAnimation { target: content; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+            }
+
+            ParallelAnimation {
+                id: closeAnimation
+
+                NumberAnimation { target: scrim; property: "opacity"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { target: content; property: "opacity"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { target: content; property: "scale"; to: 1.12; duration: 250; easing.type: Easing.OutCubic }
+
+                onFinished: {
+                    root.closing = false;
+                    root.interactionConcluded();
                 }
             }
 
@@ -506,25 +679,54 @@ Kicker.DashboardWindow {
                 placeholderText: "Search"
                 focus: true
                 enabled: !root.selecting
+                horizontalAlignment: TextInput.AlignHCenter
+                background: Rectangle {
+                    radius: height / 2
+                    color: Qt.rgba(1, 1, 1, 0.14)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, searchField.activeFocus ? 0.4 : 0.2)
+                }
 
                 function clear() {
                     text = "";
                 }
 
-                onTextChanged: root.runnerModel.query = text
-                onAccepted: root.launchFirstResult()
+                onTextChanged: {
+                    root.kbSlot = -1;
+                    root.runnerModel.query = text;
+                }
+                onAccepted: {
+                    if (root.searching) root.launchFirstResult();
+                    else if (root.kbSlot >= 0) root.activateSelection();
+                }
 
                 Keys.onPressed: event => {
-                    // Left / Right turn the pages while the search box is empty; once you
-                    // type something they move the cursor in the text as usual.
-                    const noText = !root.searching;
-                    if (event.key === Qt.Key_PageDown || (noText && event.key === Qt.Key_Right)) {
+                    if (event.key === Qt.Key_Alt) {
+                        root.editing = true;
+                        return;
+                    }
+                    // Arrows move the selection while the box is empty; in text they move the cursor.
+                    const steps = {};
+                    steps[Qt.Key_Left] = -1;
+                    steps[Qt.Key_Right] = 1;
+                    steps[Qt.Key_Up] = -root.columns;
+                    steps[Qt.Key_Down] = root.columns;
+                    if (event.key === Qt.Key_PageDown) {
                         grid.snapTo(grid.currentPage + 1);
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_PageUp || (noText && event.key === Qt.Key_Left)) {
+                    } else if (event.key === Qt.Key_PageUp) {
                         grid.snapTo(grid.currentPage - 1);
                         event.accepted = true;
+                    } else if (!root.searching && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                        root.moveSelection(event.key === Qt.Key_Tab ? 1 : -1);
+                        event.accepted = true;
+                    } else if (!root.searching && steps[event.key] !== undefined) {
+                        root.moveSelection(steps[event.key]);
+                        event.accepted = true;
                     }
+                }
+                Keys.onReleased: event => {
+                    if (event.key === Qt.Key_Alt) root.editing = false;
                 }
             }
 
@@ -532,7 +734,16 @@ Kicker.DashboardWindow {
             Item {
                 id: pager
 
-                visible: !root.searching
+                opacity: root.searching ? 0 : 1
+                visible: opacity > 0
+                enabled: !root.searching
+                Behavior on opacity { NumberAnimation { duration: 160 } }
+                layer.enabled: folderView.progress > 0
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blurMax: 32
+                    blur: folderView.progress
+                }
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: searchField.bottom
                 anchors.topMargin: Kirigami.Units.gridUnit * 2
@@ -571,9 +782,10 @@ Kicker.DashboardWindow {
 
                         width: grid.width * grid.pageCount
                         height: grid.height
-                        x: -grid.currentPage * grid.width
+                        x: -grid.currentPage * grid.width + swipe.offset
 
                         Behavior on x {
+                            enabled: !swipe.active
                             NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
                         }
 
@@ -599,6 +811,10 @@ Kicker.DashboardWindow {
                                 scale: held ? 1.12 : 1
                                 opacity: held ? 0.92 : 1
                                 draggable: !root.selecting
+                                editing: root.editing
+                                focused: root.kbSlot === slot
+                                merging: root.mergeKey === key
+                                onHeldLong: root.editing = true
                                 selectMode: root.selecting
                                 selected: root.selectedKeys[key] === true
                                 sourceModel: root.appsModel
@@ -606,7 +822,7 @@ Kicker.DashboardWindow {
                                 extraActions: root.appExtras(key)
 
                                 onToggled: root.toggleSelected(key)
-                                onLaunched: root.interactionConcluded()
+                                onLaunched: root.dismiss()
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 onDragged: (px, py) => root.dragMove(appTile, px, py)
                                 onDropped: (px, py) => root.dropItem(key)
@@ -659,7 +875,11 @@ Kicker.DashboardWindow {
                                     { text: "Dissolve Folder", icon: "edit-delete", actionId: "_lp_dissolve" }
                                 ]
 
-                                onOpened: root.openFolder = modelData
+                                editing: root.editing
+                                focused: root.kbSlot === slot
+                                merging: root.mergeKey === key
+                                onHeldLong: root.editing = true
+                                onOpened: root.showFolder(modelData, folderTile)
                                 onExtraAction: (actionId, actionArgument) => root.folderAction(modelData, actionId)
                                 onDragged: (px, py) => root.dragMove(folderTile, px, py)
                                 onDropped: (px, py) => root.dropItem(key)
@@ -681,6 +901,30 @@ Kicker.DashboardWindow {
                                 }
                             }
                         }
+                    }
+                }
+
+                // Drag an empty part of the grid sideways to turn the page; the ends resist.
+                DragHandler {
+                    id: swipe
+                    property real offset: 0
+                    property real last: 0
+                    target: null
+                    yAxis.enabled: false
+                    enabled: root.dragKey === ""
+                    onActiveTranslationChanged: {
+                        if (!active) return;
+                        const x = activeTranslation.x;
+                        const atEnd = (x > 0 && grid.currentPage === 0) || (x < 0 && grid.currentPage === grid.pageCount - 1);
+                        last = x;
+                        offset = atEnd ? x * 0.3 : x;
+                    }
+                    onActiveChanged: {
+                        if (active) return;
+                        const turn = Math.abs(last) > grid.width * 0.15 ? (last < 0 ? 1 : -1) : 0;
+                        offset = 0;
+                        last = 0;
+                        grid.snapTo(grid.currentPage + turn);
                     }
                 }
 
@@ -792,7 +1036,7 @@ Kicker.DashboardWindow {
                                 sourceModel: section.sectionModel
                                 iconSize: root.iconSize
 
-                                onLaunched: root.interactionConcluded()
+                                onLaunched: root.dismiss()
                             }
                         }
                     }
@@ -849,7 +1093,18 @@ Kicker.DashboardWindow {
             Item {
                 id: folderView
 
-                readonly property var current: root.folders[root.openFolder]
+                // Kept while closing, so the folder can shrink back with its apps in it.
+                property string shownFolder: ""
+                readonly property bool open: root.openFolder !== "" && !root.searching
+                property real progress: open ? 1 : 0
+                Behavior on progress { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Connections {
+                    target: root
+                    function onOpenFolderChanged() {
+                        if (root.openFolder !== "") folderView.shownFolder = root.openFolder;
+                    }
+                }
+                readonly property var current: root.folders[shownFolder]
                 readonly property int count: current ? current.apps.length : 0
                 readonly property int cols: Math.max(1, Math.min(count, root.columns > 5 ? 5 : 4))
                 readonly property int rows: Math.max(1, Math.ceil(count / cols))
@@ -857,8 +1112,15 @@ Kicker.DashboardWindow {
                 readonly property int shownRows: Math.min(rows, root.rowCount)
 
                 anchors.fill: parent
-                visible: current !== undefined && !root.searching
+                visible: current !== undefined && !root.searching && (open || progress > 0)
+                enabled: open
                 z: 20
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "black"
+                    opacity: 0.3 * folderView.progress
+                }
 
                 // Clicking outside the folder closes the folder (not the whole launcher).
                 MouseArea {
@@ -871,6 +1133,12 @@ Kicker.DashboardWindow {
                     width: folderView.cols * root.cellW + Kirigami.Units.gridUnit * 4
                     height: folderView.shownRows * root.cellH + Kirigami.Units.gridUnit * 8
                     radius: 28
+                    opacity: folderView.progress
+                    scale: 0.2 + 0.8 * folderView.progress
+                    transform: Translate {
+                        x: (root.folderOrigin.x - folderView.width / 2) * (1 - folderView.progress)
+                        y: (root.folderOrigin.y - folderView.height / 2) * (1 - folderView.progress)
+                    }
                     color: Qt.rgba(0.1, 0.1, 0.13, 0.88)
                     border.width: 1
                     border.color: Qt.rgba(1, 1, 1, 0.18)
@@ -890,6 +1158,7 @@ Kicker.DashboardWindow {
                         horizontalAlignment: Text.AlignHCenter
                         placeholderText: "Folder name"
                         readOnly: !root.renaming
+                        Keys.onPressed: event => root.folderKey(event)
 
                         onEditingFinished: {
                             root.renaming = false;
@@ -930,16 +1199,18 @@ Kicker.DashboardWindow {
                                 model: root.appsModel
 
                                 delegate: LaunchpadTile {
+                                    id: folderApp
                                     readonly property string key: model.favoriteId || model.display
 
-                                    visible: root.openFolder !== "" && root.folderOf[key] === root.openFolder
+                                    visible: folderView.shownFolder !== "" && root.folderOf[key] === folderView.shownFolder
                                     width: root.cellW
                                     height: root.cellH
                                     sourceModel: root.appsModel
                                     iconSize: root.iconSize
                                     extraActions: root.folderAppExtras(key)
+                                    focused: root.kbFolder >= 0 && root.folderTiles()[root.kbFolder] === folderApp
 
-                                    onLaunched: root.interactionConcluded()
+                                    onLaunched: root.dismiss()
                                     onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 }
                             }

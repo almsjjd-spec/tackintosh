@@ -19,6 +19,10 @@ MouseArea {
     property int iconSize: 64
 
     property bool held: false
+    property bool editing: false
+    property bool focused: false
+    property bool merging: false
+    signal heldLong()
     // Prevents the click emitted after a completed drag from opening the folder.
     property bool dragOccurred: false
     property point start
@@ -42,6 +46,11 @@ MouseArea {
             dragOccurred = false;
             held = false;
         }
+    }
+    onPressAndHold: mouse => {
+        if (mouse.button !== Qt.LeftButton || held) return;
+        dragOccurred = true;
+        heldLong();
     }
     onPositionChanged: mouse => {
         if (!(pressedButtons & Qt.LeftButton)) return;
@@ -95,13 +104,27 @@ MouseArea {
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
         color: "white"
-        opacity: tile.pressed ? 0.22 : (tile.containsMouse ? 0.12 : 0)
+        opacity: tile.pressed || tile.merging ? 0.22 : (tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
+        scale: tile.pressed && !tile.held ? 0.92 : 1
+        opacity: tile.pressed && !tile.held ? 0.85 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
+
+        // Jiggle while editing; each tile gets its own speed so they are out of step.
+        SequentialAnimation on rotation {
+            running: tile.editing && !tile.held && tile.visible
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            PauseAnimation { duration: Math.floor(Math.random() * 90) }
+            NumberAnimation { to: -1.6; duration: 70 }
+            NumberAnimation { to: 1.6; duration: 140 }
+            NumberAnimation { to: 0; duration: 70 }
+        }
 
         Item {
             Layout.fillHeight: true
@@ -142,8 +165,9 @@ MouseArea {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
-            maximumLineCount: 2
-            wrapMode: Text.Wrap
+            maximumLineCount: 1
+            style: Text.Raised
+            styleColor: Qt.rgba(0, 0, 0, 0.55)
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.name

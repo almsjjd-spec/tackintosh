@@ -633,15 +633,15 @@ Kicker.DashboardWindow {
 
             anchors.fill: parent
 
-            // Pinch inwards to close, on devices where Qt delivers the gesture.
+            // Spread the fingers to close, as on a Mac, on devices where Qt delivers the gesture.
             PinchHandler {
                 target: null
                 onActiveScaleChanged: {
                     if (!active || root.closing) return;
                     openAnimation.stop();
-                    const amount = Math.max(0, Math.min(1, (activeScale - 0.6) / 0.4));
-                    content.scale = 1.14 - 0.14 * amount;
-                    scrim.opacity = amount;
+                    const amount = Math.max(0, Math.min(1, (activeScale - 1) / 0.4));
+                    content.scale = 1 + 0.14 * amount;
+                    scrim.opacity = 1 - amount;
                 }
                 onActiveChanged: {
                     if (active || root.closing) return;

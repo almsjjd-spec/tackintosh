@@ -38,7 +38,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Launchpad fits up to seven columns and five rows without shrinking icons, and has a rounded search field.
 - Drag one app onto another in Launchpad to make a folder; right-click > **New Folder** still works.
 - Press and hold an icon, or hold Alt, to make Launchpad icons jiggle while you arrange them.
-- Turn Launchpad pages by dragging sideways, move between apps with the arrow keys, and pinch to close on supported devices.
+- Turn Launchpad pages by dragging sideways, move between apps with the arrow keys, and spread your fingers to close it on supported devices.
 - Folders grow out of their icon when opened, and an app's icon pops as it starts.
 - Launchpad icons press in when clicked, names sit on one line with a soft shadow, the grid blurs behind an open folder, and Tab and the arrow keys also work inside folders.
 - The Dock stays visible and clickable while Launchpad is open.

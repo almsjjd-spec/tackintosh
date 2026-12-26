@@ -24,6 +24,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 
 ### Fixed
+- Updates no longer hide apps you installed yourself or remove wallpapers you added.
 - Software Update no longer fails because tackintosh-performance tried to install a reflector configuration file already owned by Arch's reflector package. tackintosh now keeps its mirror settings in a separate vendor configuration and applies them through a systemd service drop-in.
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
 - Dragging an app in the dock no longer shows a second, floating copy of its icon.

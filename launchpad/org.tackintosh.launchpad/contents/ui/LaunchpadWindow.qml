@@ -13,6 +13,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.layershell as LayerShell
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.private.kicker as Kicker
@@ -21,6 +22,16 @@ import "arrange.js" as Arrange
 
 Kicker.DashboardWindow {
     id: root
+
+    // A layer-shell surface that stops above a bottom Dock, so the Dock stays visible and
+    // clickable. The top bar keeps its own space too.
+    property int dockSpace: 0
+    LayerShell.Window.scope: "tackintosh-launchpad"
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
+        | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
+    LayerShell.Window.margins.bottom: dockSpace
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
     required property Kicker.RootModel rootModel
     required property Kicker.RunnerModel runnerModel
@@ -476,7 +487,7 @@ Kicker.DashboardWindow {
     readonly property int columns: Math.max(4, Math.min(7, Math.floor(width * 0.9 / (iconSize * 1.6))))
     readonly property int cellW: Math.floor(Math.min(width * 0.9, columns * 190) / columns)
     readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 3.4)
-    readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 15) / cellH)))
+    readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 10) / cellH)))
 
     // Typing goes to the search box, except while a folder is open: then it goes to the
     // folder's name box, which ignores it unless the name is being edited.

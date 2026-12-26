@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
@@ -123,6 +124,9 @@ PlasmoidItem {
 
             function toggleGrid(): void {
                 if (window) {
+                    // The panel window's height is the space the Dock takes, floating gap included.
+                    window.dockSpace = Plasmoid.location === PlasmaCore.Types.BottomEdge && button.Window.window
+                        ? button.Window.window.height : 0;
                     window.toggleAnimated();
                 }
             }

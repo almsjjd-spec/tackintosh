@@ -307,6 +307,11 @@ step_stock_themes() {
         # Window Decorations page: the Breeze window decoration.
         echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"
         echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"
+        # Menu entries of tools whose packages the system needs for other things.
+        local a
+        for a in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo stoken-gui stoken-gui-small; do
+            echo "NoExtract = usr/share/applications/$a.desktop"
+        done
     } > "$RULES"
     sed -i "/^\[options\]/r $RULES" "$PC"
     rm -f "$RULES"

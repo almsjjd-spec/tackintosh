@@ -20,6 +20,9 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Changed
+- Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
+
 ### Added
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 

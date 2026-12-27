@@ -122,6 +122,11 @@ PlasmoidItem {
             Layout.minimumWidth: vertical ? 0 : height
             Layout.minimumHeight: vertical ? width : 0
 
+            // A Dock that is hiding from a window comes back while Launchpad is open.
+            readonly property bool gridShown: window !== null && window.visible
+            onGridShownChanged: Plasmoid.status = gridShown
+                ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
+
             function toggleGrid(): void {
                 if (window) {
                     // The panel window's height is the space the Dock takes, floating gap included.

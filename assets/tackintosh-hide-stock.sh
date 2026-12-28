@@ -44,6 +44,7 @@ for f in /usr/share/applications/*.desktop; do
         sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$f"
     fi
     hidden=$((hidden + 1))
+    echo "[tackintosh] hidden app: $b"
 done
 echo "[tackintosh] hidden from the app grid: $hidden programs"
 

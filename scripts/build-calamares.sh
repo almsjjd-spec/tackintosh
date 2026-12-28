@@ -7,6 +7,7 @@ set -euo pipefail
 
 OUT="${1:?usage: build-calamares.sh <local-repo-dir>}"
 H=/home/builder
+source "$(dirname "${BASH_SOURCE[0]}")/pins.env"
 
 pacman -S --noconfirm --needed base-devel git sudo
 
@@ -17,8 +18,9 @@ chmod 440 /etc/sudoers.d/builder
 rm -rf "$H/aur-calamares"
 runuser -u builder -- env HOME="$H" bash -c "
     set -e
-    git clone --depth 1 https://aur.archlinux.org/calamares.git '$H/aur-calamares'
+    git clone -q https://aur.archlinux.org/calamares.git '$H/aur-calamares'
     cd '$H/aur-calamares'
+    git checkout -q --detach '$CALAMARES_COMMIT'
     makepkg -s --noconfirm --needed
 "
 

@@ -17,7 +17,7 @@ This audit separates repository facts from automated checks and human judgment. 
 | namcap reports packaging findings | Automated advisory | The validation script runs namcap from each package directory. Its findings are intentionally non-blocking. |
 | Relevant pull requests run the ISO build | Automated check | `.github/workflows/build.yml` has a `pull_request` trigger with paths covering ISO inputs. |
 | The validation workflow runs on relevant pull requests and pushes to main | Automated check | `.github/workflows/validate.yml` defines both triggers and path filters. |
-| The update repository is not published from pull requests | Automated policy | `.github/workflows/packages.yml` publishes on pushes to `main` or manual dispatch; it has no `pull_request` trigger. |
+| The update repository is not published from pull requests | Automated policy | `.github/workflows/packages.yml` runs only by manual dispatch, on `main`; it has no `pull_request` or `push` trigger. |
 | A successful ISO build does not prove a fresh install, first boot, hardware compatibility or settings migration | Judgment / test boundary | These require VM or physical-machine tests. The manual checklist is in [RELEASE-TESTING.md](RELEASE-TESTING.md). |
 | Preserve user customizations and avoid destructive defaults | Judgment backed by implementation | README describes the settings migration behavior; verify each migration with the manual update checklist before release. |
 | Do not globally disable services or remove packages without dependency review | Judgment call | Requires understanding the affected hardware, services and user expectations; no static check can decide this safely. |

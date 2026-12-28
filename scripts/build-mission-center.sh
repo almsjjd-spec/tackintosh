@@ -6,6 +6,7 @@ set -euo pipefail
 
 OUT="${1:?usage: build-mission-center.sh <local-repo-dir>}"
 H=/home/builder
+source "$(dirname "${BASH_SOURCE[0]}")/pins.env"
 
 pacman -S --noconfirm --needed base-devel git sudo
 id builder >/dev/null 2>&1 || useradd -m builder
@@ -15,8 +16,9 @@ chmod 440 /etc/sudoers.d/builder
 rm -rf "$H/aur-mission-center"
 runuser -u builder -- env HOME="$H" bash -c "
     set -e
-    git clone --depth 1 https://aur.archlinux.org/mission-center.git '$H/aur-mission-center'
+    git clone -q https://aur.archlinux.org/mission-center.git '$H/aur-mission-center'
     cd '$H/aur-mission-center'
+    git checkout -q --detach '$MISSION_CENTER_COMMIT'
     makepkg -s --noconfirm --needed
 "
 

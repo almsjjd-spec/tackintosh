@@ -36,8 +36,9 @@ else
     cp -r /usr/share/archiso/configs/releng "$PROFILE"
     LIST=/tmp/tackintosh-releng.list
     (cd "$PROFILE/airootfs" && find . -mindepth 1 \( -type f -o -type l \) | sed 's|^\./||' | sort) > "$LIST"
-    mkdir -p "$REPO/out/logs"
-    REPORT="$REPO/out/desktop-package-report.txt" bash "$REPO/scripts/prepare.sh" "$PROFILE"
+    mkdir -p "$OUT/logs"
+    REPORT="$OUT/desktop-package-report.txt" LOGDIR="$OUT/logs" \
+        bash "$REPO/scripts/prepare.sh" "$PROFILE"
 fi
 AIR="$PROFILE/airootfs"
 [ -d "$AIR/usr/share/plasma" ] || { say "prepare.sh did not run - nothing to package"; exit 1; }
@@ -55,6 +56,8 @@ comm -23 "$WORK/all.list" "$WORK/releng.list" | grep -vE \
     -e '^root/' \
     -e '^usr/local/bin/tackintosh-(create-liveuser|installer|post-install|firstboot)$' \
     -e '^usr/share/tackintosh/calamares/' \
+    -e '^usr/local/bin/tackintosh-hide-stock$' \
+    -e '^etc/pacman\.d/hooks/50-tackintosh-hide-stock\.hook$' \
     -e '^usr/share/applications/tackintosh-installer\.desktop$' \
     > "$WORK/files.list" || true
 n="$(wc -l < "$WORK/files.list")"
@@ -98,9 +101,11 @@ sed -n 's/^SCALE=//p' "$REPO/assets/tackintosh-default-scale.sh" | head -n1 > "$
 
 # ---- 3. the package
 n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu desktop-package \
-        scripts/prepare.sh scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
+        VERSION scripts/prepare.sh scripts/prepare.d scripts/pins.env scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
 VER="1.0.${n:-0}"
 echo "$VER" > "$D/version"
+# The version people see in About This tackintosh. Raise it in the VERSION file for each release.
+cp "$REPO/VERSION" "$WORK/stage/usr/share/tackintosh/release"
 # New users start out "up to date" with these defaults.
 U="$WORK/stage/etc/skel/.local/share/tackintosh/defaults"
 mkdir -p "$U/baseline"

@@ -1,0 +1,74 @@
+name: Deploy the update site
+
+# Used by the publish and promote workflows. Puts both channels from the pages-state branch online.
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url || steps.deploy_retry_2.outputs.page_url }}
+    steps:
+      - name: Get the published channels
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: pages-state
+          path: site
+
+      - name: Add the front page
+        run: |
+          rm -rf site/.git
+          cd site
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>tackintosh update repository</title>'
+            echo '<body style="font-family:sans-serif;max-width:40em;margin:3em auto;line-height:1.5">'
+            echo '<h1>tackintosh update repository</h1>'
+            echo '<p>This is where installed tackintosh computers get their updates (through the Software Update app).'
+            echo 'There is nothing to download here. To get tackintosh, go to the'
+            echo '<a href="https://github.com/${{ github.repository }}/releases">releases page</a>.</p>'
+            echo '<ul>'; for f in repo/*.pkg.tar.zst; do echo "<li>${f#repo/}</li>"; done; echo '</ul>'
+          } > index.html
+          find . -type f | sort
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: site
+
+      # GitHub's artifact API can briefly lag behind a successful upload. Wait until
+      # the Pages artifact is visible before asking the deploy action to consume it.
+      - name: Wait for the GitHub Pages artifact to become available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' \
+              | grep -q .; then
+              echo "GitHub Pages artifact is visible."
+              exit 0
+            fi
+            echo "Artifact not visible yet (check $attempt/12); waiting 5 seconds..."
+            sleep 5
+          done
+          echo "::error::GitHub Pages artifact did not become visible within 60 seconds."
+          exit 1
+
+      - name: Publish on GitHub Pages
+        id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Retry GitHub Pages deployment (attempt 2)
+        id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Retry GitHub Pages deployment (attempt 3)
+        id: deploy_retry_2
+        if: steps.deploy.outcome == 'failure' && steps.deploy_retry.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

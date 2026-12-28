@@ -7,9 +7,22 @@ export LC_ALL=C
 stage() { echo "::stage $*"; }
 fail()  { echo "::error $*"; exit 1; }
 
-[ "${1:-}" = "upgrade" ] || { echo "usage: $0 upgrade" >&2; exit 2; }
+case "${1:-} ${2:-}" in
+    "upgrade "|"channel stable"|"channel testing") ;;
+    *) echo "usage: $0 upgrade | channel stable|testing" >&2; exit 2 ;;
+esac
 [ "$(id -u)" -eq 0 ]     || fail "Software Update needs administrator rights."
 [ -d /run/archiso ]      && fail "Updates can't be installed in the live session."
+
+if [ "$1" = "channel" ]; then
+    install -d /etc/tackintosh
+    echo "$2" > /etc/tackintosh/channel
+    /usr/lib/tackintosh-update/repo-setup || fail "The update channel could not be changed."
+    # Forget the other channel's package list, or pacman may keep it because it looks newer.
+    rm -f /var/lib/pacman/sync/tackintosh.db /var/lib/pacman/sync/tackintosh.files
+    echo "::done"
+    exit 0
+fi
 
 stage "Preparing"
 # A lock left behind by a crash would block every update. Only remove it when nothing is running.
@@ -33,6 +46,8 @@ pacman -S --noconfirm --needed tackintosh-keyring \
     || fail "The Tackintosh signing key could not be installed. Check the repository connection and try again."
 /usr/lib/tackintosh-update/repo-setup \
     || fail "Tackintosh package-signature verification could not be enabled."
+pacman-conf --repo=tackintosh SigLevel 2>/dev/null | grep -x 'PackageRequired' >/dev/null \
+    || fail "Package signature checking could not be turned on, so nothing was installed. Please report this."
 
 # The Arch keyring goes first, so packages signed with new Arch keys are accepted.
 if pacman -Qu archlinux-keyring >/dev/null 2>&1; then

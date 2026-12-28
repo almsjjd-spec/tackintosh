@@ -1,0 +1,45 @@
+name: Promote to stable
+
+# Copies the testing channel to stable, byte for byte. Nothing is built or signed here.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Number of the testing publish run you tested (the # next to it in Actions)"
+        required: true
+
+concurrency:
+  group: publish-repo
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Copy testing to stable
+        env:
+          WANT: ${{ inputs.build }}
+          LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/repo
+        run: |
+          bash scripts/channel.sh load state
+          have="$(cat state/testing/BUILD.txt 2>/dev/null || true)"
+          [ -n "$have" ] || { echo "::error::Nothing has been published to testing yet."; exit 1; }
+          [ "${WANT#\#}" = "$have" ] || { echo "::error::Testing now holds publish #$have, not ${WANT}. Test #$have first."; exit 1; }
+          rm -rf state/repo
+          cp -a state/testing state/repo
+          rm state/repo/BUILD.txt
+          bash scripts/channel.sh save state
+
+  deploy:
+    needs: promote
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

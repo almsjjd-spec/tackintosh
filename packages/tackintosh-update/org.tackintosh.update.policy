@@ -5,7 +5,7 @@
   <vendor>tackintosh</vendor>
   <action id="org.tackintosh.update.run">
     <description>Install software updates</description>
-    <message>Software Update wants to install updates. Enter your password to allow this.</message>
+    <message>Software Update wants to change or install updates. Enter your password to allow this.</message>
     <icon_name>tackintosh-logo</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>

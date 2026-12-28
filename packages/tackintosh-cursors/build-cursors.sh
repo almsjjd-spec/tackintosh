@@ -8,7 +8,7 @@ for f in "$ROOT"/svg/*.svg; do
  for s in 24 32 48 64 96; do
   rsvg-convert -w "$s" -h "$s" "$f" -o "$T/$n-$s.png"
   case "$n" in left_ptr|progress) x=17;y=9;; hand|grab) x=28;y=48;; ibeam) x=48;y=48;; *) x=48;y=48;; esac
-  x=$((x*s/96)); y=$((y*s/96)); echo "$T/$n-$s.png $s $x $y" >> "$c"
+  x=$((x*s/96)); y=$((y*s/96)); echo "$s $x $y $T/$n-$s.png" >> "$c"
  done
  xcursorgen "$c" "$OUT/cursors/$n"
 done

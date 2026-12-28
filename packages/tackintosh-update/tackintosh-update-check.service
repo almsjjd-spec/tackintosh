@@ -1,0 +1,8 @@
+[Unit]
+Description=Check for tackintosh software updates
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/tackintosh-update --check
+Nice=10

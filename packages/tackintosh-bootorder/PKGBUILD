@@ -1,0 +1,19 @@
+# Keeps tackintosh first in the computer's boot list. Some computers (HP laptops especially)
+# put Windows back in first place; this puts tackintosh back on top every time tackintosh starts.
+# Prefer Windows first?  sudo systemctl disable tackintosh-bootorder.service
+pkgname=tackintosh-bootorder
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Keeps tackintosh first in the UEFI boot order"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-2.0-or-later')
+depends=('bash' 'efibootmgr' 'util-linux' 'grep' 'sed' 'coreutils')
+install=tackintosh-bootorder.install
+source=('bootorder' 'tackintosh-bootorder.service')
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+    install -Dm755 bootorder "$pkgdir/usr/lib/tackintosh-bootorder/bootorder"
+    install -Dm644 tackintosh-bootorder.service "$pkgdir/usr/lib/systemd/system/tackintosh-bootorder.service"
+}

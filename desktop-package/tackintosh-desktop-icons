@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Apply tackintosh's initial desktop icon flow once per user.
+# Plasma stores Folder View settings per desktop containment, so use its API
+# instead of assuming a fixed containment ID in plasma-org.kde.plasma.desktop-appletsrc.
+set -euo pipefail
+
+STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/tackintosh"
+MARKER="$STATE_DIR/desktop-icons-rtl-v1"
+[ -e "$MARKER" ] && exit 0
+
+# Let the user's Plasma session finish creating its desktop containments.
+sleep 10
+command -v qdbus6 >/dev/null 2>&1 || exit 0
+plasma_script='
+const allDesktops = desktops();
+if (allDesktops.length === 0) { throw new Error("No Plasma desktop containments are available"); }
+for (const desktop of allDesktops) {
+    desktop.currentConfigGroup = ["General"];
+    desktop.writeConfig("alignment", 1);
+    desktop.writeConfig("arrangement", 1);
+}
+'
+if qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$plasma_script"; then
+    mkdir -p "$STATE_DIR"
+    : > "$MARKER"
+fi

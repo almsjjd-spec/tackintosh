@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Software Update's installer part. Runs as administrator (started through pkexec, which asks
+# for your password). Prints "::stage", "::error" and "::done" lines for the app to show.
+set -uo pipefail
+export LC_ALL=C
+
+stage() { echo "::stage $*"; }
+fail()  { echo "::error $*"; exit 1; }
+
+[ "${1:-}" = "upgrade" ] || { echo "usage: $0 upgrade" >&2; exit 2; }
+[ "$(id -u)" -eq 0 ]     || fail "Software Update needs administrator rights."
+[ -d /run/archiso ]      && fail "Updates can't be installed in the live session."
+
+stage "Preparing"
+# A lock left behind by a crash would block every update. Only remove it when nothing is running.
+if [ -e /var/lib/pacman/db.lck ]; then
+    if pgrep -x pacman >/dev/null 2>&1; then
+        fail "Another program is installing software right now. Try again when it has finished."
+    fi
+    rm -f /var/lib/pacman/db.lck
+fi
+/usr/lib/tackintosh-update/repo-setup \
+    || fail "The Tackintosh package repository could not be configured. Check the repository setup and try again."
+
+stage "Getting the latest package lists"
+pacman -Sy --noconfirm || fail "The package lists could not be downloaded. Check the internet connection and try again."
+
+# Bootstrap/repair Tackintosh's signing key before downloading any other Tackintosh updates.
+# Older installs may have an empty 1.0.1 keyring; the unsigned database lets them fetch this
+# package once. Its install hook populates pacman's trust database and tightens package checks.
+stage "Setting up Tackintosh package verification"
+pacman -S --noconfirm --needed tackintosh-keyring \
+    || fail "The Tackintosh signing key could not be installed. Check the repository connection and try again."
+/usr/lib/tackintosh-update/repo-setup \
+    || fail "Tackintosh package-signature verification could not be enabled."
+
+# The Arch keyring goes first, so packages signed with new Arch keys are accepted.
+if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
+    stage "Updating the package keys"
+    pacman -S --noconfirm archlinux-keyring || fail "The package keys could not be updated."
+fi
+
+# The "tackintosh" package pulls in all of tackintosh's parts, so new parts arrive with updates.
+have_meta=0
+pacman -Si tackintosh >/dev/null 2>&1 && have_meta=1
+
+stage "Downloading updates"
+if [ "$have_meta" = 1 ]; then
+    pacman -Suw --noconfirm --needed tackintosh \
+        || fail "The updates could not be downloaded. Check the internet connection and try again."
+else
+    pacman -Suw --noconfirm || fail "The updates could not be downloaded. Check the internet connection and try again."
+fi
+
+stage "Installing updates"
+# 1. Arch's packages and the parts that are already installed.
+pacman -Su --noconfirm --ignore tackintosh \
+    || fail "An update needs a choice that can't be made here. Open Konsole and run: sudo pacman -Syu"
+
+# If an earlier pacman.conf NoExtract rule blocked tackintosh-desktop's own theme files during
+# that upgrade, the updated repo-setup (run by tackintosh-update's post_upgrade) has unblocked
+# them now — reinstall tackintosh-desktop from cache so the files appear right away.
+if pacman -Q tackintosh-desktop >/dev/null 2>&1 && {
+    [ ! -f /usr/share/color-schemes/WhiteSur.colors ] ||
+    [ ! -f /usr/share/color-schemes/WhiteSurDark.colors ] ||
+    [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop/contents/defaults ] ||
+    [ ! -f /usr/share/plasma/look-and-feel/org.tackintosh.desktop-dark/contents/defaults ];
+}; then
+    /usr/lib/tackintosh-update/repo-setup \
+        || fail "The repository configuration could not be refreshed before repairing Tackintosh desktop components."
+    pacman -S --noconfirm tackintosh-desktop \
+        || fail "Tackintosh desktop components could not be repaired. Review the package-manager error above and try again."
+fi
+
+# 2. tackintosh's own parts, including new ones. On a computer installed before a part was a
+#    package, its files are already on disk without an owner; the package takes them over. This
+#    runs on its own, after everything else is up to date, so only tackintosh's files are affected.
+if [ "$have_meta" = 1 ]; then
+    stage "Installing tackintosh's parts"
+
+    # Find the meta-package's parts that are not installed yet. Older Tackintosh releases
+    # left some of these files on disk without Pacman ownership, so adopt only exact paths
+    # shipped by those missing packages — never every conflicting file on the system.
+    depends="$(pacman -Si tackintosh | sed -n 's/^Depends On *: *//p' | head -n1)"
+    read -r -a parts <<< "$depends"
+    parts+=(tackintosh)
+    missing=()
+    for p in "${parts[@]}"; do
+        pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
+    done
+
+    over=()
+    if [ "${#missing[@]}" -gt 0 ]; then
+        stage "Checking older Tackintosh files"
+        pacman -Fy --noconfirm \
+            || fail "The package file lists could not be downloaded, so older Tackintosh files cannot be safely adopted."
+
+        for p in "${missing[@]}"; do
+            files="$(pacman -Flq "$p")" \
+                || fail "Could not inspect the file list for $p. No files have been overwritten."
+            while IFS= read -r path; do
+                [ -n "$path" ] || continue
+                path="/${path#/}"
+                if { [ -e "$path" ] || [ -L "$path" ]; } &&
+                   ! pacman -Qo "$path" >/dev/null 2>&1; then
+                    over+=(--overwrite "$path")
+                fi
+            done <<< "$files"
+        done
+    fi
+
+    pacman -S --noconfirm --needed "${over[@]}" tackintosh \
+        || fail "tackintosh's own parts could not be installed. Open Konsole and run: sudo pacman -S tackintosh"
+fi
+echo "::done"

@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Keeps /etc/pacman.conf ready for tackintosh updates. Safe to run any number of times.
+#  - hides KDE's stock themes when Plasma packages update (the same rules the ISO build uses)
+#  - adds [tackintosh], whose packages are individually signed
+# The repository database is intentionally unsigned (DatabaseOptional) so existing systems
+# can fetch the keyring package once. Package signatures become mandatory after key bootstrap.
+# "repo-setup --remove" takes both out again.
+set -euo pipefail
+CONF="${PACMAN_CONF:-/etc/pacman.conf}"
+URL="@REPO_URL@"
+B1="# >>> tackintosh: hide KDE stock themes (kept by tackintosh-update) >>>"
+E1="# <<< tackintosh: hide KDE stock themes <<<"
+B2="# >>> tackintosh: update repository (kept by tackintosh-update) >>>"
+E2="# <<< tackintosh: update repository <<<"
+
+[[ -f "$CONF" ]] || exit 0
+
+# The Tackintosh repository database is intentionally unsigned. Remove signatures
+# left by older signed-database releases, or pacman will reject the new database.
+# Pacman's main sync cache:
+if command -v pacman-conf >/dev/null 2>&1; then
+    dbpath="$(pacman-conf DBPath 2>/dev/null || true)"
+    if [[ -n "$dbpath" ]]; then
+        rm -f -- "${dbpath%/}/sync/tackintosh.db.sig"
+    fi
+fi
+# checkupdates' default per-user temporary sync caches:
+if [[ -d /tmp ]]; then
+    find /tmp -mindepth 3 -maxdepth 3 -type f \
+        -path '/tmp/checkup-db-*/sync/tackintosh.db.sig' -delete 2>/dev/null || true
+fi
+tmp="$(mktemp)"
+trap 'rm -f "$tmp" "$tmp.rules" "$tmp.2"' EXIT
+
+# Take out whatever an earlier run (or the one-time setup script) added.
+awk -v b1="$B1" -v e1="$E1" -v b2="$B2" -v e2="$E2" '
+    $0 == b1 || $0 == b2 { skip = 1; next }
+    skip { if ($0 == e1 || $0 == e2) skip = 0; next }
+    { print }' "$CONF" > "$tmp"
+
+if [[ "${1:-}" != "--remove" ]]; then
+    LF="usr/share/plasma/look-and-feel"
+    {
+        echo "$B1"
+        for r in "$LF/*/contents/defaults" "$LF/*/contents/layouts" "$LF/*/contents/layouts/*" \
+                 "!$LF/org.tackintosh.*/contents/defaults" "!$LF/org.tackintosh.*/contents/layouts" "!$LF/org.tackintosh.*/contents/layouts/*" \
+                 "usr/share/color-schemes/*" "!usr/share/color-schemes/" "!usr/share/color-schemes/WhiteSur*.colors" \
+                 "usr/share/sddm/themes/elarun*" "usr/share/sddm/themes/maldives*" "usr/share/sddm/themes/maya*" \
+                 "usr/share/plasma/desktoptheme/breeze-dark*" "usr/share/plasma/desktoptheme/breeze-light*" \
+                 "usr/share/plasma/desktoptheme/default/metadata.json" \
+                 "usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so" \
+                 "usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"; do
+            echo "NoExtract = $r"
+        done
+        echo "$E1"
+    } > "$tmp.rules"
+    awk -v f="$tmp.rules" '
+        { print }
+        /^\[options\][[:space:]]*$/ && !done { while ((getline l < f) > 0) print l; done = 1 }' "$tmp" > "$tmp.2"
+    mv "$tmp.2" "$tmp"
+fi
+
+# No growing pile of empty lines at the end.
+sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
+
+if [[ "${1:-}" != "--remove" ]]; then
+    # Bootstrap is intentionally permissive only until the public key is installed and trusted.
+    # DatabaseOptional is deliberate: the database has no signature; every package does.
+    SIGLEVEL="Optional TrustAll"
+    KEYDIR="${TACK_KEYRING_DIR:-/usr/share/pacman/keyrings}"
+    GNUPGHOME="${TACK_GNUPGHOME:-/etc/pacman.d/gnupg}"
+    if [[ -s "$KEYDIR/tackintosh.gpg" && -s "$KEYDIR/tackintosh-trusted" ]]; then
+        fpr="$(cut -d: -f1 "$KEYDIR/tackintosh-trusted" | head -n1 | tr '[:lower:]' '[:upper:]')"
+        # Populate idempotently; this also repairs systems where the package hook ran too early.
+        if [[ "$fpr" =~ ^[A-F0-9]{40}$ ]] && pacman-key --populate tackintosh >/dev/null 2>&1; then
+            valid="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --list-keys "$fpr" 2>/dev/null | awk -F: '$1 == "pub" { print $2; exit }' || true)"
+            # f = fully valid, u = ultimately trusted.
+            case "$valid" in
+                f|u) SIGLEVEL="Required DatabaseOptional" ;;
+            esac
+        fi
+    fi
+    printf '\n%s\n[tackintosh]\nSigLevel = %s\nServer = %s\n%s\n' "$B2" "$SIGLEVEL" "$URL" "$E2" >> "$tmp"
+fi
+
+cmp -s "$tmp" "$CONF" || cat "$tmp" > "$CONF"

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Starts the tackintosh installer (Calamares) with administrator rights.
+LOG=/tmp/tackintosh-installer.log
+SRC=/usr/share/tackintosh/calamares
+
+say_error() {
+    # The icon has no terminal, so show problems in a window instead of failing silently.
+    if command -v kdialog >/dev/null 2>&1; then
+        kdialog --title "tackintosh installer" --error "$1" >/dev/null 2>&1 || true
+    fi
+    echo "$1" >&2
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+    # Keep the screen settings so the installer window can open from the normal desktop.
+    if ! sudo -n true 2>/dev/null; then
+        say_error "Could not get administrator rights.\nRestart the live session and try again."
+        exit 1
+    fi
+    exec sudo -n env \
+        "DISPLAY=${DISPLAY:-}" "XAUTHORITY=${XAUTHORITY:-}" \
+        "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}" "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-}" \
+        "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-}" "QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-}" \
+        /usr/bin/bash "$0" "$@"
+fi
+
+if ! command -v calamares >/dev/null 2>&1 || [ ! -d "$SRC" ]; then
+    say_error "The installer is not part of this system."
+    exit 1
+fi
+
+# Use our settings, modules and branding instead of Calamares' examples.
+mkdir -p /etc/calamares
+cp -a "$SRC/." /etc/calamares/
+
+# Point the "copy the system" step at the live image, wherever this boot put it.
+# (USB, copied to RAM, squashfs or erofs - archiso always mounts it at /run/archiso/airootfs.)
+IMG=""; FS=""
+if mountpoint -q /run/archiso/airootfs 2>/dev/null; then
+    IMG=/run/archiso/airootfs; FS="file"
+else
+    for f in /run/archiso/copytoram/airootfs.sfs /run/archiso/bootmnt/*/x86_64/airootfs.sfs; do
+        [ -f "$f" ] && { IMG=$f; FS=squashfs; break; }
+    done
+fi
+if [ -z "$IMG" ]; then
+    say_error "Could not find the tackintosh system image on the USB.\nRestart from the USB and try again."
+    exit 1
+fi
+cat > /etc/calamares/modules/unpackfs.conf <<EOC
+---
+unpack:
+    - source: "$IMG"
+      sourcefs: "$FS"
+      destination: ""
+EOC
+
+# The installer hides "Erase disk" and friends while a partition on the disk is in use.
+# Release anything opened from the file manager (nothing on the disk is changed).
+findmnt -rno SOURCE,TARGET | while read -r src dir; do
+    case "$src:$dir" in /dev/*:/run/media/*|/dev/*:/media/*|/dev/*:/mnt/*) umount "$(printf '%b' "$dir")" || true ;; esac
+done
+swapoff -a || true
+lsblk -f >"$LOG" 2>&1
+
+calamares -d "$@" >>"$LOG" 2>&1
+code=$?
+if [ "$code" -ne 0 ]; then
+    say_error "The installer stopped (code $code).\nDetails: $LOG"
+fi
+exit "$code"

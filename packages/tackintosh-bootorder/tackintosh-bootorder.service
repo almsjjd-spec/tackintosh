@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep tackintosh first in the computer's boot list
+ConditionPathExists=/sys/firmware/efi
+ConditionPathExists=!/run/archiso
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/tackintosh-bootorder/bootorder
+
+[Install]
+WantedBy=multi-user.target

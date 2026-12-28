@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Reinstall
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Restoring tackintosh system logo overrides
+When = PostTransaction
+Exec = /usr/local/bin/tackintosh-brand-icons

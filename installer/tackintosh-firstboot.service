@@ -1,0 +1,13 @@
+[Unit]
+Description=tackintosh first boot setup
+ConditionPathExists=!/var/lib/tackintosh/firstboot-done
+After=local-fs.target
+
+[Service]
+# "simple" so the login screen does not wait for it.
+Type=simple
+Nice=10
+ExecStart=/usr/bin/bash /usr/local/bin/tackintosh-firstboot
+
+[Install]
+WantedBy=multi-user.target

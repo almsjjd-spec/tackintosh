@@ -1,0 +1,8 @@
+post_install() {
+    # Only switched on when first installed: if you turn it off, updates leave it off.
+    systemctl enable tackintosh-bootorder.service >/dev/null 2>&1 || true
+}
+
+pre_remove() {
+    systemctl disable tackintosh-bootorder.service >/dev/null 2>&1 || true
+}

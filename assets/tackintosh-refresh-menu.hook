@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plasma-desktop
+
+[Action]
+Description = Adding Refresh to the desktop right-click menu...
+When = PostTransaction
+Depends = bash
+Depends = sed
+Depends = grep
+Depends = coreutils
+Exec = /usr/bin/bash /usr/local/bin/tackintosh-refresh-menu

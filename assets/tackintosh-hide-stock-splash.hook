@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plasma-workspace
+Target = tackintosh-desktop
+
+[Action]
+Description = Hiding KDE's stock splash screens from System Settings...
+When = PostTransaction
+Depends = bash
+Depends = coreutils
+Exec = /usr/bin/bash /usr/local/bin/tackintosh-hide-stock-splash

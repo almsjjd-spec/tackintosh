@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tackintosh Splash Screen
+Comment=Keeps the existing splash choice during updates without prompts
+Exec=tackintosh-splash --login
+Icon=preferences-desktop-theme-global
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

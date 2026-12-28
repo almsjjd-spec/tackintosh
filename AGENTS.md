@@ -1,49 +1,5 @@
 # Instructions for coding agents
 
-## 0. Product Vision & Engineering Direction
-
-### What tackintosh is becoming
-
-tackintosh is an Arch-based desktop operating system with a cohesive, macOS-inspired user experience. The long-term goal is not merely to theme KDE Plasma or build a standalone Rust Dock. It is to develop a complete desktop environment in which the shell, applications, system controls and everyday workflows behave and feel like parts of one product.
-
-The future Rust shell is a foundation for that desktop experience. Its scope may include:
-
-- Dock and application management.
-- Launchpad, application search and Spotlight-style actions.
-- Top menu bar and application menus.
-- Notifications and system controls.
-- Desktop, wallpaper and workspace integration.
-- Shell settings, appearance and behavior.
-- Window/app awareness, previews and multi-monitor behavior.
-
-These are parts of a unified experience, not a demand to implement every subsystem at once. Build them in coherent stages and keep the existing Plasma desktop stable while the Rust shell matures.
-
-### Architectural direction
-
-- Use Rust for the core shell implementation and GTK4/libadwaita or other project-approved UI technologies where appropriate.
-- Keep the shell Wayland-first and integrate with the actual compositor/session instead of simulating window-manager responsibilities.
-- KWin remains authoritative for compositing, window management, workspaces and other compositor-owned behavior. Integrate with KWin through supported interfaces; do not duplicate its responsibilities.
-- Define clear ownership for shared state, configuration, app/window tracking, shortcuts and persistence. Avoid competing sources of truth between shell components.
-- Prefer a small number of well-defined components communicating through explicit interfaces over disconnected applications that merely share a theme.
-- Preserve existing tackintosh packaging, update, installer and live-session behavior unless a task explicitly changes those contracts.
-
-### Engineering priorities
-
-When working on the Rust shell, prioritize in this order:
-
-1. Correct architecture, clear ownership and a single source of truth.
-2. Lifecycle safety, reliability, accessibility and correct Wayland/KWin integration.
-3. Persistence, migration, packaging and compatibility with real tackintosh sessions.
-4. Complete user workflows and consistent interaction across shell components.
-5. Animation, visual polish and other refinements.
-
-Do not add cosmetic features on top of structural defects. Before implementing a feature, inspect the current branch and existing code, identify whether the capability already belongs to KWin or another existing component, and reuse the established project architecture where possible. Do not maintain duplicate implementations of the same shell subsystem without a documented migration reason.
-
-### Task execution
-
-GitHub issues define individual work items; this file defines the product direction and engineering constraints that apply across tasks. If an issue describes a narrow implementation detail that conflicts with this direction, raise the conflict and propose a coherent solution instead of blindly following the detail. Do not treat this vision as permission for an unrelated rewrite: make focused, incremental changes that move the project toward the complete desktop experience.
-
-
 ## Project identity and scope
 
 - This repository builds **tackintosh**, an Arch Linux distribution with KDE Plasma and a macOS-inspired desktop.

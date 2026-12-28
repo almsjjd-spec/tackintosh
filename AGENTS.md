@@ -25,6 +25,7 @@ Arch Linux macOS-inspired desktop shell in Rust (`gtk4` + `gtk4-layer-shell` + `
 4. **NEVER call `child.unparent()` to clear a `gtk4::ListBox`:** It corrupts GTK's internal linked list (`gtk_widget_insert_after` crash). Always call `container.unselect_all()`, disconnect `row-activated` handlers during rebuilds, and remove items via `container.remove(&child)` in a `while let Some(child) = container.first_child()` loop.
 5. **NEVER call `present()` before `init_layer_shell()`:** Every layer-shell surface must initialize layer-shell properties before presenting. Creation order: `wallpaper` → `tackmenu` → `dock` → hidden overlays (`launchpad`, `spotlight`, `notifications`).
 6. **NEVER bloat `AGENTS.md`:** Do not write changelogs, task histories, or status logs into this file. Update only if architecture, commands, or invariants change.
+7. **ALWAYS commit and push completed work to GitHub:** After verifying a clean release build (`cargo build --release`), stage, commit, and push changes to `origin feat/rust-shell`.
 
 ## 3. Code & Token Discipline
 

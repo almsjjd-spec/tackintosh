@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "kwin-window-bridge",
+    "Name": "Tackintosh Window Bridge",
+    "Description": "Pushes active window and running app updates to org.tackintosh.Shell and registers shell shortcuts",
+    "Version": "0.1.0",
+    "License": "GPL-3.0-or-later",
+    "EnabledByDefault": true
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

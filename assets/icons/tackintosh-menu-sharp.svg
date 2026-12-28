@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="35 17 70 86" preserveAspectRatio="xMidYMid meet">
+  <!-- Same pin shape as tackintosh-menu.svg (verbatim paths), with transparent
+       margins cropped so GTK renders it 1:1 at 28px instead of downscaling a
+       128px canvas. -->
+  <g transform="rotate(35 64 64)" fill="#ffffff">
+    <rect x="42" y="22" width="44" height="11" rx="5.5"/>
+    <path d="M50 33h28l5 30H45z"/>
+    <rect x="34" y="62" width="60" height="11" rx="5.5"/>
+    <path d="M60 73h8l-4 36z"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Tackintosh Shell
+Comment=Tackintosh desktop shell (Launchpad, TackMenu, Dock) for KWin Wayland
+Exec=tackintosh-shell
+Icon=tackintosh-shell
+Terminal=false
+Type=Application
+Categories=System;Shell;
+Keywords=tackintosh;shell;kwin;wayland;

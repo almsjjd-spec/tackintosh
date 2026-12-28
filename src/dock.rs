@@ -1,33 +1,47 @@
 //! Floating centred bottom dock (`Layer::Top`, no exclusive zone).
 
 use crate::apps::{self, AppRegistry};
-use crate::config::Config;
+use crate::config::{
+    apply_glass_classes, Config, DOCK_SIZE_DEFAULT, DOCK_SIZE_MAX, DOCK_SIZE_MIN,
+};
 use crate::state::{ShellCommand, ShellState};
 use async_channel::Sender as AsyncSender;
-use gtk4::prelude::*;
 use gtk4 as gtk;
+use gtk4::prelude::*;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-use gtk::glib::object::IsClass as _;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 pub struct DockItem {
     pub desktop_id: String,
     pub button: gtk::Button,
+    pub dot: gtk::Box,
+    pub base_icon_px: i32,
 }
 
 pub struct Dock {
     pub window: gtk::Window,
+    container: gtk::Box,
     items_box: gtk::Box,
     items: Vec<DockItem>,
     state: Rc<RefCell<ShellState>>,
     apps: AppRegistry,
     cmd_tx: AsyncSender<ShellCommand>,
     launchpad: Rc<RefCell<crate::launchpad::Launchpad>>,
+    /// Whether auto-hide is enabled (read from config).
+    auto_hide: bool,
+    /// Monitor the dock lives on, kept so auto-hide can be reconfigured.
+    monitor: Option<gtk::gdk::Monitor>,
+    /// Thin bottom-edge trigger strip that reveals the dock when auto-hiding.
+    trigger_window: Rc<RefCell<Option<gtk::Window>>>,
+    /// Whether an auto-hide timeout is currently pending.
+    hide_pending: Rc<Cell<bool>>,
+    /// Shared flag checked by the persistent dock enter/leave controllers.
+    auto_hide_active: Rc<Cell<bool>>,
 }
 
 pub fn build_dock(
-    display: &gtk::gdk::Display,
+    _display: &gtk::gdk::Display,
     monitor: &gtk::gdk::Monitor,
     state: Rc<RefCell<ShellState>>,
     apps: AppRegistry,
@@ -39,59 +53,137 @@ pub fn build_dock(
 
     // Layer-shell MUST be initialised before present()/realize().
     window.init_layer_shell();
-    window.set_layer(Layer::Top);
+    // Overlay so dock stays above full-screen Launchpad (Layer::Top).
+    window.set_layer(Layer::Overlay);
     // Bottom edge only: the window shrinks to the width of its contents so the
     // dock floats centred at the bottom instead of spanning the screen.
     window.set_anchor(Edge::Bottom, true);
-    window.set_margin(Edge::Bottom, 8);
+    // The window itself reaches the screen bottom (transparent padding below
+    // the capsule) so auto-hide pointer tracking works at the bottom edge.
+    window.set_margin(Edge::Bottom, 0);
     // NO exclusive zone: maximised windows may float behind/around the dock.
     window.set_keyboard_mode(KeyboardMode::None);
     window.set_monitor(monitor);
+
+    // Transparent top area reserved for the floating hover tooltip above the
+    // capsule, so the visible capsule itself stays a compact ~66px tall.
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    outer.set_halign(gtk::Align::Center);
+    outer.set_valign(gtk::Align::End);
+    let tooltip_spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    tooltip_spacer.set_size_request(-1, 38);
+    outer.append(&tooltip_spacer);
 
     let container = gtk::Box::new(gtk::Orientation::Vertical, 0);
     container.add_css_class("tackintosh-dock-container");
     container.set_hexpand(false);
     container.set_vexpand(false);
     container.set_halign(gtk::Align::Center);
-    container.set_valign(gtk::Align::End);
+    container.set_valign(gtk::Align::Center);
+    container.set_margin_bottom(6);
 
     let items_box = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     items_box.set_halign(gtk::Align::Center);
     items_box.set_valign(gtk::Align::Center);
-    items_box.set_spacing(2);
+    items_box.set_spacing(0);
     container.append(&items_box);
 
-    window.set_child(Some(&container));
+    outer.append(&container);
+    window.set_child(Some(&outer));
 
+    {
+        let config = state.borrow().config.clone();
+        apply_glass_classes(&container, &config);
+    }
+
+    let monitor_clone = monitor.clone();
     let mut dock = Dock {
         window,
+        container: container.clone(),
         items_box,
         items: Vec::new(),
         state: state.clone(),
         apps,
         cmd_tx,
         launchpad,
+        auto_hide: false,
+        monitor: Some(monitor_clone),
+        trigger_window: Rc::new(RefCell::new(None)),
+        hide_pending: Rc::new(Cell::new(false)),
+        auto_hide_active: Rc::new(Cell::new(false)),
     };
+    dock.install_auto_hide_controllers();
+    // rebuild() applies the initial auto-hide config exactly once (creating
+    // the edge trigger strip and hiding the dock when enabled).
     dock.rebuild();
     dock
 }
 
+/// Append the first installed app matching one of `candidates`.
+fn push_role(
+    dock: &mut Dock,
+    seen: &mut std::collections::HashSet<String>,
+    candidates: &[&str],
+    label_override: Option<&str>,
+    pixel_size: i32,
+) {
+    let state = dock.state.borrow();
+    for id in candidates {
+        if let Some(app) = dock.apps.find(id) {
+            if seen.insert(app.desktop_id.clone()) {
+                let label = label_override.unwrap_or(&app.name);
+                let (button, dot) = dock_item_button(
+                    &app.desktop_id,
+                    label,
+                    app.icon.as_deref().unwrap_or(""),
+                    state.is_running(&app.desktop_id),
+                    pixel_size,
+                    &dock.apps,
+                    &dock.state,
+                    &dock.cmd_tx,
+                    &dock.launchpad,
+                );
+                dock.items_box.append(&button);
+                dock.items.push(DockItem {
+                    desktop_id: app.desktop_id.clone(),
+                    button,
+                    dot,
+                    base_icon_px: pixel_size,
+                });
+                return;
+            }
+        }
+    }
+}
+
 pub fn rebuild_dock(dock: &mut Dock) {
     while let Some(child) = dock.items_box.first_child() {
-        child.unparent();
+        dock.items_box.remove(&child);
     }
     dock.items.clear();
+    {
+        let config = dock.state.borrow().config.clone();
+        apply_glass_classes(&dock.container, &config);
+    }
 
-    let state = dock.state.borrow();
-    let config = &state.config;
-
-    // Launchpad trigger icon first.
+    let config = dock.state.borrow().config.clone();
+    let pixel_size = if config.dock_size > 0 {
+        config.dock_size.clamp(DOCK_SIZE_MIN, DOCK_SIZE_MAX)
+    } else {
+        DOCK_SIZE_DEFAULT
+    };
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let launchpad_id = "org.tackintosh.launchpad".to_string();
-    let launchpad_button = dock_item_button(
+    seen.insert(launchpad_id.clone());
+
+    // macOS-style lineup: Launchpad, Finder, Firefox, Terminal, Geany,
+    // Photos (Gwenview), System Settings, OpenCode.
+    let (launchpad_button, launchpad_dot) = dock_item_button(
         &launchpad_id,
         "Launchpad",
         "view-app-grid-symbolic",
-        state.running.contains(&launchpad_id),
+        dock.state.borrow().is_running(&launchpad_id),
+        pixel_size,
         &dock.apps,
         &dock.state,
         &dock.cmd_tx,
@@ -101,24 +193,32 @@ pub fn rebuild_dock(dock: &mut Dock) {
     dock.items.push(DockItem {
         desktop_id: launchpad_id.clone(),
         button: launchpad_button,
+        dot: launchpad_dot,
+        base_icon_px: pixel_size,
     });
 
-    // Separator between the trigger and pinned apps.
-    let sep = gtk::Separator::new(gtk::Orientation::Vertical);
-    sep.add_css_class("dock-separator");
-    sep.set_valign(gtk::Align::Center);
-    dock.items_box.append(&sep);
+    push_role(dock, &mut seen, &["org.kde.dolphin.desktop", "org.gnome.Nautilus.desktop", "thunar.desktop", "nautilus.desktop"], Some("Finder"), pixel_size);
+    push_role(dock, &mut seen, &["firefox.desktop", "org.mozilla.firefox.desktop", "zen-browser.desktop", "app.zen_browser.zen.desktop", "chromium.desktop", "google-chrome.desktop"], None, pixel_size);
+    push_role(dock, &mut seen, &["org.kde.konsole.desktop", "kitty.desktop", "Alacritty.desktop", "com.mitchellh.ghostty.desktop"], None, pixel_size);
+    push_role(dock, &mut seen, &["tackintosh-geany.desktop", "geany.desktop", "org.geany.geany.desktop"], None, pixel_size);
+    push_role(dock, &mut seen, &["org.kde.gwenview.desktop", "gwenview.desktop", "org.gnome.eog.desktop", "eog.desktop"], Some("Photos"), pixel_size);
+    push_role(dock, &mut seen, &["tackintosh-settings.desktop", "systemsettings.desktop", "org.kde.systemsettings.desktop", "gnome-control-center.desktop"], None, pixel_size);
+    push_role(dock, &mut seen, &["ai.opencode.desktop.desktop", "ai.opencode.desktop", "opencode.desktop"], None, pixel_size);
 
+    // Honour any additional user-pinned apps.
     for desktop_id in &config.pinned_dock {
-        if desktop_id == &launchpad_id {
+        if desktop_id == &launchpad_id || !seen.insert(desktop_id.clone()) {
             continue;
         }
-        let icon = app_icon(desktop_id, &dock.apps).unwrap_or("");
-        let button = dock_item_button(
+        let Some(app) = dock.apps.find(desktop_id) else {
+            continue;
+        };
+        let (button, dot) = dock_item_button(
             desktop_id,
-            &app_name(desktop_id, &dock.apps),
-            icon,
-            state.running.contains(desktop_id),
+            &app.name,
+            app.icon.as_deref().unwrap_or(""),
+            dock.state.borrow().is_running(desktop_id),
+            pixel_size,
             &dock.apps,
             &dock.state,
             &dock.cmd_tx,
@@ -128,64 +228,137 @@ pub fn rebuild_dock(dock: &mut Dock) {
         dock.items.push(DockItem {
             desktop_id: desktop_id.clone(),
             button,
+            dot,
+            base_icon_px: pixel_size,
         });
     }
-    drop(state);
+
+    // Smooth neighbor-aware hover magnification via GTK4 CSS `transform`
+    // transitions (hovered 1.22x + lift, adjacent 1.10x).
+    let magnify_buttons: Vec<gtk::Button> = dock.items.iter().map(|it| it.button.clone()).collect();
+    for (idx, btn) in magnify_buttons.iter().enumerate() {
+        let buttons = magnify_buttons.clone();
+        let motion = gtk::EventControllerMotion::new();
+        motion.connect_enter(move |_, _, _| {
+            for (i, b) in buttons.iter().enumerate() {
+                b.remove_css_class("dock-hover");
+                b.remove_css_class("dock-neighbor");
+                if i == idx {
+                    b.add_css_class("dock-hover");
+                } else if i.abs_diff(idx) == 1 {
+                    b.add_css_class("dock-neighbor");
+                }
+            }
+        });
+        btn.add_controller(motion);
+    }
+    let leave_buttons = magnify_buttons.clone();
+    let leave = gtk::EventControllerMotion::new();
+    leave.connect_leave(move |_| {
+        for b in &leave_buttons {
+            b.remove_css_class("dock-hover");
+            b.remove_css_class("dock-neighbor");
+        }
+    });
+    dock.items_box.add_controller(leave);
+
+    // Re-apply auto-hide when the config changed (e.g. after ReloadConfig).
+    let new_auto_hide = dock.state.borrow().config.dock_auto_hide;
+    if new_auto_hide != dock.auto_hide {
+        dock.auto_hide = new_auto_hide;
+        if new_auto_hide {
+            if let Some(monitor) = dock.monitor.clone() {
+                let display = gtk::gdk::Display::default()
+                    .expect("tackintosh-dock: no gdk display");
+                dock.setup_auto_hide(&display, &monitor);
+                dock.hide_dock();
+            }
+        } else {
+            dock.teardown_auto_hide();
+            dock.show_dock();
+        }
+    }
 }
 
-fn app_name(desktop_id: &str, apps: &AppRegistry) -> String {
-    apps.find(desktop_id)
-        .map(|a| a.name.clone())
-        .unwrap_or_else(|| desktop_id.trim_end_matches(".desktop").to_string())
-}
-
-fn app_icon<'a>(desktop_id: &str, apps: &'a AppRegistry) -> Option<&'a str> {
-    apps.find(desktop_id).and_then(|a| a.icon.as_deref())
-}
-
-#[allow(clippy::too_many_arguments)]
 fn dock_item_button(
     desktop_id: &str,
     label: &str,
     icon_name: &str,
     running: bool,
+    pixel_size: i32,
     apps: &AppRegistry,
     state: &Rc<RefCell<ShellState>>,
     cmd_tx: &AsyncSender<ShellCommand>,
     launchpad: &Rc<RefCell<crate::launchpad::Launchpad>>,
-) -> gtk::Button {
+) -> (gtk::Button, gtk::Box) {
     let button = gtk::Button::new();
     button.add_css_class("dock-item-button");
     button.set_valign(gtk::Align::Center);
     button.set_halign(gtk::Align::Center);
+    button.set_has_frame(false);
 
-    let column = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    column.add_css_class("dock-icon-stack");
     column.set_halign(gtk::Align::Center);
     column.set_valign(gtk::Align::Center);
 
-    let theme = gtk::IconTheme::for_display(
-        &gtk::gdk::Display::default().expect("no gdk display"),
-    );
-    let image = gtk::Image::from_icon_name(&apps::icon_name(
-        &theme,
-        icon_name,
-        &["application-x-desktop"],
-    ));
-    image.set_pixel_size(28);
+    // Crisp full-color squircle icon (supports theme names and absolute paths).
+    let icon_px = pixel_size.clamp(DOCK_SIZE_MIN, DOCK_SIZE_MAX);
+    let image: gtk::Widget = if desktop_id == "org.tackintosh.launchpad" {
+        // Prefer bundled colorful Launchpad icon, then theme icons.
+        let mut bundled: Option<std::path::PathBuf> = apps::bundled_icon_path("launchpad.svg");
+        if bundled.is_none() {
+            bundled = Some(std::path::PathBuf::from("assets/icons/launchpad.svg")).filter(|p| p.is_file());
+        }
+        if let Some(p) = bundled {
+            let img = gtk::Image::from_file(p.to_string_lossy().as_ref());
+            img.set_pixel_size(icon_px);
+            img.upcast()
+        } else {
+            apps::icon_widget("rocket", label, icon_px, &["view-app-grid-symbolic", "applications-all", "application-x-executable"])
+        }
+    } else {
+        apps::icon_widget(icon_name, label, icon_px, &["application-x-executable", "application-x-desktop"])
+    };
     column.append(&image);
 
     let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     dot.add_css_class("dock-running-dot");
-    dot.set_visible(running);
+    // Keep the dot allocated (transparent when not running) so the dock
+    // height never jumps when apps launch or quit.
+    dot.set_opacity(if running { 1.0 } else { 0.0 });
     column.append(&dot);
 
-    let text = gtk::Label::new(Some(label));
-    text.set_wrap(true);
-    text.set_width_chars(10);
-    text.set_halign(gtk::Align::Center);
-    column.append(&text);
+    // Hover tooltip pill floats above the capsule (measured out of layout).
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&column));
 
-    button.set_child(Some(&column));
+    let text = gtk::Label::new(Some(label));
+    text.set_wrap(false);
+    // Natural label width keeps the floating pill fully readable; the
+    // overlay is unmeasured and unclipped so it can extend past the icon.
+    text.set_halign(gtk::Align::Center);
+    text.set_valign(gtk::Align::Start);
+    text.add_css_class("dock-tooltip-pill");
+    text.add_css_class("dock-tooltip");
+    text.add_css_class("liquid-glass-pill");
+    {
+        let config = state.borrow().config.clone();
+        apply_glass_classes(&text, &config);
+    }
+    text.set_opacity(0.0);
+    overlay.add_overlay(&text);
+    overlay.set_measure_overlay(&text, false);
+    overlay.set_clip_overlay(&text, false);
+
+    button.set_child(Some(&overlay));
+
+    let tip_enter = text.clone();
+    let tip_leave = text.clone();
+    let motion = gtk::EventControllerMotion::new();
+    motion.connect_enter(move |_, _, _| tip_enter.set_opacity(1.0));
+    motion.connect_leave(move |_| tip_leave.set_opacity(0.0));
+    button.add_controller(motion);
 
     let desktop_id_owned = desktop_id.to_string();
     let click_state = state.clone();
@@ -216,7 +389,7 @@ fn dock_item_button(
     });
     button.add_controller(gesture);
 
-    button
+    (button, dot)
 }
 
 fn launch_and_track(app: &apps::DesktopApp, state: &Rc<RefCell<ShellState>>) {
@@ -268,6 +441,10 @@ fn show_dock_context_menu(
     box_.set_margin_start(6);
     box_.set_margin_end(6);
     box_.add_css_class("tackintosh-popover");
+    {
+        let config = state.borrow().config.clone();
+        apply_glass_classes(&box_, &config);
+    }
 
     let pinned = state.borrow().config.pinned_dock.contains(&desktop_id.to_string());
 
@@ -341,9 +518,191 @@ impl Dock {
         rebuild_dock(self);
     }
 
+    /// Re-apply the active glass theme classes after a config reload.
+    pub fn apply_glass(&self, config: &Config) {
+        apply_glass_classes(&self.container, config);
+    }
+
     /// Stop tracking a child that has exited (so the running dot disappears).
     pub fn note_stopped(&mut self, desktop_id: &str) {
-        let mut state = self.state.borrow_mut();
-        state.running.remove(desktop_id);
+        {
+            let mut state = self.state.borrow_mut();
+            state.running.remove(desktop_id);
+        }
+        self.refresh_running();
     }
+
+    /// Toggle running indicator dots to match the current running-app sets.
+    pub fn refresh_running(&self) {
+        let state = self.state.borrow();
+        for item in &self.items {
+            item.dot
+                .set_opacity(if state.is_running(&item.desktop_id) { 1.0 } else { 0.0 });
+        }
+    }
+
+    /// Reveal the dock, hide the edge trigger and cancel any pending auto-hide.
+    pub fn show_dock(&self) {
+        self.hide_pending.set(false);
+        if let Some(trigger) = self.trigger_window.borrow().as_ref() {
+            trigger.set_visible(false);
+        }
+        self.window.set_visible(true);
+        let _ = self.window.present();
+    }
+
+    /// Hide the dock immediately and re-arm the bottom-edge trigger strip.
+    pub fn hide_dock(&self) {
+        self.hide_pending.set(false);
+        self.window.set_visible(false);
+        if let Some(trigger) = self.trigger_window.borrow().as_ref() {
+            trigger.set_visible(true);
+            let _ = trigger.present();
+        }
+    }
+
+    /// Install the persistent pointer enter/leave controllers on the dock
+    /// window once. The handlers consult `auto_hide_active`, so enabling and
+    /// disabling auto-hide never stacks duplicate controllers.
+    fn install_auto_hide_controllers(&self) {
+        let pending = Rc::clone(&self.hide_pending);
+        let active = Rc::clone(&self.auto_hide_active);
+        let window = self.window.clone();
+        let trigger_window = Rc::clone(&self.trigger_window);
+
+        // Pointer leaving the dock: schedule a hide after a short grace delay.
+        let leave_pending = Rc::clone(&pending);
+        let leave_active = Rc::clone(&active);
+        let leave_window = window.clone();
+        let leave_trigger = Rc::clone(&trigger_window);
+        let leave = gtk::EventControllerMotion::new();
+        leave.connect_leave(move |_| {
+            arm_hide_timer(
+                leave_active.clone(),
+                leave_pending.clone(),
+                leave_window.clone(),
+                leave_trigger.clone(),
+            );
+        });
+        self.window.add_controller(leave);
+
+        // Pointer (re)entering the dock: cancel any pending hide and make sure
+        // the edge trigger is unmapped while the dock is visible.
+        let enter_pending = Rc::clone(&pending);
+        let enter_active = Rc::clone(&active);
+        let enter_window = window.clone();
+        let enter_trigger = Rc::clone(&trigger_window);
+        let enter = gtk::EventControllerMotion::new();
+        enter.connect_enter(move |_, _, _| {
+            if !enter_active.get() {
+                return;
+            }
+            enter_pending.set(false);
+            if let Some(trigger) = enter_trigger.borrow().as_ref() {
+                trigger.set_visible(false);
+            }
+            enter_window.set_visible(true);
+            let _ = enter_window.present();
+        });
+        self.window.add_controller(enter);
+    }
+
+    /// Wire up the bottom-edge trigger strip for auto-hide mode. Entering the
+    /// trigger strip reveals the dock; leaving the dock schedules a hide.
+    fn setup_auto_hide(&mut self, _display: &gtk::gdk::Display, monitor: &gtk::gdk::Monitor) {
+        self.auto_hide_active.set(true);
+        if self.trigger_window.borrow().is_some() {
+            return;
+        }
+
+        // Trigger strip along the bottom edge. Use an explicit monitor-wide
+        // width: anchoring left+right alone is not enough on all compositors
+        // and a 1px-wide surface would make the dock impossible to reveal.
+        let geom = monitor.geometry();
+        let trigger_width = geom.width().max(1);
+        let trigger_height = 8;
+        let trigger = gtk::Window::new();
+        trigger.set_decorated(false);
+        trigger.init_layer_shell();
+        trigger.set_layer(Layer::Overlay);
+        trigger.set_anchor(Edge::Bottom, true);
+        trigger.set_anchor(Edge::Left, true);
+        trigger.set_margin(Edge::Bottom, 0);
+        trigger.set_keyboard_mode(KeyboardMode::None);
+        trigger.set_monitor(monitor);
+        trigger.set_exclusive_zone(0);
+        let trigger_area = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        trigger_area.add_css_class("dock-autohide-trigger");
+        trigger_area.set_size_request(trigger_width, trigger_height);
+        trigger_area.set_hexpand(true);
+        trigger_area.set_vexpand(true);
+        trigger.set_child(Some(&trigger_area));
+        trigger.set_default_size(trigger_width, trigger_height);
+        trigger.set_visible(true);
+        let _ = trigger.present();
+        *self.trigger_window.borrow_mut() = Some(trigger.clone());
+
+        let dock_window = self.window.clone();
+        let active = Rc::clone(&self.auto_hide_active);
+        let pending = Rc::clone(&self.hide_pending);
+        let trigger_for_enter = trigger.clone();
+        let trigger_cell = Rc::clone(&self.trigger_window);
+        let motion = gtk::EventControllerMotion::new();
+        motion.connect_enter(move |_, _, _| {
+            if !active.get() {
+                return;
+            }
+            pending.set(false);
+            trigger_for_enter.set_visible(false);
+            dock_window.set_visible(true);
+            let _ = dock_window.present();
+            // If the pointer stays at the bottom edge outside the dock's
+            // width, hide again after the grace delay; entering the dock
+            // cancels this pending hide.
+            arm_hide_timer(
+                active.clone(),
+                pending.clone(),
+                dock_window.clone(),
+                trigger_cell.clone(),
+            );
+        });
+        trigger.add_controller(motion);
+        let _ = _display;
+    }
+
+    /// Destroy the edge trigger strip and cancel pending auto-hide timers.
+    fn teardown_auto_hide(&mut self) {
+        self.auto_hide_active.set(false);
+        self.hide_pending.set(false);
+        if let Some(trigger) = self.trigger_window.borrow_mut().take() {
+            trigger.set_visible(false);
+            trigger.close();
+        }
+    }
+}
+
+/// Schedule hiding the dock after a short grace delay unless the pointer
+/// re-enters the dock (which clears `pending`). Also re-shows the bottom-edge
+/// trigger strip so auto-hide can be revealed again.
+fn arm_hide_timer(
+    active: Rc<Cell<bool>>,
+    pending: Rc<Cell<bool>>,
+    window: gtk::Window,
+    trigger_window: Rc<RefCell<Option<gtk::Window>>>,
+) {
+    if !active.get() {
+        return;
+    }
+    pending.set(true);
+    gtk::glib::timeout_add_seconds_local(2, move || {
+        if pending.get() && active.get() {
+            window.set_visible(false);
+            if let Some(trigger) = trigger_window.borrow().as_ref() {
+                trigger.set_visible(true);
+                let _ = trigger.present();
+            }
+        }
+        pending.set(false);
+        gtk::glib::ControlFlow::Break
+    });
 }

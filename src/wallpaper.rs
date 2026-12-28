@@ -5,8 +5,38 @@ use crate::apps::{self, AppRegistry};
 use crate::config::{self, Config};
 use gtk4::prelude::*;
 use gtk4 as gtk;
-use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+use gtk4_layer_shell::LayerShell;
 use std::path::PathBuf;
+
+fn default_wallpaper_path() -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+
+    // Installed/system locations — prefer the macOS Sonoma-style gradient
+    // wallpapers installed under /usr/share/backgrounds/tackintosh.
+    candidates.push(PathBuf::from("/usr/share/backgrounds/tackintosh/tackintosh.jpg"));
+    candidates.push(PathBuf::from("/usr/share/backgrounds/tackintosh/tackintosh-alt.jpg"));
+    candidates.push(PathBuf::from("/usr/share/tackintosh-shell/wallpapers/tackintosh.jpg"));
+    candidates.push(PathBuf::from("/usr/share/tackintosh-shell/wallpapers/tackintosh-alt.jpg"));
+    candidates.push(PathBuf::from("/usr/share/tackintosh-shell/wallpapers/golden-gate.svg"));
+    candidates.push(PathBuf::from("/usr/share/backgrounds/tackintosh/golden-gate.svg"));
+
+    // Source checkout / local asset locations.
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("assets/wallpapers/tackintosh.jpg"));
+        candidates.push(cwd.join("assets/wallpapers/tackintosh-alt.jpg"));
+        candidates.push(cwd.join("assets/wallpapers/golden-gate.svg"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("../share/tackintosh-shell/wallpapers/tackintosh.jpg"));
+            candidates.push(dir.join("../share/tackintosh-shell/wallpapers/tackintosh-alt.jpg"));
+            candidates.push(dir.join("../share/tackintosh-shell/wallpapers/golden-gate.svg"));
+            candidates.push(dir.join("../../assets/wallpapers/golden-gate.svg"));
+        }
+    }
+
+    candidates.into_iter().find(|p| p.is_file())
+}
 
 pub struct Wallpaper {
     pub window: gtk::Window,
@@ -14,7 +44,7 @@ pub struct Wallpaper {
 }
 
 pub fn build_wallpaper_window(
-    display: &gtk::gdk::Display,
+    _display: &gtk::gdk::Display,
     monitor: &gtk::gdk::Monitor,
     cfg: &Config,
     _apps: &AppRegistry,
@@ -32,28 +62,37 @@ pub fn build_wallpaper_window(
     window.set_anchor(gtk4_layer_shell::Edge::Right, true);
     window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::None);
 
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    root.set_hexpand(true);
-    root.set_vexpand(true);
-    window.set_child(Some(&root));
+    // Use an overlay so the wallpaper, fallback gradient and desktop shortcut
+    // layer all cover the full layer-shell surface instead of competing for
+    // vertical space in a box (which left an unpainted band at the bottom).
+    let overlay = gtk::Overlay::new();
+    overlay.set_hexpand(true);
+    overlay.set_vexpand(true);
+    window.set_child(Some(&overlay));
 
-    // Default dark backdrop so the surface is never transparent when no
+    // Default gradient backdrop so the surface is never transparent when no
     // wallpaper is configured.
     let fallback = gtk::Box::new(gtk::Orientation::Vertical, 0);
     fallback.set_hexpand(true);
     fallback.set_vexpand(true);
     fallback.add_css_class("wallpaper-fallback");
-    root.append(&fallback);
+    overlay.set_child(Some(&fallback));
 
-    // Wallpaper picture rendered with content-fit cover.
+    // Wallpaper picture rendered with content-fit cover, filling the overlay.
     let picture = gtk::Picture::new();
-    if let Some(path) = config::resolve_wallpaper(cfg) {
-        picture.set_file(Some(&gtk::gio::File::for_path(path)));
+    let wallpaper_path = config::resolve_wallpaper(cfg).or_else(default_wallpaper_path);
+    if let Some(path) = wallpaper_path {
+        picture.set_file(Some(&gtk::gio::File::for_path(&path)));
+    } else {
+        // Last-resort: keep the fallback layer visible.
+        eprintln!("tackintosh-shell: no wallpaper found; using fallback background");
     }
     picture.set_content_fit(gtk::ContentFit::Cover);
     picture.set_hexpand(true);
     picture.set_vexpand(true);
-    root.prepend(&picture);
+    picture.set_halign(gtk::Align::Fill);
+    picture.set_valign(gtk::Align::Fill);
+    overlay.add_overlay(&picture);
 
     // Clickable shortcuts from ~/Desktop, only on the primary monitor.
     if is_primary {
@@ -68,7 +107,7 @@ pub fn build_wallpaper_window(
 
         let flow = desktop_shortcut_flow();
         scrolled.set_child(Some(&flow));
-        root.append(&scrolled);
+        overlay.add_overlay(&scrolled);
     }
 
     Wallpaper { window, picture }

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Tackintosh Maintainers"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Liquid glass chromatic aberration with radial edge UV refraction and RGB channel separation behind blurred surfaces",
+        "EnabledByDefault": false,
+        "Id": "chromatic-glass",
+        "License": "GPL-3.0-or-later",
+        "Name": "Chromatic Glass"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

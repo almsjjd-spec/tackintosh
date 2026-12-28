@@ -1,0 +1,12 @@
+pkgname=tackintosh-cursors
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Original macOS-inspired Xcursor theme for tackintosh"
+arch=('any')
+url="https://github.com/almsjjd-spec/tackintosh"
+license=('GPL-3.0-only')
+makedepends=('librsvg' 'xorg-xcursorgen')
+package() {
+ install -d "$pkgdir/usr/share/icons/tackintosh-cursors"
+ "$startdir/build-cursors.sh" "$pkgdir/usr/share/icons/tackintosh-cursors"
+}

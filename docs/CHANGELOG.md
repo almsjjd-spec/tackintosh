@@ -20,6 +20,10 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
+### Added
+- A new original tackintosh cursor theme replaces WhiteSur cursors, with editable vector artwork and Xcursor support for KDE Plasma, X11 and XWayland.
+
+
 ### Changed
 - ISO builds now use a date-based filename (`tackintosh-x86_64-YYYY-MM-DD.iso`) instead of a version number.
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.

@@ -2,6 +2,18 @@
 
 Arch Linux macOS-inspired desktop shell in Rust (`gtk4` + `gtk4-layer-shell` + `tokio`) running on `kwin_wayland`.
 
+## 0. Product Vision & Engineering Direction
+
+`tackintosh` is building a complete, cohesive macOS-inspired Linux desktop environment—not merely a Rust Dock or a collection of independent GTK applications. The Rust shell is the foundation of the future tackintosh desktop experience.
+
+- **Unified experience:** Dock, Launchpad, Spotlight, top menu bar, Control Center, notifications, wallpaper/desktop, settings, and window/app integration must behave and feel like parts of one desktop environment. Share state and interaction patterns where appropriate; avoid disconnected implementations.
+- **Clear system responsibilities:** Rust/GTK4 owns the shell UI and its application-level behavior. KWin remains the authority for Wayland compositing, window management, effects, and compositor-level behavior. Integrate with KWin instead of reimplementing its responsibilities.
+- **Product quality over isolated features:** Prioritize architectural consistency, reliable lifecycle and state management, accessibility, persistence, multi-monitor behavior, performance, and coherent interaction. A feature is not complete merely because its basic UI appears.
+- **Preserve the working desktop:** Make the Rust shell a dependable replacement path while keeping the existing tackintosh experience stable. Avoid breaking established behavior or introducing parallel implementations without a deliberate migration plan.
+- **Think across the whole system:** Before implementing a task, consider how it affects the rest of the desktop, existing D-Bus contracts, configuration, packaging, upgrades, and user workflows. Prefer shared foundations over one-off fixes.
+
+Treat this section as the enduring product direction. Individual GitHub issues define the immediate task; they do not override this wider objective unless the project direction is deliberately changed.
+
 ## 1. Environment & Commands
 
 - **Toolchain:** Rust `1.100.1` (`~/.cargo`), `gtk4` `4.24.2`, `gtk4-layer-shell` `1.3.0` (`gtk4-layer-shell-0.pc`), `wayland`, `dbus`.

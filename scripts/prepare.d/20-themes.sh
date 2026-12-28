@@ -29,7 +29,6 @@ step_themes() {
     get_theme WhiteSur-kde        https://github.com/vinceliuice/WhiteSur-kde "$WHITESUR_KDE_COMMIT"
     get_theme WhiteSur-icon-theme https://github.com/vinceliuice/WhiteSur-icon-theme "$WHITESUR_ICON_THEME_COMMIT"
     get_theme WhiteSur-gtk-theme  https://github.com/vinceliuice/WhiteSur-gtk-theme "$WHITESUR_GTK_THEME_COMMIT"
-    get_theme WhiteSur-cursors    https://github.com/vinceliuice/WhiteSur-cursors "$WHITESUR_CURSORS_COMMIT"
 
     # Install system-wide inside the ISO (so nothing is copied into RAM at boot).
     mkdir -p "$AIR/usr/share/themes" "$AIR/usr/share/icons" "$AIR/usr/share/Kvantum"

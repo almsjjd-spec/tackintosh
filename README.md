@@ -116,7 +116,7 @@ You don't need Linux. GitHub builds the ISO for you:
 1. Copy this repo to your own GitHub account (**Fork** it, or use **Use this template** if it is offered). Keep it **Public**, because free private repos don't have enough storage for the ISO. The build workflow, `.github/workflows/build.yml`, comes with the copy.
 2. Open the **Actions** tab. If GitHub asks, click the button to enable workflows on your copy.
 3. Choose **Build tackintosh ISO** and click **Run workflow**.
-4. When the build finishes (this takes a while), download the version-named artifact (for example, `tackintosh-x86-64-v0.1.0-alpha`) from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists build warnings and detected desktop components.
+4. When the build finishes (this takes a while), download the date-named artifact (for example, `tackintosh-x86_64-2026-12-28.iso`) from the finished run. The ISO filename and artifact use the same UTC build date. The artifact is kept for 7 days. A `build-report.txt` comes with it and lists build warnings and detected desktop components.
 5. Relevant pull requests also run the ISO build automatically; the **Validate repository** workflow runs faster static checks on relevant pull requests and pushes to `main`.
 6. Building it yourself may be better as the main branch gets updated before a **release**.
 

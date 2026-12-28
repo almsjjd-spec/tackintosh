@@ -14,7 +14,7 @@ REPO_URL="https://${OWNER,,}.github.io/$NAME/repo"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 H=/home/builder
 
-pacman -S --noconfirm --needed base-devel git sudo >/dev/null
+pacman -S --noconfirm --needed base-devel git sudo librsvg xorg-xcursorgen >/dev/null
 id builder >/dev/null 2>&1 || useradd -m builder
 git config --global --add safe.directory "$REPO" 2>/dev/null || true
 mkdir -p "$OUT"

@@ -26,7 +26,7 @@ resolve_variant() {
         KVSTYLE="kvantum"
     fi
     COLORS="${COLORS%.colors}"
-    CURSOR="$(pick "$S/icons" '^WhiteSur-cursors$' 'WhiteSur.*cursor' 'cursor')"
+    if [ -d "$S/icons/tackintosh-cursors/cursors" ]; then CURSOR="tackintosh-cursors"; else CURSOR=""; fi
     KV="$(pick "$S/Kvantum" '^WhiteSur$' '^WhiteSur')"
 }
 

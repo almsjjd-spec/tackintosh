@@ -45,6 +45,14 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Confirm the manual Settings Update review still shows proposed changes and only applies selected items.
 - [ ] Confirm the daily update check does not repeatedly notify when no updates are available.
 
+## Performance defaults
+
+- [ ] Confirm the `tackintosh-performance` package creates `/dev/zram0` with the expected upstream sizing default and an appropriate swap priority.
+- [ ] Confirm an existing swap partition or swap file continues to work alongside ZRAM.
+- [ ] Confirm the Reflector timer is enabled and scheduled, and that a successful refresh writes the configured HTTPS mirror list.
+- [ ] Simulate an unavailable network or failed mirror refresh; confirm the existing mirrorlist is retained and a later scheduled refresh can recover.
+- [ ] Confirm local administrator configuration under `/etc` takes precedence over vendor defaults under `/usr/lib`.
+
 ## Hardware and recovery
 
 - [ ] Test at least one real UEFI machine and one real legacy BIOS machine when available.

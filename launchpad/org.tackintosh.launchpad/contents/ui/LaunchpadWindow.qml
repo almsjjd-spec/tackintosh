@@ -351,6 +351,7 @@ Kicker.DashboardWindow {
         const id = Arrange.newFolderId();
         commit(Arrange.makeFolder(slotOf, folders, picked, id, "New Folder"));
         if (folders[id] === undefined) return;
+        folderOrigin = Qt.point(width / 2, height / 2);
         openFolder = id;
         renaming = true;
         Qt.callLater(() => {
@@ -423,6 +424,7 @@ Kicker.DashboardWindow {
 
     function folderAction(id, actionId) {
         if (actionId === "_lp_rename") {
+            folderOrigin = Qt.point(width / 2, height / 2);
             openFolder = id;
             renaming = true;
             Qt.callLater(() => {

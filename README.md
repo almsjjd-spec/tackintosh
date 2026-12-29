@@ -12,7 +12,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
-- A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
+- A Launchpad-style launcher: click the launchpad icon in the dock, or press the Super (Windows) key, for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
 - In Launchpad you can drag apps to rearrange them, create folders from the right-click menu, and use app context menus
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
@@ -21,7 +21,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
-- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
+- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives), Mission Center (system monitor) and fastfetch (system info)
 - Original logo and wallpaper made for this project
 - Software Update: one app that installs system and tackintosh updates, with a daily check
 - A graphical installer (Calamares) to put tackintosh on a disk. Works on old BIOS computers and newer UEFI ones

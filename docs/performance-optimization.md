@@ -1,15 +1,15 @@
-# Tackintosh Performance Optimization Specification
+# tackintosh Performance Optimization Specification
 
 **Status:** The initial ZRAM and automatic mirror-refresh package is implemented on `main`. This document is the ongoing optimization plan; broader hardware benchmarking and release-matrix validation remain future work.  
 **Scope:** Existing installations and future ISO images  
-**Principle:** Optimize Tackintosh across supported hardware. The maintainer's PC is a test machine, not the hardware specification.
+**Principle:** Optimize tackintosh across supported hardware. The maintainer's PC is a test machine, not the hardware specification.
 
 ## 1. Goals
 
 - Improve responsiveness, memory-pressure behaviour, startup and resource efficiency without compromising stability.
-- Preserve the Tackintosh desktop experience: Plasma, KWin, WhiteSur, dock, Launchpad, top bar, animations and accessibility.
+- Preserve the tackintosh desktop experience: Plasma, KWin, WhiteSur, dock, Launchpad, top bar, animations and accessibility.
 - Support a broad range of x86-64 systems, including HDDs and SSDs, low- and high-memory systems, Intel and AMD CPUs, and integrated and discrete graphics.
-- Deliver changes to existing installations through the signed Tackintosh package repository.
+- Deliver changes to existing installations through the signed tackintosh package repository.
 - Ship the same tested defaults in future ISO images.
 - Measure changes with repeatable tests and retain a rollback path.
 
@@ -29,7 +29,7 @@
 Candidate areas:
 - Remove duplicate or genuinely unused startup work after dependency analysis.
 - Reduce unnecessary background polling and disk writes where a measurable benefit exists.
-- Keep systemd, Plasma and application defaults close to upstream unless Tackintosh has a demonstrated reason to differ.
+- Keep systemd, Plasma and application defaults close to upstream unless tackintosh has a demonstrated reason to differ.
 - Keep package and service configuration consistent between installed upgrades and new ISO installs.
 
 A change is universal only if it is safe across the supported hardware matrix and does not remove expected functionality.
@@ -85,7 +85,7 @@ Do not overwrite administrator configuration in /etc. Package defaults belong in
 
 ### KDE, KWin and graphics
 
-- Preserve the Tackintosh appearance and core interactions.
+- Preserve the tackintosh appearance and core interactions.
 - Profile Plasma Shell, KWin, widgets and startup applications separately.
 - Distinguish compositor/GPU bottlenecks from CPU, memory and storage bottlenecks.
 - Do not globally disable blur, animations or effects as a shortcut. Consider an opt-in reduced-effects profile only if testing shows a clear benefit on constrained graphics hardware.

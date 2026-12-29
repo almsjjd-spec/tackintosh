@@ -1052,8 +1052,8 @@ Kicker.DashboardWindow {
                 visible: root.selecting
                 z: 30
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Kirigami.Units.gridUnit * 3
+                // Takes the search box's place, so it never covers a row of apps.
+                anchors.verticalCenter: searchField.verticalCenter
                 width: selectRow.implicitWidth + Kirigami.Units.gridUnit * 3
                 height: selectRow.implicitHeight + Kirigami.Units.gridUnit * 1.6
                 radius: height / 2

@@ -55,7 +55,11 @@ MouseArea {
         }
     }
     onPressAndHold: mouse => {
-        if (mouse.button !== Qt.LeftButton || held) return;
+        // Not a hold for this tile (search, open folder, picking apps): let it stay a click.
+        if (mouse.button !== Qt.LeftButton || held || !draggable) {
+            mouse.accepted = false;
+            return;
+        }
         dragOccurred = true;
         heldLong();
     }

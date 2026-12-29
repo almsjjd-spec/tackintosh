@@ -48,7 +48,10 @@ MouseArea {
         }
     }
     onPressAndHold: mouse => {
-        if (mouse.button !== Qt.LeftButton || held) return;
+        if (mouse.button !== Qt.LeftButton || held) {
+            mouse.accepted = false;
+            return;
+        }
         dragOccurred = true;
         heldLong();
     }

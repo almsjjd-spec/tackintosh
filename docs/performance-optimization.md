@@ -1,6 +1,6 @@
 # Tackintosh Performance Optimization Specification
 
-**Status:** Draft v0.2 — initial ZRAM package implementation in PR; validation pending  
+**Status:** The initial ZRAM and automatic mirror-refresh package is implemented on `main`. This document is the ongoing optimization plan; broader hardware benchmarking and release-matrix validation remain future work.  
 **Scope:** Existing installations and future ISO images  
 **Principle:** Optimize Tackintosh across supported hardware. The maintainer's PC is a test machine, not the hardware specification.
 
@@ -52,14 +52,9 @@ Optional or workload-specific components should not be enabled globally unless r
 
 ### Memory and ZRAM
 
-**Proposal:** Add a packages/tackintosh-performance package that depends on Arch's zram-generator and supplies a vendor configuration under /usr/lib/systemd/.
+**Implemented on `main`:** `packages/tackintosh-performance` depends on Arch's `zram-generator` and supplies a vendor configuration under `/usr/lib/systemd/zram-generator.conf.d/`.
 
-Initial candidate configuration:
-
-    [zram0]
-    zram-size = min(ram / 2, 4096)
-
-This is a starting point for testing, not a claim that it is optimal. The upstream generator default is also half of usable RAM, capped at 4096 MiB. Leave compression algorithm selection to the kernel initially rather than hard-coding an algorithm that may be unavailable or suboptimal on some machines.
+The current configuration declares `[zram0]` and intentionally relies on zram-generator's upstream sizing default: half of usable RAM, capped at 4096 MiB. Compression algorithm selection is left to the kernel. This is a conservative baseline, not a claim that the setting is optimal for every workload or machine.
 
 Test with at least 4, 8, 16 and 32 GiB RAM. Measure:
 - Device creation and swap priority.
@@ -120,17 +115,18 @@ Do not overwrite administrator configuration in /etc. Package defaults belong in
 
 ## 5. Package and update architecture
 
-Proposed package: packages/tackintosh-performance/.
+Implemented package: `packages/tackintosh-performance/`.
 
-- It should contain only Tackintosh-owned performance defaults and the dependency on zram-generator, plus later justified dependencies.
-- Add tackintosh-performance to packages/tackintosh/PKGBUILD so existing installations receive it through the normal meta-package upgrade.
-- The existing package publishing workflow watches packages/** and builds package directories under packages/.
-- The ISO build already adds available Tackintosh packages from packages/; verify that the meta-package and performance package are both included in the resulting image.
-- Keep package archives signed. Never weaken pacman signature verification.
-- Put vendor defaults under /usr/lib; preserve administrator overrides under /etc.
-- Use package install/remove hooks only when required, make them idempotent, and never restart or disrupt the desktop unexpectedly during an update.
-- Document how to disable the feature and restore upstream defaults.
-- Confirm package removal leaves no stale generated units or configuration owned by the package.
+- The package depends on `zram-generator` and `reflector`.
+- `packages/tackintosh/PKGBUILD` includes `tackintosh-performance`, so installed systems receive it through the meta-package.
+- `10-tackintosh.conf` enables a ZRAM device using zram-generator defaults.
+- `reflector.conf` selects recently synchronized HTTPS mirrors, prefers IPv4, and ranks mirrors by measured rate. A systemd service drop-in runs Reflector with this vendor configuration; the package enables the weekly `reflector.timer` and attempts an initial refresh.
+- Vendor configuration is installed under `/usr/lib`; Reflector writes the generated mirror list to `/etc/pacman.d/mirrorlist`.
+- The install hooks handle package transactions in image-build environments where systemd is not running and log failures for later recovery.
+- Package versions are generated from the number of Git commits affecting each package directory by `scripts/build-tackintosh-packages.sh`.
+- Package archives continue to be signed by the existing publishing workflow. Do not weaken pacman signature verification.
+
+Remaining work includes documenting a user-facing disable/rollback procedure and validating package removal and configuration cleanup on disposable installations.
 
 Do not modify the Software Update / What's New work as part of this project. Performance changes should have their own package and changelog entries.
 
@@ -174,32 +170,27 @@ A performance change is ready only when:
 
 ## 8. Current repository observations
 
-Inspected paths:
-- scripts/prepare.sh: defines the ISO package list, desktop configuration and service links.
-- scripts/ci-build.sh: builds Tackintosh packages and includes available package directories in the ISO.
-- scripts/build-tackintosh-packages.sh: builds every package directory under packages/.
-- .github/workflows/packages.yml: publishes package changes and signs package archives.
-- packages/tackintosh/PKGBUILD: meta-package dependency list.
-- installer/tackintosh-firstboot.sh: keyring/repository bootstrap and mirror selection.
-- installer/tackintosh-post-install.sh: removes live-session configuration and enables installed-system services.
-- README.md: documents 4 GiB minimum RAM and the installed update mechanism.
+The following are implemented on `main`:
 
-Initial findings:
-- The existing repository architecture supports a separate performance package without inventing a new updater.
-- No Tackintosh-owned ZRAM configuration was found in the inspected files.
-- The ISO package list explicitly includes NetworkManager; ISO preparation also attempts to remove releng's networkd and iwd enablement. The installed-system state must be traced before changing service defaults.
-- The desktop and theme are central product features and must not be stripped for superficial resource savings.
-- The README says Plasma 6.8 is Wayland-only; session and graphics package choices should be reviewed against the actual supported Plasma version rather than assuming X11 is available.
-- A package count alone is not evidence of bloat.
+- `packages/tackintosh-performance/PKGBUILD` depends on `zram-generator` and `reflector`.
+- `10-tackintosh.conf` enables `zram0` and leaves sizing and compression selection to upstream defaults.
+- `reflector.conf` defines the HTTPS/IPv4 mirror selection and measured-rate sorting policy.
+- `10-tackintosh-reflector.conf` supplies a systemd service drop-in for the vendor Reflector configuration.
+- `tackintosh-performance.install` activates ZRAM, enables the Reflector timer, and attempts an initial mirror refresh while handling image-build environments without a running systemd.
+- `packages/tackintosh/PKGBUILD` depends on `tackintosh-performance`.
+- `scripts/build-tackintosh-packages.sh` derives each package version from Git history for that package directory.
+- `scripts/ci-build.sh` and the package publishing workflow build the repository's package directories.
 
-## 9. Immediate implementation sequence
+The current implementation is a baseline, not proof of optimal performance across all supported hardware. The configuration and release process still need the benchmark and manual validation described below. NetworkManager and other core desktop services should not be changed solely to reduce service counts.
 
-1. Initial repository audit completed; package/service lifecycle review remains in progress.
-2. Initial `tackintosh-performance` package and ZRAM vendor configuration are implemented in the draft PR.
-3. The meta-package dependency is updated so existing installations can receive the package through the normal signed repository update path.
-4. Build, fresh-install, upgrade, reboot, existing-swap coexistence, override and removal tests are still required.
-5. Verify the signed repository publication workflow and future ISO inclusion before release.
-6. Benchmark across the hardware matrix before changing storage, services, KDE or graphics.
-7. Publish only changes that pass the release gates.
+## 9. Remaining work
 
-**Current status:** implementation draft in PR #11; not merged, published or validated on physical hardware. No user system or default branch has been modified.
+1. Validate ZRAM creation, sizing, swap priority and coexistence with existing swap on representative RAM profiles.
+2. Validate the Reflector timer, initial refresh, mirrorlist preservation on failure and recovery after network connectivity returns.
+3. Test fresh ISO installation, in-place package upgrade and package removal on disposable systems.
+4. Confirm administrator overrides remain effective and package removal does not leave stale generated units or configuration.
+5. Benchmark across the hardware matrix before changing storage, services, KDE or graphics.
+6. Document a clear user-facing disable and rollback procedure.
+7. Publish performance claims only with repeatable methodology and hardware details.
+
+**Current status:** the initial package and its ZRAM/mirror-refresh configuration are present on `main`. Broader hardware benchmarking and the release gates above remain outstanding.

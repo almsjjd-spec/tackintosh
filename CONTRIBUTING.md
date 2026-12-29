@@ -29,7 +29,7 @@ Avoid the default `Add files via upload` when you can: a clear message makes it 
 
 ## Licenses
 
-By contributing you agree that your contribution is licensed under the same license as the file you change (GPL-3.0, or the license named in the file's header; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). Keep existing copyright lines and license headers when you edit a file, and add your own line if you want credit.
+By contributing you agree that your contribution is licensed under the same license as the file you change (GPL-3.0, or the license named in the file's header; see [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md)). Keep existing copyright lines and license headers when you edit a file, and add your own line if you want credit.
 
 Only submit code you wrote or that comes with a license that allows reuse. If you adapt code from another project, say where it came from in the file's header and in the notices. Don't copy code from projects that don't allow it (for example "all rights reserved" source-available projects); reading them for ideas and writing your own is fine.
 

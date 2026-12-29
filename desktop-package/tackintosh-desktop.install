@@ -6,6 +6,9 @@ _fixes() {
     for a in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo stoken-gui stoken-gui-small; do
         rm -f "/usr/share/applications/$a.desktop"
     done
+    # Hide Vim from the application menu once per installation. This uses a reversible
+    # /usr/local/share/applications override, not Launchpad's per-user hidden-app list.
+    [ -x /usr/bin/tackintosh-vim ] && /usr/bin/tackintosh-vim hide >/dev/null 2>&1 || true
     for s in tackintosh-hide-stock-splash tackintosh-shakecursor tackintosh-refresh-menu tackintosh-brand-icons; do
         [ -f "/usr/local/bin/$s" ] && /usr/bin/bash "/usr/local/bin/$s" >/dev/null 2>&1 || true
     done

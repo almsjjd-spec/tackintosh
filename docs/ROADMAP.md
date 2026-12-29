@@ -29,7 +29,7 @@ The design inspiration is split between pearOS's practical distribution engineer
 
 **Priority: next**
 
-- **Tackintosh Control Center:** a compact top-panel entry with a coherent popup for Wi-Fi, Bluetooth, sound and display brightness, plus access to full System Settings.
+- Refine the existing Control Center and its integration with notifications, calendar and native system settings as the desktop evolves.
 - Improve the notification and calendar experience so they feel like parts of the same desktop.
 - Refine panel, dock, Launchpad, menus, animations, scaling and accessibility together rather than as isolated visual changes.
 - Make sure the controls behave sensibly when hardware is absent, unavailable or managed by another service.
@@ -45,7 +45,7 @@ Develop original applications where they provide a clear improvement over the ex
 
 - **tackintosh Settings:** a unified entry point for tackintosh-specific preferences, with links to native system configuration where appropriate.
 - **Software Store:** discover, install and remove applications with clear package-source and trust information.
-- **About tackintosh:** OS version, hardware summary, support links and diagnostics.
+- Expand tackintosh-specific settings and diagnostics where they provide a clearer experience than the native KDE tools.
 - **System Monitor:** a focused, approachable view of CPU, memory, storage, network and running applications.
 
 Avoid building replacements just for the sake of having tackintosh-branded applications. Reuse mature KDE and Linux components when they already do the job well.

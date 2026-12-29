@@ -21,6 +21,7 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Changed
+- Vim is hidden from the application menu by default but stays installed. To show it again, run `sudo tackintosh-vim show` in a terminal.
 - ISO builds now use a date-based filename (`tackintosh-x86_64-YYYY-MM-DD.iso`) instead of a version number.
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
 

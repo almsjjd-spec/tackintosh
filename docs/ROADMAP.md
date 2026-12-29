@@ -19,7 +19,7 @@ The design inspiration is split between pearOS's practical distribution engineer
 - Complete the manual release matrix in [RELEASE-TESTING.md](RELEASE-TESTING.md): BIOS and UEFI boot, fresh installation, first boot, updates, settings migration and recovery.
 - Test package signing, keyring bootstrap, update interruption and recovery on disposable installations.
 - Test representative real hardware: networking, audio, graphics, suspend/resume and external displays.
-- Fix Launchpad interaction bugs, including smooth drag-to-rearrange and making folders from a chosen set of apps, without disturbing existing folder contents or saved layouts.
+- Continue refining Launchpad interactions, including app rearrangement, folder management, paging and saved-layout preservation. Keep the release checklist aligned with the behavior actually present on `main`; changes still under review belong in their pull request until merged.
 - Keep CI honest: distinguish syntax/package checks and ISO build success from manual desktop and hardware validation.
 - Keep the changelog current and document known limitations in each release.
 

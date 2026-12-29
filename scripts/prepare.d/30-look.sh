@@ -132,7 +132,7 @@ step_config() {
 
     printf '[Daemon]\nAutolock=false\nLockOnResume=false\n'           > "$C/kscreenlockerrc"
 
-    # Screen scale: 120% on the first login (see the script for how it works).
+    # Screen scale: 100% on the first login (see the script for how it works).
     install -Dm755 "$ASSETS/tackintosh-default-scale.sh"      "$AIR/usr/local/bin/tackintosh-default-scale"
     install -Dm644 "$ASSETS/tackintosh-default-scale.desktop" "$AIR/etc/xdg/autostart/tackintosh-default-scale.desktop"
     printf '[Basic Settings]\nIndexing-Enabled=false\n'                > "$C/baloofilerc"
@@ -307,6 +307,11 @@ step_stock_themes() {
         # Window Decorations page: the Breeze window decoration.
         echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"
         echo "NoExtract = usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"
+        # Menu entries of tools whose packages the system needs for other things.
+        local a
+        for a in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo stoken-gui stoken-gui-small; do
+            echo "NoExtract = usr/share/applications/$a.desktop"
+        done
     } > "$RULES"
     sed -i "/^\[options\]/r $RULES" "$PC"
     rm -f "$RULES"

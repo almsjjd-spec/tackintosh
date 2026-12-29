@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Sets the screen scale to 120% the first time a user logs in. After that it never touches
-# the scale again, so anything you change in Display Configuration stays as you set it.
-SCALE=1.2
-MARK="${XDG_STATE_HOME:-$HOME/.local/state}/tackintosh/default-scale-done"
+# Sets the screen scale to 100% once per account, silently. Accounts set up with the earlier
+# 120% default are switched at their next login. After that it never touches the scale again,
+# so anything you change in Display Configuration stays as you set it.
+SCALE=1.0
+MARK="${XDG_STATE_HOME:-$HOME/.local/state}/tackintosh/default-scale-100-done"
 
 [ -e "$MARK" ] && exit 0
 command -v kscreen-doctor >/dev/null 2>&1 || exit 0

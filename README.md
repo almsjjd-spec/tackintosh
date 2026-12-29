@@ -5,14 +5,14 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 > **Status: alpha.** tackintosh is a new project. Expect bugs.
 
 
-<img width="1920" height="1080" alt="Screenshot_20261218_184759" src="https://github.com/user-attachments/assets/9793baf7-f7d9-4be2-bec9-fca99ee2d056" />
+<img width="1920" height="1080" alt="s" src="https://github.com/user-attachments/assets/dccf7ab8-c92e-4a01-858e-9819a1f12585" />
 
 
 ## Features
 
 - KDE Plasma 6 on Arch Linux, built from Arch's own official live-ISO profile
 - WhiteSur look: window theme, icons, cursors and colors
-- A Launchpad-style launcher: click the launchpad icon in the dock for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
+- A Launchpad-style launcher: click the launchpad icon in the dock, or press the Super (Windows) key, for a full-screen, blurred app grid with pages, swipe/scroll, search, and click-outside or Esc to close
 - In Launchpad you can drag apps to rearrange them, create folders from the right-click menu, and use app context menus
 - Two global themes in System Settings: **tackintosh** (light, with a light translucent top bar and dock) and **tackintosh Dark**. Stock KDE themes (Breeze and friends) are hidden in the other Settings pages too (Plasma Style, Icons, Pointers, Colors, Window Decorations, Login Screen)
 - Splash screen: your own pulsing-pin start-up animation in light and dark versions, with a thin progress bar. Updates refresh the assets for users already using a tackintosh Light or tackintosh Dark splash screen. Other splash themes and an explicitly disabled splash screen are left unchanged; no update prompt appears. KDE's stock splash screens are hidden from Settings
@@ -21,7 +21,7 @@ A Mac-style desktop on Arch Linux. It runs KDE Plasma with the WhiteSur theme, t
 - Centered, floating dock
 - Window buttons like traffic lights on the left
 - Inter as the system font, JetBrains Mono for code
-- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives) and fastfetch (system info)
+- Apps included: Dolphin (files), Konsole (terminal), Firefox, Geany (code or text editor), Gwenview (images), Spectacle (screenshots), Ark (archives), Mission Center (system monitor) and fastfetch (system info)
 - Original logo and wallpaper made for this project
 - Software Update: one app that installs system and tackintosh updates, with a daily check
 - A graphical installer (Calamares) to put tackintosh on a disk. Works on old BIOS computers and newer UEFI ones
@@ -116,7 +116,7 @@ You don't need Linux. GitHub builds the ISO for you:
 1. Copy this repo to your own GitHub account (**Fork** it, or use **Use this template** if it is offered). Keep it **Public**, because free private repos don't have enough storage for the ISO. The build workflow, `.github/workflows/build.yml`, comes with the copy.
 2. Open the **Actions** tab. If GitHub asks, click the button to enable workflows on your copy.
 3. Choose **Build tackintosh ISO** and click **Run workflow**.
-4. When the build finishes (this takes a while), download the version-named artifact (for example, `tackintosh-x86-64-v0.1.0-alpha`) from the finished run. It is kept for 7 days. A `build-report.txt` comes with it and lists build warnings and detected desktop components.
+4. When the build finishes (this takes a while), download the date-named artifact (for example, `tackintosh-x86_64-2026-12-28.iso`) from the finished run. The ISO filename and artifact use the same UTC build date. The artifact is kept for 7 days. A `build-report.txt` comes with it and lists build warnings and detected desktop components.
 5. Relevant pull requests also run the ISO build automatically; the **Validate repository** workflow runs faster static checks on relevant pull requests and pushes to `main`.
 6. Building it yourself may be better as the main branch gets updated before a **release**.
 

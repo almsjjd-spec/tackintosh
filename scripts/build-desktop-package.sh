@@ -56,6 +56,8 @@ comm -23 "$WORK/all.list" "$WORK/releng.list" | grep -vE \
     -e '^root/' \
     -e '^usr/local/bin/tackintosh-(create-liveuser|installer|post-install|firstboot)$' \
     -e '^usr/share/tackintosh/calamares/' \
+    -e '^usr/local/bin/tackintosh-hide-stock$' \
+    -e '^etc/pacman\.d/hooks/50-tackintosh-hide-stock\.hook$' \
     -e '^usr/share/applications/tackintosh-installer\.desktop$' \
     > "$WORK/files.list" || true
 n="$(wc -l < "$WORK/files.list")"

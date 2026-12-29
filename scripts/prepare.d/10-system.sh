@@ -158,6 +158,8 @@ step_packages() {
         mesa mesa-utils xorg-server xf86-video-ati xf86-input-libinput vulkan-radeon
         linux-firmware-radeon linux-firmware-amdgpu
     )
+    # Rescue-disk tools from Arch's live profile that a desktop does not need.
+    sed -i -E '/^(vim|lftp|nvtop|stoken)$/d' "$PROFILE/packages.x86_64"
     printf '\n' >> "$PROFILE/packages.x86_64"
     local p
     for p in "${PKGS[@]}"; do

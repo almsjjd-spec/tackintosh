@@ -56,6 +56,9 @@ if [[ "${1:-}" != "--remove" ]]; then
                  "usr/lib/qt6/plugins/org.kde.kdecoration3.kcm/kcm_breezedecoration.so"; do
             echo "NoExtract = $r"
         done
+        for a in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo stoken-gui stoken-gui-small; do
+            echo "NoExtract = usr/share/applications/$a.desktop"
+        done
         echo "$E1"
     } > "$tmp.rules"
     awk -v f="$tmp.rules" '

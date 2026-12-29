@@ -31,15 +31,15 @@ CI validates source structure and builds the ISO. It does not replace the follow
 
 ## Updates and settings preservation
 
-- [ ] Install an older supported Tackintosh build in a disposable VM.
-- [ ] Confirm Software Update can bootstrap the Tackintosh keyring and repository.
+- [ ] Install an older supported tackintosh build in a disposable VM.
+- [ ] Confirm Software Update can bootstrap the tackintosh keyring and repository.
 - [ ] Confirm package signatures are accepted after the keyring is trusted.
 - [ ] Confirm unsigned or incorrectly signed package archives are rejected.
-- [ ] Apply a Tackintosh desktop update and confirm the desktop package installs cleanly.
+- [ ] Apply a tackintosh desktop update and confirm the desktop package installs cleanly.
 - [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update and are added automatically to an existing top panel at login.
 - [ ] Confirm this migration is idempotent (no duplicate applets) and preserves the user's existing panels, widgets, and panel configuration.
-- [ ] Change a setting away from the Tackintosh default, update, and confirm the user's value is preserved.
-- [ ] Leave a setting at its previous Tackintosh default, update, and confirm the new default is applied.
+- [ ] Change a setting away from the tackintosh default, update, and confirm the user's value is preserved.
+- [ ] Leave a setting at its previous tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.
 - [ ] Confirm deleted files, custom files and the user's panel/dock layout are not overwritten.
 - [ ] Confirm the manual Settings Update review still shows proposed changes and only applies selected items.

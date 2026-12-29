@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Hide Vim from desktop menus once, using a reversible system-wide XDG override.
+# Restore it with: sudo tackintosh-vim show
+set -euo pipefail
+
+mode="${1:-hide}"
+state=/var/lib/tackintosh/vim-menu-visibility
+marker="$state/migrated"
+list="$state/overrides"
+
+case "$mode" in
+  hide)
+    [ -e "$marker" ] && exit 0
+    mkdir -p /usr/local/share/applications "$state"
+    : > "$list"
+    shopt -s nullglob
+    for source in /usr/share/applications/*.desktop; do
+      if grep -Eq '^Name(\[[^]]+\])?=Vim$' "$source"; then
+        name="$(basename "$source")"
+        target="/usr/local/share/applications/$name"
+        install -m 644 "$source" "$target"
+        if grep -q '^NoDisplay=' "$target"; then
+          sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$target"
+        else
+          sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$target"
+        fi
+        printf '%s\n' "$target" >> "$list"
+      fi
+    done
+    touch "$marker"
+    ;;
+  show)
+    [ -f "$list" ] || exit 0
+    while IFS= read -r override; do
+      [ -n "$override" ] && rm -f -- "$override"
+    done < "$list"
+    rm -f "$list"
+    # Keep the migration marker so future tackintosh updates do not hide Vim again.
+    ;;
+  *)
+    echo "Usage: tackintosh-vim [hide|show]" >&2
+    exit 2
+    ;;
+esac

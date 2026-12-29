@@ -89,6 +89,7 @@ What updates bring:
 | Theme (tackintosh light and dark, WhiteSur, colors, fonts, pointers), Launchpad, Control Center, logo menu, top bar and dock layout, wallpapers, logo, small fixes (Refresh menu, shake cursor, hidden stock themes), settings for new users | `tackintosh-desktop` |
 | Software Update | `tackintosh-update` |
 | Keeping tackintosh first in the boot list | `tackintosh-bootorder` |
+| ZRAM and automatic Arch mirror refresh | `tackintosh-performance` |
 | Mission Center (task manager) | `mission-center` |
 | Everything from Arch (kernel, Plasma, Firefox, drivers, ...) | Arch's own repositories |
 

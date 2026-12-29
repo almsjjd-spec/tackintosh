@@ -15,7 +15,7 @@
 - Do not publish packages or releases from a pull request. The update repository is published only by running the dedicated workflow by hand on `main`.
 - Preserve pinned GitHub Actions commit SHAs unless there is a deliberate, verified dependency update.
 - When changing package contents, inspect the corresponding `PKGBUILD`, install hooks, dependencies, package versioning logic, and update path.
-- Package versions for Tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
+- Package versions for tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
 - Treat `scripts/prepare.sh` as the source for live-ISO profile setup. Plasma applets under `launchpad/`, `tackmenu/` and `controlcenter/` are copied into the image there and become part of the desktop package. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
 - Keep live-session/installer-only files out of `tackintosh-desktop` updates unless the packaging exclusions are deliberately changed and tested.
 
@@ -25,7 +25,7 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 
 - Bash syntax for shell scripts and PKGBUILDs.
 - PKGBUILD metadata parsing with `makepkg --printsrcinfo`.
-- Hard dependency resolution against the local Tackintosh package set and the configured Arch repositories.
+- Hard dependency resolution against the local tackintosh package set and the configured Arch repositories.
 - ShellCheck findings at error severity (when available).
 - YAML syntax for GitHub Actions workflow files.
 - Repository-local Markdown links.
@@ -50,7 +50,7 @@ Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` a
 - Do not silently weaken package signature verification, key trust, update safety, or installer safeguards.
 - Do not globally disable services, remove packages, or change defaults without checking dependencies and explaining the compatibility impact.
 - Prefer lazy/on-demand behavior over permanent background services when it meets the requirement.
-- Preserve user customizations during updates. Settings migrations must only replace values that still match known Tackintosh defaults, and must retain the existing backup/recovery behavior.
+- Preserve user customizations during updates. Settings migrations must only replace values that still match known tackintosh defaults, and must retain the existing backup/recovery behavior.
 - Keep changes compatible with the Arch repositories and Plasma version targeted by the current build; verify current package names and APIs rather than relying on old assumptions.
 - For UI changes, inspect the actual QML, Plasma configuration, desktop files and packaging path. A build check cannot validate visual quality or interaction behavior.
 - For installer, boot, partitioning, systemd, pacman and signing changes, state what was and was not tested. Use disposable virtual machines for destructive installation tests.

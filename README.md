@@ -180,8 +180,8 @@ Third-party components retain their respective licenses and copyrights.
 
 - [License](LICENSE) (software, GPL-3.0)
 - [Artwork license](assets/LICENSE.md) (CC BY-SA 4.0)
-- [Third-Party Notices](THIRD-PARTY-NOTICES.md)
-- [Trademark and Branding Policy](TRADEMARKS.md)
+- [Third-Party Notices](docs/THIRD-PARTY-NOTICES.md)
+- [Trademark and Branding Policy](docs/TRADEMARKS.md)
 - [Security and package signing](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

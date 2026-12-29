@@ -16,9 +16,9 @@ administrator rights, so every package archive is signed by the **tackintosh sig
 - The public half and its trust record are shipped in `tackintosh-keyring`.
 - After the keyring is installed and trusted, pacman uses
   `SigLevel = Required DatabaseOptional`: every package must have a valid signature from
-  the trusted Tackintosh key.
+  the trusted tackintosh key.
 - The repository database is intentionally **not signed**. This is necessary for older
-  installations that do not yet have the Tackintosh public key: pacman can download the
+  installations that do not yet have the tackintosh public key: pacman can download the
   database, obtain the keyring package, and migrate without a manual terminal repair.
   Pacman still verifies each downloaded package archive. Database metadata itself is not
   cryptographically authenticated, so a tampered database could cause failed installs or

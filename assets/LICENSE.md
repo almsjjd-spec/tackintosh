@@ -25,8 +25,8 @@ https://github.com/almsjjd-spec/tackintosh".
   licensed under GPL-3.0, so using it inside GPL projects is fine.
 - This license covers copyright only. It does **not** give anyone the right to use the
   tackintosh name or logo as a trademark, for example to suggest that a fork is the official
-  tackintosh. See [TRADEMARKS.md](../TRADEMARKS.md).
+  tackintosh. See [TRADEMARKS.md](../docs/TRADEMARKS.md).
 - The other files in `assets/` (scripts, hooks, the dock layout and the `Splash.qml` files) are
   software, licensed GPL-3.0 like the rest of the project.
 - Artwork from other projects (for example the WhiteSur themes' wallpapers and icons) keeps its
-  own license; see [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+  own license; see [THIRD-PARTY-NOTICES.md](../docs/THIRD-PARTY-NOTICES.md).

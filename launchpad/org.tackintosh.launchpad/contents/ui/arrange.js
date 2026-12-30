@@ -58,6 +58,7 @@ function settle(slotsIn, foldersIn, order, hiddenIn) {
         }
     });
 
+    slotsIn = Object.assign({}, slotsIn);
     const folders = {};
     const folderOf = {};
     const folderIds = [];
@@ -70,7 +71,10 @@ function settle(slotsIn, foldersIn, order, hiddenIn) {
                 folderOf[k] = id;
             }
         });
-        if (inside.length > 0) {
+        if (inside.length === 1) {
+            delete folderOf[inside[0]];
+            slotsIn[inside[0]] = slotsIn["folder:" + id];
+        } else if (inside.length > 1) {
             folders[id] = { name: (source.name || "Folder"), apps: inside };
             folderIds.push(id);
         }

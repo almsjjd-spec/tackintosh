@@ -19,6 +19,11 @@ MouseArea {
     property int iconSize: 64
 
     property bool held: false
+    property bool draggable: false
+    property color surface: Qt.rgba(0.16, 0.16, 0.18, 0.92)
+    property color ink: "white"
+    property color outline: Qt.rgba(0, 0, 0, 0.55)
+    pressAndHoldInterval: 640
     property bool editing: false
     property bool focused: false
     property bool merging: false
@@ -37,7 +42,7 @@ MouseArea {
     signal extraAction(string actionId, var actionArgument)
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    preventStealing: true
+    preventStealing: draggable
     hoverEnabled: true
 
     onPressed: mouse => {
@@ -56,7 +61,7 @@ MouseArea {
         heldLong();
     }
     onPositionChanged: mouse => {
-        if (!(pressedButtons & Qt.LeftButton)) return;
+        if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
         held = true;
         dragOccurred = true;
@@ -106,7 +111,7 @@ MouseArea {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
-        color: "white"
+        color: tile.ink
         opacity: tile.pressed || tile.merging ? 0.22 : (tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
@@ -124,9 +129,9 @@ MouseArea {
             loops: Animation.Infinite
             alwaysRunToEnd: true
             PauseAnimation { duration: Math.floor(Math.random() * 90) }
-            NumberAnimation { to: -1.6; duration: 70 }
-            NumberAnimation { to: 1.6; duration: 140 }
-            NumberAnimation { to: 0; duration: 70 }
+            NumberAnimation { to: -1.6; duration: 67 }
+            NumberAnimation { to: 1.6; duration: 133 }
+            NumberAnimation { to: 0; duration: 67 }
         }
 
         Item {
@@ -138,9 +143,9 @@ MouseArea {
                 width: tile.iconSize
                 height: tile.iconSize
                 radius: width * 0.22
-                color: Qt.rgba(1, 1, 1, 0.22)
+                color: tile.surface
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.3)
+                border.color: Qt.alpha(tile.ink, 0.2)
 
                 Grid {
                     anchors.centerIn: parent
@@ -165,12 +170,13 @@ MouseArea {
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
             maximumLineCount: 1
             style: Text.Raised
-            styleColor: Qt.rgba(0, 0, 0, 0.55)
+            color: tile.ink
+            styleColor: tile.outline
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.name

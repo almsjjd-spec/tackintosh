@@ -21,6 +21,7 @@ if [ "$(id -u)" -ne 0 ]; then
         "DISPLAY=${DISPLAY:-}" "XAUTHORITY=${XAUTHORITY:-}" \
         "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}" "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-}" \
         "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-}" "QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-}" \
+        "TACK_USER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}" \
         /usr/bin/bash "$0" "$@"
 fi
 
@@ -32,6 +33,20 @@ fi
 # Use our settings, modules and branding instead of Calamares' examples.
 mkdir -p /etc/calamares
 cp -a "$SRC/." /etc/calamares/
+
+# Use the colours of the theme the person has chosen (light or dark).
+user_cfg=${TACK_USER_CONFIG:-}
+if [ -f "$user_cfg/kdeglobals" ]; then
+    theme_cfg=$(mktemp -d)
+    cp "$user_cfg/kdeglobals" "$theme_cfg/"
+    [ -d "$user_cfg/Kvantum" ] && cp -r "$user_cfg/Kvantum" "$theme_cfg/"
+    export XDG_CONFIG_HOME="$theme_cfg" QT_QPA_PLATFORMTHEME=kde
+    if grep -q '^LookAndFeelPackage=.*-dark$' "$theme_cfg/kdeglobals"; then
+        sed -i -e 's/\(SidebarBackground: *\)"#FFFFFF"/\1"#2B2B2B"/' \
+               -e 's/\(SidebarText: *\)"#2B2B2B"/\1"#F5F5F7"/' \
+               /etc/calamares/branding/tackintosh/branding.desc
+    fi
+fi
 
 # Point the "copy the system" step at the live image, wherever this boot put it.
 # (USB, copied to RAM, squashfs or erofs - archiso always mounts it at /run/archiso/airootfs.)

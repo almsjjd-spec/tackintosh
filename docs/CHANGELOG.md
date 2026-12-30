@@ -44,9 +44,15 @@ HOW TO EDIT (this comment is not shown to users)
 
 ### Changed
 - Launchpad opens with a smoother zoom, now zooms out as it closes, and has a slightly softer dark background.
-- Launchpad fits up to seven columns and five rows without shrinking icons, and has a rounded search field.
+- Launchpad is always seven columns by five rows, shrinking icons to fit, and has a rounded search field.
 - Drag one app onto another in Launchpad to make a folder; right-click > **New Folder** still works.
-- Press and hold an icon, or hold Alt, to make Launchpad icons jiggle while you arrange them.
+- Press and hold an icon, or hold Alt, to make Launchpad icons jiggle. Icons can only be moved while jiggling; click **Done** to stop.
+- Uninstall apps from Launchpad with the **×** on a jiggling icon or from its right-click menu.
+- Launchpad folders show four apps per page, can have apps dragged out of them, and dissolve when one app is left.
+- Launchpad follows the light or dark theme, shows a dot in the Dock while open, and opens on the Dock's screen.
+- Desktop icons keep their right-to-left columns when you switch between light and dark.
+- The installer follows the light or dark theme and uses tackintosh colours.
+- The wallpapers have a fine grain that reduces colour banding.
 - Turn Launchpad pages by dragging sideways, move between apps with the arrow keys, and spread your fingers to close it on supported devices.
 - Folders grow out of their icon when opened, and an app's icon pops as it starts.
 - Launchpad icons press in when clicked, names sit on one line with a soft shadow, the grid blurs behind an open folder, and Tab and the arrow keys also work inside folders.

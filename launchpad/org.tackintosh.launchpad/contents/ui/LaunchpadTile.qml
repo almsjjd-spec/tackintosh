@@ -22,7 +22,13 @@ MouseArea {
     property int iconSize: 64
 
     property bool draggable: false
+    property bool holdable: false
+    property bool removable: false
+    signal uninstall()
     property bool held: false
+    property color ink: "white"
+    property color outline: Qt.rgba(0, 0, 0, 0.55)
+    pressAndHoldInterval: 640
     property bool editing: false
     property bool focused: false
     property bool merging: false
@@ -56,7 +62,7 @@ MouseArea {
     }
     onPressAndHold: mouse => {
         // Not a hold for this tile (search, open folder, picking apps): let it stay a click.
-        if (mouse.button !== Qt.LeftButton || held || !draggable) {
+        if (mouse.button !== Qt.LeftButton || held || !holdable) {
             mouse.accepted = false;
             return;
         }
@@ -142,7 +148,7 @@ MouseArea {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
-        color: "white"
+        color: tile.ink
         opacity: tile.pressed || tile.merging ? 0.22 : (tile.selected || tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
@@ -160,9 +166,9 @@ MouseArea {
             loops: Animation.Infinite
             alwaysRunToEnd: true
             PauseAnimation { duration: Math.floor(Math.random() * 90) }
-            NumberAnimation { to: -1.6; duration: 70 }
-            NumberAnimation { to: 1.6; duration: 140 }
-            NumberAnimation { to: 0; duration: 70 }
+            NumberAnimation { to: -1.6; duration: 67 }
+            NumberAnimation { to: 1.6; duration: 133 }
+            NumberAnimation { to: 0; duration: 67 }
         }
 
         Item {
@@ -199,11 +205,33 @@ MouseArea {
                 }
             }
 
+            // The remove badge at the icon's top-left corner while jiggling.
+            Rectangle {
+                visible: tile.editing && tile.removable
+                x: Math.max(0, parent.width / 2 - tile.iconSize / 2 - width * 0.35)
+                y: Math.max(0, parent.height / 2 - tile.iconSize / 2 - height * 0.35)
+                width: Math.max(20, Math.round(tile.iconSize * 0.3))
+                height: width
+                radius: width / 2
+                color: "#e8e8ed"
+
+                PlasmaComponents.Label {
+                    anchors.centerIn: parent
+                    text: "\u00d7"
+                    color: "#1d1d1f"
+                    font.bold: true
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: tile.uninstall()
+                }
+            }
+
             // The tick circle shown while picking apps for a folder.
             Rectangle {
                 visible: tile.selectMode
                 x: parent.width / 2 + tile.iconSize / 2 - width * 0.7
-                y: parent.height / 2 - tile.iconSize / 2 - height * 0.3
+                y: Math.max(0, parent.height / 2 - tile.iconSize / 2 - height * 0.3)
                 width: Math.max(20, Math.round(tile.iconSize * 0.3))
                 height: width
                 radius: width / 2
@@ -226,12 +254,13 @@ MouseArea {
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
             maximumLineCount: 1
             style: Text.Raised
-            styleColor: Qt.rgba(0, 0, 0, 0.55)
+            color: tile.ink
+            styleColor: tile.outline
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.model.display ?? ""

@@ -35,6 +35,38 @@ Kicker.DashboardWindow {
     LayerShell.Window.margins.bottom: dockSpace
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
+    // Follows the light or dark theme (set by main.qml).
+    property bool dark: true
+    readonly property color ink: dark ? "white" : "#1d1d1f"
+    readonly property color outline: dark ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(1, 1, 1, 0.7)
+    readonly property color surface: dark ? Qt.rgba(0.16, 0.16, 0.18, 0.92) : Qt.rgba(0.96, 0.96, 0.97, 0.94)
+
+    // Apps whose package can be removed, and the one waiting for confirmation.
+    property var removable: ({})
+    property string confirmKey: ""
+    property string confirmName: ""
+    signal uninstallRequested(string key)
+
+    function askUninstall(key, name) {
+        confirmName = name;
+        confirmKey = key;
+    }
+
+    property int folderPage: 0
+
+    // An app dragged out of the open folder lands on the spot under the pointer.
+    function dropFromFolder(tile, key, px, py) {
+        const p = tile.mapToItem(folderPanel, px, py);
+        if (p.x >= 0 && p.y >= 0 && p.x <= folderPanel.width && p.y <= folderPanel.height) return;
+        const q = tile.mapToItem(grid, px, py);
+        const col = Math.max(0, Math.min(columns - 1, Math.floor(q.x / cellW)));
+        const row = Math.max(0, Math.min(rowCount - 1, Math.floor(q.y / cellH)));
+        const left = Arrange.removeFromFolder(slotOf, folders, key);
+        openFolder = "";
+        commit({ slots: Arrange.move(left.slots, key, grid.currentPage * perPage + row * columns + col),
+                 folders: left.folders });
+    }
+
     required property Kicker.RootModel rootModel
     required property Kicker.RunnerModel runnerModel
     property var appsModel: null
@@ -112,9 +144,9 @@ Kicker.DashboardWindow {
         const list = [];
         for (let i = 0; i < folderFlow.children.length; ++i) {
             const t = folderFlow.children[i];
-            if (t.key !== undefined && t.visible) list.push(t);
+            if (t.key !== undefined && t.pos >= 0) list.push(t);
         }
-        return list;
+        return list.sort((a, b) => a.pos - b.pos);
     }
     function folderKey(event) {
         if (renaming) return;
@@ -128,9 +160,7 @@ Kicker.DashboardWindow {
         const tiles = folderTiles();
         if (steps[event.key] !== undefined && tiles.length > 0) {
             kbFolder = kbFolder < 0 ? 0 : Math.max(0, Math.min(tiles.length - 1, kbFolder + steps[event.key]));
-            const t = tiles[kbFolder];
-            folderScroll.contentY = Math.max(0, Math.min(folderScroll.contentHeight - folderScroll.height,
-                Math.max(t.y + t.height - folderScroll.height, Math.min(folderScroll.contentY, t.y))));
+            folderPage = Math.floor(kbFolder / 4);
             event.accepted = true;
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && tiles[kbFolder]) {
             tiles[kbFolder].activate();
@@ -369,14 +399,21 @@ Kicker.DashboardWindow {
             list.push({ text: "Add to Folder", icon: "folder", subActions: subs });
         }
         list.push({ text: "Hide from Launchpad", icon: "view-hidden", actionId: "_lp_hide" });
+        if (removable[key] === true) {
+            list.push({ text: "Uninstall", icon: "edit-delete", actionId: "_lp_uninstall" });
+        }
         return list;
     }
 
     function folderAppExtras(key) {
-        return [
+        const list = [
             { text: "Remove from Folder", icon: "edit-undo", actionId: "_lp_unfolder" },
             { text: "Hide from Launchpad", icon: "view-hidden", actionId: "_lp_hide" }
         ];
+        if (removable[key] === true) {
+            list.push({ text: "Uninstall", icon: "edit-delete", actionId: "_lp_uninstall" });
+        }
+        return list;
     }
 
     function appAction(key, actionId, actionArgument) {
@@ -386,6 +423,11 @@ Kicker.DashboardWindow {
             removeFromFolder(key);
         } else if (actionId === "_lp_hide") {
             hideApp(key);
+        } else if (actionId === "_lp_uninstall") {
+            for (let i = 0; i < keys.count; ++i) {
+                const o = keys.objectAt(i);
+                if (o && o.key === key) askUninstall(key, o.model.display);
+            }
         }
     }
 
@@ -484,14 +526,13 @@ Kicker.DashboardWindow {
 
     readonly property bool searching: searchField.text !== ""
 
-    // Grid size: about 7 x 5 icons on a full HD screen, fewer on small ones.
-    readonly property int sizeColumns: width >= 1700 ? 7 : (width >= 1250 ? 6 : (width >= 900 ? 5 : 4))
-    readonly property int sizeCell: Math.floor(Math.min(width * 0.82, sizeColumns * 190) / sizeColumns)
-    readonly property int iconSize: Math.max(48, Math.min(112, Math.round(sizeCell * 0.55)))
-    readonly property int columns: Math.max(4, Math.min(7, Math.floor(width * 0.9 / (iconSize * 1.6))))
+    // Always 7 x 5; icons shrink to fit smaller or more scaled screens.
+    readonly property int columns: 7
+    readonly property int rowCount: 5
     readonly property int cellW: Math.floor(Math.min(width * 0.9, columns * 190) / columns)
-    readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 3.4)
-    readonly property int rowCount: Math.max(2, Math.min(5, Math.floor((height - Kirigami.Units.gridUnit * 10) / cellH)))
+    readonly property int iconSize: Math.max(24, Math.min(112, Math.round(cellW * 0.55),
+        Math.floor((height - Kirigami.Units.gridUnit * 10) / rowCount - Kirigami.Units.gridUnit * 2.4)))
+    readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 2.4)
 
     // Typing goes to the search box, except while a folder is open: then it goes to the
     // folder's name box, which ignores it unless the name is being edited.
@@ -499,7 +540,9 @@ Kicker.DashboardWindow {
     backgroundColor: "transparent"
 
     onKeyEscapePressed: {
-        if (selecting) {
+        if (confirmKey !== "") {
+            confirmKey = "";
+        } else if (selecting) {
             cancelSelecting();
         } else if (openFolder !== "") {
             openFolder = "";
@@ -521,6 +564,7 @@ Kicker.DashboardWindow {
     onOpenFolderChanged: {
         renaming = false;
         kbFolder = -1;
+        folderPage = 0;
         // Keys go to the folder while it is open, then back to the search box.
         Qt.callLater(() => (openFolder !== "" ? nameField : searchField).forceActiveFocus());
         if (openFolder !== "" && folders[openFolder] !== undefined) {
@@ -533,6 +577,7 @@ Kicker.DashboardWindow {
         cancelSelecting();
         openFolder = "";
         editing = false;
+        confirmKey = "";
         kbSlot = -1;
         searchField.clear();
         grid.currentPage = 0;
@@ -576,10 +621,6 @@ Kicker.DashboardWindow {
             if (root.selecting) {
                 return;
             }
-            if (root.editing && mouse.button === Qt.LeftButton) {
-                root.editing = false;
-                return;
-            }
             if (mouse.button === Qt.RightButton) {
                 backgroundMenu.actionList = root.backgroundActions();
                 backgroundMenu.open(mouse.x, mouse.y);
@@ -619,7 +660,7 @@ Kicker.DashboardWindow {
             id: scrim
 
             anchors.fill: parent
-            color: Qt.rgba(20 / 255, 20 / 255, 24 / 255, 0.48)
+            color: root.dark ? Qt.rgba(20 / 255, 20 / 255, 24 / 255, 0.48) : Qt.rgba(1, 1, 1, 0.3)
         }
 
         // Ignores clicks while the window is closing.
@@ -678,15 +719,18 @@ Kicker.DashboardWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Kirigami.Units.gridUnit * 3
                 width: Kirigami.Units.gridUnit * 16
+                height: Math.round(Kirigami.Units.gridUnit * 2)
+                color: root.ink
+                placeholderTextColor: Qt.alpha(root.ink, 0.6)
                 placeholderText: "Search"
                 focus: true
                 enabled: !root.selecting
                 horizontalAlignment: TextInput.AlignHCenter
                 background: Rectangle {
                     radius: height / 2
-                    color: Qt.rgba(1, 1, 1, 0.14)
+                    color: Qt.alpha(root.ink, 0.12)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, searchField.activeFocus ? 0.4 : 0.2)
+                    border.color: Qt.alpha(root.ink, searchField.activeFocus ? 0.4 : 0.2)
                 }
 
                 function clear() {
@@ -732,6 +776,72 @@ Kicker.DashboardWindow {
                 }
             }
 
+            // Leaves jiggle mode and keeps Launchpad open.
+            PlasmaComponents.Button {
+                visible: root.editing && !root.selecting
+                anchors.left: searchField.right
+                anchors.leftMargin: Kirigami.Units.gridUnit
+                anchors.verticalCenter: searchField.verticalCenter
+                text: "Done"
+                onClicked: root.editing = false
+            }
+
+            // Asks before anything is removed.
+            Rectangle {
+                anchors.fill: parent
+                visible: root.confirmKey !== ""
+                z: 50
+                color: Qt.rgba(0, 0, 0, 0.35)
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onWheel: wheel => wheel.accepted = true
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.gridUnit * 20
+                    height: confirmColumn.implicitHeight + Kirigami.Units.gridUnit * 3
+                    radius: 18
+                    color: root.surface
+
+                    ColumnLayout {
+                        id: confirmColumn
+                        anchors.centerIn: parent
+                        width: parent.width - Kirigami.Units.gridUnit * 3
+                        spacing: Kirigami.Units.largeSpacing
+
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            color: root.ink
+                            text: "Uninstall " + root.confirmName + "?"
+                        }
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+
+                            PlasmaComponents.Button {
+                                text: "Cancel"
+                                onClicked: root.confirmKey = ""
+                            }
+                            PlasmaComponents.Button {
+                                text: "Uninstall"
+                                onClicked: {
+                                    const key = root.confirmKey;
+                                    root.confirmKey = "";
+                                    // Close first, so the password window is not covered.
+                                    root.dismiss();
+                                    root.uninstallRequested(key);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- the pages of apps ----
             Item {
                 id: pager
@@ -756,7 +866,8 @@ Kicker.DashboardWindow {
                     id: grid
 
                     anchors.fill: parent
-                    clip: true
+                    // Not while dragging, so the icon stays visible outside the grid.
+                    clip: !dragging
 
                     property int currentPage: 0
                     property bool dragging: false
@@ -811,8 +922,13 @@ Kicker.DashboardWindow {
                                 z: held ? 5 : 0
                                 // the dragged app is lifted a little and follows the pointer
                                 scale: held ? 1.12 : 1
-                                opacity: held ? 0.92 : 1
-                                draggable: !root.selecting
+                                opacity: held ? 0.92 : (root.dragKey !== "" && Math.floor(slot / root.perPage) !== grid.currentPage ? 0 : 1)
+                                draggable: root.editing && !root.selecting
+                                holdable: !root.selecting
+                                removable: root.removable[key] === true
+                                ink: root.ink
+                                outline: root.outline
+                                onUninstall: root.askUninstall(key, model.display)
                                 editing: root.editing
                                 focused: root.kbSlot === slot
                                 merging: root.mergeKey === key
@@ -867,8 +983,12 @@ Kicker.DashboardWindow {
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
                                 z: held ? 5 : 0
                                 scale: held ? 1.12 : 1
-                                opacity: root.selecting ? 0.4 : (held ? 0.92 : 1)
+                                opacity: root.selecting ? 0.4 : (held ? 0.92 : (root.dragKey !== "" && Math.floor(slot / root.perPage) !== grid.currentPage ? 0 : 1))
                                 enabled: !root.selecting
+                                draggable: root.editing
+                                ink: root.ink
+                                outline: root.outline
+                                surface: root.surface
                                 iconSize: root.iconSize
                                 name: root.folders[modelData] ? root.folders[modelData].name : ""
                                 icons: root.folderIcons(modelData, root.revision)
@@ -913,7 +1033,7 @@ Kicker.DashboardWindow {
                     property real last: 0
                     target: null
                     yAxis.enabled: false
-                    enabled: root.dragKey === ""
+                    enabled: root.dragKey === "" && !root.editing
                     onActiveTranslationChanged: {
                         if (!active) return;
                         const x = activeTranslation.x;
@@ -979,7 +1099,7 @@ Kicker.DashboardWindow {
                             width: Kirigami.Units.gridUnit * 0.6
                             height: width
                             radius: width / 2
-                            color: "white"
+                            color: root.ink
                             opacity: dot.index === grid.currentPage ? 0.95 : 0.35
 
                             MouseArea {
@@ -1023,6 +1143,7 @@ Kicker.DashboardWindow {
                         Layout.fillWidth: true
                         text: section.sectionModel ? section.sectionModel.description : ""
                         font.bold: true
+                        color: root.ink
                         opacity: 0.7
                     }
 
@@ -1037,6 +1158,8 @@ Kicker.DashboardWindow {
                                 height: root.cellH
                                 sourceModel: section.sectionModel
                                 iconSize: root.iconSize
+                                ink: root.ink
+                                outline: root.outline
 
                                 onLaunched: root.dismiss()
                             }
@@ -1108,11 +1231,9 @@ Kicker.DashboardWindow {
                 }
                 readonly property var current: root.folders[shownFolder]
                 readonly property int count: current ? current.apps.length : 0
-                readonly property int cols: Math.max(1, Math.min(count, root.columns > 5 ? 5 : 4))
-                readonly property int rows: Math.max(1, Math.ceil(count / cols))
-                // at most one screenful tall; more apps than that scroll
-                readonly property int shownRows: Math.min(rows, root.rowCount)
-
+                readonly property int cols: 2
+                readonly property int pages: Math.max(1, Math.ceil(count / 4))
+                onPagesChanged: root.folderPage = Math.min(root.folderPage, pages - 1)
                 anchors.fill: parent
                 visible: current !== undefined && !root.searching && (open || progress > 0)
                 enabled: open
@@ -1130,10 +1251,34 @@ Kicker.DashboardWindow {
                     onClicked: root.openFolder = ""
                 }
 
+                // The wheel turns folder pages only, never the Launchpad pages behind.
+                MouseArea {
+                    anchors.fill: parent
+                    z: 10
+                    acceptedButtons: Qt.NoButton
+                    onWheel: wheel => {
+                        wheel.accepted = true;
+                        const busy = folderWheelLock.running;
+                        folderWheelLock.restart();
+                        if (busy) return;
+                        const d = Math.abs(wheel.angleDelta.y) >= Math.abs(wheel.angleDelta.x)
+                            ? wheel.angleDelta.y : wheel.angleDelta.x;
+                        if (d !== 0) {
+                            root.folderPage = Math.max(0, Math.min(folderView.pages - 1, root.folderPage + (d < 0 ? 1 : -1)));
+                        }
+                    }
+                }
+                Timer {
+                    id: folderWheelLock
+                    interval: 250
+                }
+
                 Rectangle {
+                    id: folderPanel
+
                     anchors.centerIn: parent
                     width: folderView.cols * root.cellW + Kirigami.Units.gridUnit * 4
-                    height: folderView.shownRows * root.cellH + Kirigami.Units.gridUnit * 8
+                    height: 2 * root.cellH + Kirigami.Units.gridUnit * 9
                     radius: 28
                     opacity: folderView.progress
                     scale: 0.2 + 0.8 * folderView.progress
@@ -1141,9 +1286,9 @@ Kicker.DashboardWindow {
                         x: (root.folderOrigin.x - folderView.width / 2) * (1 - folderView.progress)
                         y: (root.folderOrigin.y - folderView.height / 2) * (1 - folderView.progress)
                     }
-                    color: Qt.rgba(0.1, 0.1, 0.13, 0.88)
+                    color: root.surface
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.18)
+                    border.color: Qt.alpha(root.ink, 0.18)
 
                     // keeps clicks on the panel from closing the folder
                     MouseArea {
@@ -1159,6 +1304,11 @@ Kicker.DashboardWindow {
                         width: Kirigami.Units.gridUnit * 14
                         horizontalAlignment: Text.AlignHCenter
                         placeholderText: "Folder name"
+                        color: root.ink
+                        background: Rectangle {
+                            radius: 8
+                            color: Qt.alpha(root.ink, root.renaming ? 0.12 : 0)
+                        }
                         readOnly: !root.renaming
                         Keys.onPressed: event => root.folderKey(event)
 
@@ -1179,41 +1329,81 @@ Kicker.DashboardWindow {
                         }
                     }
 
-                    Flickable {
-                        id: folderScroll
+                    Item {
+                        id: folderFlow
 
                         anchors.top: nameField.bottom
                         anchors.topMargin: Kirigami.Units.gridUnit * 1.5
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: folderView.cols * root.cellW
-                        height: folderView.shownRows * root.cellH
-                        contentWidth: width
-                        contentHeight: folderFlow.height
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
+                        height: 2 * root.cellH
 
-                        Flow {
-                            id: folderFlow
+                        Repeater {
+                            model: root.appsModel
 
-                            width: folderScroll.width
+                            delegate: LaunchpadTile {
+                                id: folderApp
+                                readonly property string key: model.favoriteId || model.display
+                                // Place inside the shown folder, or -1.
+                                readonly property int pos: folderView.current ? folderView.current.apps.indexOf(key) : -1
+                                property real dragX: 0
+                                property real dragY: 0
 
-                            Repeater {
-                                model: root.appsModel
+                                visible: pos >= 0 && (held || Math.floor(pos / 4) === root.folderPage)
+                                x: held ? dragX : (pos % 2) * root.cellW
+                                y: held ? dragY : Math.floor((pos % 4) / 2) * root.cellH
+                                z: held ? 5 : 0
+                                scale: held ? 1.12 : 1
+                                width: root.cellW
+                                height: root.cellH
+                                sourceModel: root.appsModel
+                                iconSize: root.iconSize
+                                extraActions: root.folderAppExtras(key)
+                                focused: root.kbFolder >= 0 && root.folderTiles()[root.kbFolder] === folderApp
+                                editing: root.editing
+                                draggable: root.editing
+                                holdable: true
+                                removable: root.removable[key] === true
+                                ink: root.ink
+                                outline: root.outline
 
-                                delegate: LaunchpadTile {
-                                    id: folderApp
-                                    readonly property string key: model.favoriteId || model.display
+                                onHeldLong: root.editing = true
+                                onDragged: (px, py) => {
+                                    const q = folderApp.mapToItem(folderFlow, px, py);
+                                    dragX = q.x - width / 2;
+                                    dragY = q.y - height / 2;
+                                }
+                                onDropped: (px, py) => root.dropFromFolder(folderApp, key, px, py)
+                                onUninstall: root.askUninstall(key, model.display)
+                                onLaunched: root.dismiss()
+                                onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
+                            }
+                        }
+                    }
 
-                                    visible: folderView.shownFolder !== "" && root.folderOf[key] === folderView.shownFolder
-                                    width: root.cellW
-                                    height: root.cellH
-                                    sourceModel: root.appsModel
-                                    iconSize: root.iconSize
-                                    extraActions: root.folderAppExtras(key)
-                                    focused: root.kbFolder >= 0 && root.folderTiles()[root.kbFolder] === folderApp
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Kirigami.Units.gridUnit
+                        spacing: Kirigami.Units.gridUnit * 0.7
+                        visible: folderView.pages > 1
 
-                                    onLaunched: root.dismiss()
-                                    onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
+                        Repeater {
+                            model: folderView.pages
+
+                            Rectangle {
+                                id: folderDot
+                                required property int index
+                                width: Kirigami.Units.gridUnit * 0.6
+                                height: width
+                                radius: width / 2
+                                color: root.ink
+                                opacity: index === root.folderPage ? 0.95 : 0.35
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -Kirigami.Units.smallSpacing
+                                    onClicked: root.folderPage = folderDot.index
                                 }
                             }
                         }

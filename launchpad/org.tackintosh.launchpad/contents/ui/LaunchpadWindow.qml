@@ -23,16 +23,17 @@ import "arrange.js" as Arrange
 Kicker.DashboardWindow {
     id: root
 
-    // A layer-shell surface that covers the top bar, as on a Mac, and stops above a bottom
-    // Dock, so the Dock stays visible and clickable.
+    // A full-screen layer-shell surface, so the blur also covers the strip around the Dock.
+    // It sits on the Top layer and main.qml lifts the Dock to Overlay while it is open: KWin
+    // stacks a higher layer above a lower one however old each window is.
+    // dockSpace is the height the grid keeps clear for the Dock.
     property int dockSpace: 0
     LayerShell.Window.scope: "tackintosh-launchpad"
-    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
     // -1: cover the space panels reserve for themselves.
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
         | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-    LayerShell.Window.margins.bottom: dockSpace
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
     // Follows the light or dark theme (set by main.qml).
@@ -531,7 +532,7 @@ Kicker.DashboardWindow {
     readonly property int rowCount: 5
     readonly property int cellW: Math.floor(Math.min(width * 0.9, columns * 190) / columns)
     readonly property int iconSize: Math.max(24, Math.min(112, Math.round(cellW * 0.55),
-        Math.floor((height - Kirigami.Units.gridUnit * 10) / rowCount - Kirigami.Units.gridUnit * 2.4)))
+        Math.floor((height - dockSpace - Kirigami.Units.gridUnit * 10) / rowCount - Kirigami.Units.gridUnit * 2.4)))
     readonly property int cellH: Math.round(iconSize + Kirigami.Units.gridUnit * 2.4)
 
     // Typing goes to the search box, except while a folder is open: then it goes to the
@@ -675,6 +676,7 @@ Kicker.DashboardWindow {
             id: content
 
             anchors.fill: parent
+            anchors.bottomMargin: root.dockSpace
 
             // Spread the fingers to close, as on a Mac, on devices where Qt delivers the gesture.
             PinchHandler {

@@ -15,6 +15,7 @@ import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
+import org.kde.layershell as LayerShell
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
@@ -172,6 +173,39 @@ PlasmoidItem {
             readonly property bool gridShown: window !== null && window.visible
             onGridShownChanged: Plasmoid.status = gridShown
                 ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
+
+            // While Launchpad is open the Dock moves one layer above it, so it stays sharp
+            // and clickable, and then goes back to where it was.
+            property var liftedDock: null
+            property int dockLayer: 0
+
+            function liftDock(up: bool): void {
+                if (up) {
+                    const dock = button.Window.window;
+                    if (liftedDock || !dock || !button.window || !button.window.visible || button.window.dockSpace <= 0) return;
+                    liftedDock = dock;
+                    dockLayer = dock.LayerShell.Window.layer;
+                    dock.LayerShell.Window.layer = LayerShell.Window.LayerOverlay;
+                    // The new layer takes effect with the Dock's next frame.
+                    dock.update();
+                } else if (liftedDock) {
+                    liftedDock.LayerShell.Window.layer = dockLayer;
+                    liftedDock.update();
+                    liftedDock = null;
+                }
+            }
+
+            Connections {
+                target: button.window
+                function onVisibleChanged() {
+                    if (button.window.visible) {
+                        Qt.callLater(button.liftDock, true);
+                    } else {
+                        button.liftDock(false);
+                    }
+                }
+            }
+            Component.onDestruction: liftDock(false)
 
             function toggleGrid(): void {
                 if (window) {

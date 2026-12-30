@@ -180,13 +180,6 @@ PlasmoidItem {
                         ? button.Window.window.height : 0;
                     if (!window.visible) {
                         commands.connectSource(launchpad.uninstaller + "list");
-                        // Open on the screen this Dock is on.
-                        try {
-                            const screen = Qt.application.screens.find(s => s.name === button.Screen.name);
-                            if (screen) window.screen = screen;
-                        } catch (e) {
-                            console.log("tackintosh-launchpad: could not choose the screen", e);
-                        }
                     }
                     window.toggleAnimated();
                 }

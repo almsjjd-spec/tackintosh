@@ -394,7 +394,7 @@ Kicker.DashboardWindow {
     function appExtras(key) {
         const list = [];
         const subs = [];
-        folderIds.forEach(id => subs.push({ text: folders[id].name, actionId: "_lp_tofolder", actionArgument: id }));
+        folderIds.filter(id => folders[id]).forEach(id => subs.push({ text: folders[id].name, actionId: "_lp_tofolder", actionArgument: id }));
         if (subs.length > 0) {
             list.push({ text: "Add to Folder", icon: "folder", subActions: subs });
         }

@@ -9,7 +9,7 @@ APPS=${TACK_APPS_DIR:-/usr/share/applications}
 
 # Parts of the desktop stay, as does anything another package needs.
 removable() {
-    [[ $1 =~ ^(tackintosh.*|plasma.*|kwin.*|sddm|systemsettings|dolphin|konsole|calamares|linux.*|pacman.*)$ ]] && return 1
+    [[ $1 =~ ^(tackintosh.*|plasma.*|kwin.*|sddm.*|bluedevil|powerdevil|kscreen|kde.*|systemsettings|dolphin|konsole|calamares|linux.*|pacman.*)$ ]] && return 1
     pacman -Qi "$1" | grep -q '^Required By *: None$'
 }
 

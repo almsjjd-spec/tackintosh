@@ -49,7 +49,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Press and hold an icon, or hold Alt, to make Launchpad icons jiggle. Icons can only be moved while jiggling; click **Done** to stop.
 - Uninstall apps from Launchpad with the **×** on a jiggling icon or from its right-click menu.
 - Launchpad folders show four apps per page, can have apps dragged out of them, and dissolve when one app is left.
-- Launchpad follows the light or dark theme, shows a dot in the Dock while open, and opens on the Dock's screen.
+- Launchpad follows the light or dark theme, and shows a dot in the Dock while open.
 - Desktop icons keep their right-to-left columns when you switch between light and dark.
 - The installer follows the light or dark theme and uses tackintosh colours.
 - The wallpapers have a fine grain that reduces colour banding.

@@ -49,7 +49,15 @@ PlasmoidItem {
         previews: true
     }
 
+    Connections {
+        target: downloadsModel
+        function onRowsInserted() { Qt.callLater(root.refreshLatestIcon); }
+        function onModelReset() { Qt.callLater(root.refreshLatestIcon); }
+        function onDataChanged() { Qt.callLater(root.refreshLatestIcon); }
+    }
+
     function refreshLatestIcon() {
+        if (latestItemView.currentIndex !== 0) latestItemView.currentIndex = 0;
         root.latestIcon = latestItemView.currentItem
             ? (latestItemView.currentItem.fileIcon || "folder-download")
             : "folder-download";

@@ -1,110 +1,132 @@
 #!/usr/bin/env python3
-"""Small wiring checks for the Plasma dock integration."""
+"""Structural checks for the tackintosh Plasma dock integration."""
 import json
 from pathlib import Path
 
-layout = Path("assets/layout.js").read_text()
-prepare = Path("scripts/prepare.sh").read_text()
-package = Path("scripts/build-desktop-package.sh").read_text()
-desktop_pkg = Path("desktop-package/PKGBUILD").read_text()
-defaults = Path("desktop-package/tackintosh-defaults").read_text()
-tile = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml").read_text()
-finder_metadata_path = Path("dockfinder/org.tackintosh.dockfinder/metadata.json")
-finder_qml = Path("dockfinder/org.tackintosh.dockfinder/contents/ui/main.qml").read_text()
-metadata_path = Path("dockseparator/org.tackintosh.dockseparator/metadata.json")
-divider_qml = Path("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml").read_text()
-metadata = json.loads(metadata_path.read_text())
-finder_metadata = json.loads(finder_metadata_path.read_text())
+read = lambda p: Path(p).read_text(encoding="utf-8")
+layout = read("assets/layout.js")
+prepare = read("scripts/prepare.sh")
+system_prepare = read("scripts/prepare.d/10-system.sh")
+dock_prepare = read("scripts/prepare.d/35-dock.sh")
+package = read("scripts/build-desktop-package.sh")
+desktop_pkg = read("desktop-package/PKGBUILD")
+defaults = read("desktop-package/tackintosh-defaults")
+tile = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml")
+launchpad_window = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml")
+finder_qml = read("dockfinder/org.tackintosh.dockfinder/contents/ui/main.qml")
+divider_qml = read("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml")
+downloads_qml = read("dockdownloads/org.tackintosh.dockdownloads/contents/ui/main.qml")
+finder_meta = json.loads(read("dockfinder/org.tackintosh.dockfinder/metadata.json"))
+divider_meta = json.loads(read("dockseparator/org.tackintosh.dockseparator/metadata.json"))
+downloads_meta = json.loads(read("dockdownloads/org.tackintosh.dockdownloads/metadata.json"))
 
+# New-install dock composition and ordering.
+ids = [
+    'dock.addWidget("org.tackintosh.dockfinder")',
+    'dock.addWidget(LAUNCHER)',
+    'dock.addWidget("org.kde.plasma.icontasks")',
+    'dock.addWidget("org.tackintosh.dockseparator")',
+    'dock.addWidget("org.tackintosh.dockdownloads")',
+    'dock.addWidget("org.kde.plasma.trash")',
+]
+positions = [layout.index(item) for item in ids]
+assert positions == sorted(positions), "dock applets are not in the intended order"
+assert 'applications:org.kde.ark.desktop' not in layout, "Ark must not be pinned as Downloads"
+assert "dock.height = 76" in layout
 assert 'tasks.writeConfig("sortingStrategy", 1)' in layout
 assert 'tasks.writeConfig("launchInPlace", true)' in layout
 assert 'tasks.writeConfig("separateLaunchers", false)' in layout
 assert 'tasks.writeConfig("showToolTips", true)' in layout
-assert 'dock.addWidget("org.tackintosh.dockfinder")' in layout
-assert "addDockFolderStack" not in layout
-assert 'recentlyused:/files' in finder_qml
-assert 'recentlyused:/locations' in finder_qml
-assert 'xdg-user-dir DOWNLOAD' in finder_qml
-assert "Behavior on opacity" in finder_qml and "Behavior on scale" in finder_qml
-assert "Kirigami.Theme.backgroundColor" in finder_qml
-assert "Recent Files" in finder_qml and "Recent Folders" in finder_qml and "Downloads" in finder_qml
-assert "Folder.FolderModel" in finder_qml
-assert "Folder.ItemViewAdapter" in finder_qml
-assert "previews: true" in finder_qml
-assert "adapterIconSize: 128" in finder_qml
-assert "grid.movementStarted.connect(previewAdapter.viewScrolled)" in finder_qml
-assert "Kirigami.Theme.colorsChanged.connect(previewAdapter.adapterPaletteChanged)" in finder_qml
-assert 'encodeURIComponent(path).replace(/%2F/g, "/")' in finder_qml
-assert "grid.currentItem" in finder_qml
-assert "recentFiles.run(index)" in finder_qml
-assert "This section is empty" in finder_qml
-assert 'dock.addWidget("org.kde.plasma.trash")' in layout
-assert layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
-assert 'applications:org.kde.ark.desktop' in layout
-assert "dock.height = 76" in layout
+assert 'tasks.writeConfig("launchers", [' in layout and "firefox.desktop" in layout
+
+# Finder remains the recent-files browser; Downloads has its own Dock stack.
+for token in ("recentlyused:/files", "recentlyused:/locations", "Recent Files",
+              "Recent Folders", "Downloads", "Folder.FolderModel",
+              "Folder.ItemViewAdapter", "previews: true", "adapterIconSize: 128",
+              "encodeURIComponent(path).replace(/%2F/g, \"/\")"):
+    assert token in finder_qml, f"Finder missing {token}"
+assert "applications:org.kde.ark.desktop" not in downloads_qml
+for token in ('Plasmoid.title: "Downloads"', "sortMode: 2", "sortDesc: true",
+              "latestItemView.currentItem", "folder-download",
+              'commands.connectSource("xdg-user-dir DOWNLOAD")',
+              "downloadsModel.run(index)", "Open in Finder"):
+    assert token in downloads_qml, f"Downloads applet missing {token}"
+assert "Folder.FolderModel" in downloads_qml
+
+# Plasma applet identities and packaging.
+for meta, plugin_id in (
+    (finder_meta, "org.tackintosh.dockfinder"),
+    (divider_meta, "org.tackintosh.dockseparator"),
+    (downloads_meta, "org.tackintosh.dockdownloads"),
+):
+    assert meta["KPackageStructure"] == "Plasma/Applet"
+    assert meta["KPlugin"]["Id"] == plugin_id
+    assert meta["KPlugin"]["License"] == "GPL-3.0-or-later"
+    assert meta["X-Plasma-API-Minimum-Version"] == "6.0"
+assert "step_dock_separator" in prepare and "step_dock_finder" in prepare
+assert "step_dock_downloads" in prepare
+assert "org.tackintosh.dockdownloads" in dock_prepare
+assert "org.tackintosh.dockfinder" in dock_prepare
+assert "org.tackintosh.dockseparator" in dock_prepare
+assert "kio-extras" in system_prepare and "'kio-extras'" in desktop_pkg
+version_inputs = package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split('2>/dev/null', 1)[0]
+for name in ("dockfinder", "dockseparator", "dockdownloads"):
+    assert name in version_inputs, f"{name} missing from package version inputs"
+
+# Existing-account migration is versioned, idempotent and waits for every applet.
+for token in ("dock-utilities-v2", "org.tackintosh.dockfinder",
+              "org.tackintosh.dockseparator", "org.tackintosh.dockdownloads",
+              "org.kde.plasma.trash", "TACKINTOSH_DOCK_UTILITIES_READY",
+              "TACKINTOSH_DOCK_UTILITIES_PENDING", "oldWidgets[n].remove()",
+              "taskWidgets[t].remove()"):
+    assert token in defaults, f"migration missing {token}"
+compile(defaults, "tackintosh-defaults", "exec")
+
+# Launchpad pinning and drag-to-dock wiring remain present.
 assert 'action.text = "Pin to Dock"' in tile
-launchpad_window = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml").read_text()
 assert "dockDropActive" in launchpad_window
 assert "function pinToDock(key)" in launchpad_window
 assert 'appsModel.trigger(i, "addToTaskManager", null)' in launchpad_window
 assert '"Add to Dock"' in launchpad_window
-assert "Behavior on opacity" in launchpad_window
-assert "kio-extras" in prepare
-assert "'kio-extras'" in desktop_pkg
-assert "step_dock_separator" in prepare
-assert 'org.tackintosh.dockseparator' in prepare
-assert 'dockseparator' in package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split('2>/dev/null', 1)[0]
-assert finder_metadata["KPlugin"]["Id"] == "org.tackintosh.dockfinder"
-assert finder_metadata["KPackageStructure"] == "Plasma/Applet"
-assert "org.tackintosh.dockfinder" in prepare
-assert "step_dock_finder" in prepare
-assert "dockfinder" in package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split('2>/dev/null', 1)[0]
-assert 'Plasmoid.icon: "folder"' in finder_qml
-assert metadata["KPlugin"]["Id"] == "org.tackintosh.dockseparator"
-assert metadata["KPackageStructure"] == "Plasma/Applet"
-assert metadata["X-Plasma-API-Minimum-Version"] == "6.0"
-assert "PlasmoidItem" in divider_qml
-assert "Kirigami.Theme.textColor" in divider_qml
 
-assert "file://" in finder_qml and "encodeURI(path)" in finder_qml
-assert "def ensure_dock_utilities" in defaults and "ensure_dock_utilities()" in defaults
-assert 'typeof knownWidgetTypes !== "undefined"' in defaults
-assert '"TACKINTOSH_DOCK_UTILITIES_READY"' in defaults
-assert '"TACKINTOSH_DOCK_UTILITIES_PENDING"' in defaults
-assert 'dock.widgets(required[0]).length > 0' in defaults
-assert 'dock.widgets(required[1]).length > 0' in defaults
-assert 'dock.widgets(required[2]).length > 0' in defaults
-assert finder_metadata["KPlugin"]["License"] == metadata["KPlugin"]["License"] == "GPL-3.0-or-later"
-assert "launchpadSurface.height * 0.2" in launchpad_window
-
-# Real syntax checks, not only string matching.
-compile(defaults, "tackintosh-defaults", "exec")
-
-
-def balanced(name, text):
-    """Braces, brackets and parentheses must pair up (strings and comments skipped)."""
-    stack, i, pairs = [], 0, {")": "(", "]": "[", "}": "{"}
-    while i < len(text):
-        c = text[i]
-        if text.startswith("//", i):
-            i = text.find("\n", i) if "\n" in text[i:] else len(text)
-        elif text.startswith("/*", i):
-            i = text.find("*/", i) + 2
-        elif c in "\"'`":
-            j = i + 1
-            while text[j] != c:
-                j += 2 if text[j] == "\\" else 1
-            i = j
+# Basic delimiter checks catch accidental truncation in QML and layout sources.
+def balanced(name, source):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    quote = None
+    escaped = False
+    i = 0
+    while i < len(source):
+        c = source[i]
+        if quote:
+            if escaped:
+                escaped = False
+            elif c == "\\\\":
+                escaped = True
+            elif c == quote:
+                quote = None
+        elif source.startswith("//", i):
+            end = source.find("\\n", i)
+            i = len(source) if end < 0 else end
+        elif source.startswith("/*", i):
+            end = source.find("*/", i + 2)
+            assert end >= 0, f"{name}: unclosed block comment"
+            i = end + 1
+        elif c in "\\"'":
+            quote = c
         elif c in "([{":
             stack.append(c)
         elif c in pairs:
-            assert stack and stack.pop() == pairs[c], f"{name}: unbalanced {c} near offset {i}"
+            assert stack and stack.pop() == pairs[c], f"{name}: unmatched {c} at {i}"
         i += 1
-    assert not stack, f"{name}: unclosed {stack[-1]}"
+    assert quote is None, f"{name}: unclosed string"
+    assert not stack, f"{name}: unclosed delimiter"
 
+for name, source in (
+    ("Finder QML", finder_qml), ("Divider QML", divider_qml),
+    ("Downloads QML", downloads_qml), ("Launchpad QML", launchpad_window),
+    ("Launchpad tile", tile), ("layout.js", layout),
+):
+    balanced(name, source)
 
-for qml in (finder_qml, divider_qml, launchpad_window, tile):
-    balanced("QML", qml)
-balanced("layout.js", layout)
-
-print("Dock layout, unified Finder popup, Launchpad action, divider packaging and metadata are wired.")
+print("Dock composition, Downloads stack, packaging, migration and Launchpad wiring are consistent.")

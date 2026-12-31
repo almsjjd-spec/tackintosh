@@ -81,7 +81,7 @@ safe(function () {
 // ---- dock ----
 var dock = new Panel();
 dock.location = "bottom";
-dock.height = 64;
+dock.height = 76;
 safe(function () { dock.alignment = "center"; });
 safe(function () { dock.lengthMode = "fit"; });
 safe(function () { dock.floating = true; });
@@ -91,7 +91,7 @@ safe(function () { dock.hiding = "dodgewindows"; });
 safe(function () { dock.opacity = "@PANEL_OPACITY@"; });
 // fallback bounds in case "fit" is not available on this Plasma version
 safe(function () { dock.minimumLength = 320; });
-safe(function () { dock.maximumLength = 900; });
+safe(function () { dock.maximumLength = 760; });
 
 // Finder is the first icon, followed by Launchpad and the browser.
 if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {

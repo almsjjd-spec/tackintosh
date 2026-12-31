@@ -51,7 +51,7 @@ EOF
 }
 
 # ---------------------------------------------------------------- installer (Calamares)
-# Adds the task manager (Mission Center) if it was built; Ctrl+Shift+Esc opens it, like on Windows.
+# Adds the official Arch Mission Center package; Ctrl+Shift+Esc opens it, like on Windows.
 step_taskmanager() {
     if ! pacman -Si mission-center >/dev/null 2>&1; then
         warn "Mission Center is not available in the configured Arch repositories"

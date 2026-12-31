@@ -97,17 +97,18 @@ for name in ("dockfinder", "dockseparator", "dockdownloads"):
 
 # Existing-account migration is versioned and checks every managed applet.
 for token in (
-    "dock-utilities-v2",
+    "dock-utilities-v3",
     "org.tackintosh.dockfinder",
     "org.tackintosh.dockseparator",
     "org.tackintosh.dockdownloads",
     "org.kde.plasma.trash",
     "TACKINTOSH_DOCK_UTILITIES_READY",
     "TACKINTOSH_DOCK_UTILITIES_PENDING",
-    "oldWidgets[n].remove()",
+    "existingWidgets[n].remove()",
+    "if (existingWidgets.length === 0) dock.addWidget(managed[m])",
     "keptLaunchers = launchers.filter",
     'taskWidgets[t].writeConfig("launchers", keptLaunchers)',
-    'dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v2"))',
+    'dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v3"))',
     "finder.index = launchpad.index",
     "divider.index = mainTasks.index + 1",
     "downloads.index = divider.index + 1",

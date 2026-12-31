@@ -54,7 +54,7 @@ HOW TO EDIT (this comment is not shown to users)
 - The Downloads stack and Finder now handle paths containing spaces and other special characters, and the Downloads icon refreshes when files change.
 - Software Update now accepts pacman's effective required-signature setting after the tackintosh keyring is installed, instead of rejecting a valid repository configuration.
 - Package upgrades preserve a reflector timer that an administrator has deliberately disabled.
-- Turning Focus off no longer changes the separate screen-mirroring notification preference.
+- Focus now reflects both manual Do Not Disturb and notification inhibition requested by applications.
 - Updates no longer hide apps you installed yourself or remove wallpapers you added.
 - Software Update no longer fails because tackintosh-performance tried to install a reflector configuration file already owned by Arch's reflector package. tackintosh now keeps its mirror settings in a separate vendor configuration and applies them through a systemd service drop-in.
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.

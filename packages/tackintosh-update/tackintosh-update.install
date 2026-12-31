@@ -8,7 +8,8 @@ post_install() {
 }
 
 post_upgrade() {
-    post_install
+    # Refresh repository configuration without overriding a user's disabled update timer.
+    /usr/lib/tackintosh-update/repo-setup || true
 }
 
 pre_remove() {

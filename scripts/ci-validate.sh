@@ -28,6 +28,7 @@ check "Bash syntax" bash -c '
     while IFS= read -r -d "" file; do
         bash -n "$file"
     done < <(find . -path ./.git -prune -o -type f \( -name "*.sh" -o -name PKGBUILD \) -print0)
+    bash -n assets/tackintosh-iso-test-log
 '
 
 check "PKGBUILD metadata and dependency resolution" python scripts/check-package-deps.py
@@ -66,6 +67,8 @@ check "Local Markdown links" python scripts/check-doc-links.py
 check "Changelog format (What's New in Software Update)" python scripts/check-changelog.py
 
 check "Dock and Launchpad integration wiring" python scripts/check-dock-layout.py
+
+check "Live ISO diagnostic logger wiring" python scripts/check-iso-test-logger.py
 
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"

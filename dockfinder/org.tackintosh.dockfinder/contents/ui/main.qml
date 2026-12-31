@@ -16,7 +16,7 @@ import org.kde.plasma.plasma5support as P5Support
 PlasmoidItem {
     id: root
 
-    Plasmoid.icon: "folder"
+    Plasmoid.icon: "tackintosh-finder"
     toolTipMainText: ""
     toolTipSubText: ""
 

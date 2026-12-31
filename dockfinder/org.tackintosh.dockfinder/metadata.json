@@ -8,7 +8,7 @@
         ],
         "Category": "File Management",
         "Description": "A single Finder-style menu for recent files, folders and Downloads",
-        "Icon": "folder",
+        "Icon": "tackintosh-finder",
         "Id": "org.tackintosh.dockfinder",
         "License": "GPL-3.0-or-later",
         "Name": "Finder",

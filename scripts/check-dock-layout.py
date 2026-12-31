@@ -95,6 +95,11 @@ for token in (
     "TACKINTOSH_DOCK_UTILITIES_PENDING",
     "oldWidgets[n].remove()",
     "taskWidgets[t].remove()",
+    'dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v2"))',
+    "finder.index = launchpad.index",
+    "divider.index = mainTasks.index + 1",
+    "downloads.index = divider.index + 1",
+    "trash.index = downloads.index + 1",
 ):
     assert token in defaults, f"migration missing {token}"
 compile(defaults, "tackintosh-defaults", "exec")

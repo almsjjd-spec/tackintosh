@@ -46,6 +46,10 @@ pub enum ShellCommand {
     RunningAppsChanged {
         app_ids: Vec<String>,
     },
+    /// KWin bridge geometry says an application window overlaps the dock zone.
+    DockOcclusionChanged {
+        occluded: bool,
+    },
     /// A desktop notification received via org.freedesktop.Notifications.
     Notification {
         id: u32,

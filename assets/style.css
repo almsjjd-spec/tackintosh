@@ -1005,114 +1005,170 @@ popover > arrow {
 }
 
 /* ==========================================================================
- * Spotlight — 720px Liquid Glass search card
+ * Spotlight — detached Golden Gate search capsule + results panel
  * ========================================================================== */
-.tackintosh-spotlight {
-  backdrop-filter: blur(30px) saturate(180%);
-  border-radius: 28px;
-  min-width: 680px;
+.tackintosh-spotlight,
+.tackintosh-spotlight.light,
+.liquid-glass.tackintosh-spotlight {
+  min-width: 540px;
   padding: 0;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.025) 22%, rgba(255, 255, 255, 0.0) 55%, rgba(255, 255, 255, 0.04) 100%);
-  background-color: rgba(20, 23, 28, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.26),
-    0 0 0 1px rgba(0, 0, 0, 0.32),
-    0 24px 60px rgba(0, 0, 0, 0.44);
+  backdrop-filter: none;
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
   color: #ffffff;
 }
 
-.tackintosh-spotlight.frosted-glass {
-  backdrop-filter: blur(38px) saturate(160%);
-  background-color: rgba(34, 37, 44, 0.68);
+.tackintosh-spotlight .spotlight-bar {
+  padding: 0 22px;
+  border-radius: 32px;
+  backdrop-filter: blur(30px) saturate(180%);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0.0) 62%, rgba(255, 255, 255, 0.05) 100%);
+  background-color: rgba(18, 19, 22, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(0, 0, 0, 0.26),
+    0 18px 44px rgba(0, 0, 0, 0.40);
 }
 
-.tackintosh-spotlight.reduced-transparency {
+.tackintosh-spotlight .spotlight-results-panel {
+  padding: 10px 12px 12px;
+  border-radius: 34px;
+  backdrop-filter: blur(34px) saturate(180%);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 26%, rgba(255, 255, 255, 0.0) 60%, rgba(255, 255, 255, 0.05) 100%);
+  background-color: rgba(24, 26, 31, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 1px rgba(0, 0, 0, 0.24),
+    0 22px 52px rgba(0, 0, 0, 0.42);
+}
+
+.tackintosh-spotlight.frosted-glass .spotlight-bar {
+  backdrop-filter: blur(38px) saturate(160%);
+  background-color: rgba(32, 34, 40, 0.78);
+}
+
+.tackintosh-spotlight.frosted-glass .spotlight-results-panel {
+  backdrop-filter: blur(38px) saturate(160%);
+  background-color: rgba(32, 34, 40, 0.72);
+}
+
+.tackintosh-spotlight.reduced-transparency .spotlight-bar,
+.tackintosh-spotlight.reduced-transparency .spotlight-results-panel {
   backdrop-filter: none;
   background-image: none;
-  background-color: rgba(28, 29, 33, 0.97);
+  border-color: rgba(255, 255, 255, 0.10);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 0 0 1px rgba(0, 0, 0, 0.35),
-    0 18px 48px rgba(0, 0, 0, 0.44);
+    0 16px 40px rgba(0, 0, 0, 0.40);
 }
 
-.tackintosh-spotlight.chromatic-aberration {
+.tackintosh-spotlight.reduced-transparency .spotlight-bar {
+  background-color: rgba(30, 31, 35, 0.97);
+}
+
+.tackintosh-spotlight.reduced-transparency .spotlight-results-panel {
+  background-color: rgba(30, 31, 35, 0.97);
+}
+
+.tackintosh-spotlight.chromatic-aberration .spotlight-bar {
   box-shadow:
     inset 1.5px 1px 0 rgba(105, 225, 255, 0.26),
     inset -1.5px -1px 0 rgba(255, 105, 160, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.26),
-    0 0 0 1px rgba(0, 0, 0, 0.32),
-    0 24px 60px rgba(0, 0, 0, 0.44);
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 0 0 1px rgba(0, 0, 0, 0.26),
+    0 18px 44px rgba(0, 0, 0, 0.40);
 }
 
-.tackintosh-spotlight.reduced-transparency.chromatic-aberration {
+.tackintosh-spotlight.chromatic-aberration .spotlight-results-panel {
+  box-shadow:
+    inset 1.5px 1px 0 rgba(105, 225, 255, 0.24),
+    inset -1.5px -1px 0 rgba(255, 105, 160, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 0 1px rgba(0, 0, 0, 0.24),
+    0 22px 52px rgba(0, 0, 0, 0.42);
+}
+
+.tackintosh-spotlight.reduced-transparency.chromatic-aberration .spotlight-bar,
+.tackintosh-spotlight.reduced-transparency.chromatic-aberration .spotlight-results-panel {
   box-shadow:
     inset 1px 1px 0 rgba(105, 225, 255, 0.14),
     inset -1px -1px 0 rgba(255, 105, 160, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 0 0 1px rgba(0, 0, 0, 0.35),
-    0 18px 48px rgba(0, 0, 0, 0.44);
+    0 16px 40px rgba(0, 0, 0, 0.40);
 }
 
-.tackintosh-spotlight.light,
-.tackintosh-spotlight.liquid-glass.light,
-.tackintosh-spotlight.frosted-glass.light {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 24%, rgba(255, 255, 255, 0.0) 55%, rgba(255, 255, 255, 0.20) 100%);
-  background-color: rgba(250, 250, 252, 0.72);
-  border-color: rgba(255, 255, 255, 0.68);
+.tackintosh-spotlight.light {
   color: @text_light;
+}
+
+.tackintosh-spotlight.light .spotlight-bar {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.18) 30%, rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.22) 100%);
+  background-color: rgba(250, 250, 252, 0.72);
+  border-color: rgba(255, 255, 255, 0.70);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 24px 54px rgba(15, 23, 42, 0.20);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 16px 40px rgba(15, 23, 42, 0.18);
 }
 
-.tackintosh-spotlight.frosted-glass.light {
-  background-color: rgba(250, 250, 252, 0.86);
+.tackintosh-spotlight.light .spotlight-results-panel {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.14) 26%, rgba(255, 255, 255, 0.0) 60%, rgba(255, 255, 255, 0.18) 100%);
+  background-color: rgba(250, 250, 252, 0.68);
+  border-color: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 20px 48px rgba(15, 23, 42, 0.18);
 }
 
-.tackintosh-spotlight.reduced-transparency.light {
+.tackintosh-spotlight.frosted-glass.light .spotlight-bar,
+.tackintosh-spotlight.frosted-glass.light .spotlight-results-panel {
+  background-color: rgba(250, 250, 252, 0.88);
+}
+
+.tackintosh-spotlight.reduced-transparency.light .spotlight-bar,
+.tackintosh-spotlight.reduced-transparency.light .spotlight-results-panel {
   background-image: none;
   background-color: rgba(244, 244, 247, 0.98);
 }
 
-.tackintosh-spotlight.chromatic-aberration.light,
-.tackintosh-spotlight.liquid-glass.chromatic-aberration.light,
-.tackintosh-spotlight.frosted-glass.chromatic-aberration.light {
+.tackintosh-spotlight.chromatic-aberration.light .spotlight-bar {
   box-shadow:
     inset 1.5px 1px 0 rgba(105, 225, 255, 0.20),
     inset -1.5px -1px 0 rgba(255, 105, 160, 0.17),
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 24px 54px rgba(15, 23, 42, 0.20);
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 16px 40px rgba(15, 23, 42, 0.18);
 }
 
-.tackintosh-spotlight.reduced-transparency.chromatic-aberration.light {
+.tackintosh-spotlight.chromatic-aberration.light .spotlight-results-panel {
+  box-shadow:
+    inset 1.5px 1px 0 rgba(105, 225, 255, 0.19),
+    inset -1.5px -1px 0 rgba(255, 105, 160, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 20px 48px rgba(15, 23, 42, 0.18);
+}
+
+.tackintosh-spotlight.reduced-transparency.chromatic-aberration.light .spotlight-bar,
+.tackintosh-spotlight.reduced-transparency.chromatic-aberration.light .spotlight-results-panel {
   box-shadow:
     inset 1px 1px 0 rgba(105, 225, 255, 0.16),
     inset -1px -1px 0 rgba(255, 105, 160, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
     0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 18px 48px rgba(15, 23, 42, 0.20);
-}
-
-.tackintosh-spotlight .spotlight-bar {
-  background-image: none;
-  background-color: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 28px;
+    0 16px 40px rgba(15, 23, 42, 0.18);
 }
 
 .spotlight-search-row {
-  padding: 0 20px;
-  min-height: 56px;
+  padding: 0 22px;
+  min-height: 64px;
 }
 
 .spotlight-search-icon {
@@ -1132,12 +1188,13 @@ popover > arrow {
   border: none;
   box-shadow: none;
   outline: none;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 400;
+  letter-spacing: 0.1px;
   padding: 4px 2px;
   color: inherit;
   caret-color: #ffffff;
-  min-height: 34px;
+  min-height: 36px;
 }
 
 .tackintosh-spotlight.light .spotlight-entry {
@@ -1156,18 +1213,8 @@ popover > arrow {
   box-shadow: none;
 }
 
-.spotlight-divider {
-  min-height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
-  margin: 0 14px;
-}
-
-.tackintosh-spotlight.light .spotlight-divider {
-  background-color: rgba(0, 0, 0, 0.10);
-}
-
 .spotlight-panes {
-  padding: 8px 12px 12px;
+  padding: 10px 12px 12px;
   background: transparent;
   border: none;
 }
@@ -1183,7 +1230,7 @@ popover > arrow {
 }
 
 .spotlight-result-item {
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 8px 10px;
   margin: 2px 0;
   color: inherit;
@@ -1216,7 +1263,7 @@ popover > arrow {
 .spotlight-preview {
   background-color: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 14px;
   color: inherit;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -1727,8 +1774,13 @@ switch > slider {
   margin: 8px;
 }
 
+.notification-drawer {
+  border-radius: 22px;
+  padding: 4px;
+}
+
 .notification-header {
-  padding: 18px 16px 8px 16px;
+  padding: 14px 14px 6px 14px;
 }
 
 .notification-header-title {
@@ -1747,7 +1799,7 @@ switch > slider {
 .notification-empty {
   font-size: 13px;
   opacity: 0.55;
-  padding: 24px 16px;
+  padding: 18px 16px 22px;
   color: inherit;
 }
 
@@ -1789,9 +1841,11 @@ switch > slider {
   padding: 7px;
 }
 
-.tackintosh-notification-card .notification-row:hover {
+.tackintosh-notification-card .notification-row:hover,
+.tackintosh-notification-card .notification-row.hovered {
   background-color: rgba(255, 255, 255, 0.06);
 }
+
 
 .notification-close {
   background-image: none;

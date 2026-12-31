@@ -53,17 +53,17 @@ impl Spotlight {
         apply_glass_classes(&vbox, &config);
         vbox.set_halign(gtk::Align::Center);
         vbox.set_valign(gtk::Align::Start);
-        vbox.set_margin_top((monitor.geometry().height() as f64 * 0.18).round() as i32);
+        vbox.set_margin_top((monitor.geometry().height() as f64 * 0.16).round() as i32);
         vbox.set_margin_bottom(36);
         vbox.set_margin_start(32);
         vbox.set_margin_end(32);
-        vbox.set_width_request(720);
-        vbox.set_size_request(720, 60);
+        vbox.set_width_request(560);
+        vbox.set_size_request(560, 64);
 
         let search_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         search_row.add_css_class("spotlight-search-row");
         search_row.add_css_class("spotlight-bar");
-        search_row.set_height_request(60);
+        search_row.set_height_request(64);
         search_row.set_halign(gtk::Align::Fill);
         search_row.set_valign(gtk::Align::Center);
 
@@ -84,18 +84,15 @@ impl Spotlight {
         entry.set_has_frame(false);
         search_row.append(&entry);
 
-        let divider = gtk::Separator::new(gtk::Orientation::Horizontal);
-        divider.add_css_class("spotlight-divider");
-        divider.set_visible(false);
-
         let panes = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         panes.add_css_class("spotlight-panes");
+        panes.add_css_class("spotlight-results-panel");
         panes.set_visible(false);
 
         let list = gtk::ListBox::new();
         list.add_css_class("spotlight-results");
         list.set_hexpand(true);
-        list.set_size_request(400, -1);
+        list.set_size_request(300, -1);
         list.set_selection_mode(gtk::SelectionMode::Single);
 
         // Keep long file result lists compact and scrollable instead of letting
@@ -109,7 +106,7 @@ impl Spotlight {
 
         let preview = gtk::Box::new(gtk::Orientation::Vertical, 8);
         preview.add_css_class("spotlight-preview");
-        preview.set_size_request(236, 150);
+        preview.set_size_request(220, 150);
         preview.set_valign(gtk::Align::Start);
         let preview_hint = gtk::Label::new(Some("Select a result to preview"));
         preview_hint.add_css_class("notification-body");
@@ -121,12 +118,10 @@ impl Spotlight {
         let apps_c = apps.clone();
         let list_c = list.clone();
         let panes_c = panes.clone();
-        let divider_c = divider.clone();
         let state_c = state.clone();
         entry.connect_changed(move |e| {
             let config = state_c.borrow().config.clone();
             let has_query = !e.text().trim().is_empty();
-            divider_c.set_visible(has_query);
             panes_c.set_visible(has_query);
             spotlight_filter(&list_c, e.text().to_string(), &apps_c, &config);
         });
@@ -230,7 +225,6 @@ impl Spotlight {
 
         window.set_child(Some(&vbox));
         vbox.append(&search_row);
-        vbox.append(&divider);
         vbox.append(&panes);
 
         Self {
@@ -452,11 +446,15 @@ fn make_spotlight_row(
     text.set_valign(gtk::Align::Center);
     let label = gtk::Label::new(Some(title));
     label.set_halign(gtk::Align::Start);
+    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    label.set_max_width_chars(26);
     label.add_css_class("notification-title");
     text.append(&label);
     if !subtitle.is_empty() {
         let sub = gtk::Label::new(Some(subtitle));
         sub.set_halign(gtk::Align::Start);
+        sub.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        sub.set_max_width_chars(30);
         sub.add_css_class("notification-body");
         text.append(&sub);
     }

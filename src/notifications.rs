@@ -82,21 +82,21 @@ impl Notifications {
         drawer_window.init_layer_shell();
         drawer_window.set_layer(Layer::Overlay);
         drawer_window.set_anchor(Edge::Top, true);
-        drawer_window.set_anchor(Edge::Bottom, true);
         drawer_window.set_anchor(Edge::Right, true);
-        // Float just below the 36px menu bar with macOS 27 breathing room.
-        drawer_window.set_margin(Edge::Top, 44);
-        drawer_window.set_margin(Edge::Bottom, 10);
+        // Layer-shell offsets by the 36px menu bar exclusive zone, so a small
+        // top margin floats the compact Notification Center card just below it.
+        drawer_window.set_margin(Edge::Top, 8);
         drawer_window.set_margin(Edge::Right, 10);
         drawer_window.set_keyboard_mode(KeyboardMode::None);
         drawer_window.set_monitor(monitor);
-        drawer_window.set_default_size(320, 700);
+        drawer_window.set_default_size(340, -1);
         drawer_window.set_visible(false);
 
         let drawer_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
         drawer_box.set_hexpand(true);
-        drawer_box.set_vexpand(true);
+        drawer_box.set_vexpand(false);
         drawer_box.add_css_class("tackintosh-popover");
+        drawer_box.add_css_class("notification-drawer");
         apply_glass_classes(&drawer_box, config);
         drawer_window.set_child(Some(&drawer_box));
 
@@ -147,8 +147,9 @@ impl Notifications {
         toast_window.set_layer(Layer::Overlay);
         toast_window.set_anchor(Edge::Top, true);
         toast_window.set_anchor(Edge::Right, true);
-        // Toasts appear below the menu bar instead of covering the tray.
-        toast_window.set_margin(Edge::Top, 44);
+        // Layer-shell offsets by the 36px menu bar exclusive zone; the
+        // surrounding margins give the glass card its drop-shadow room.
+        toast_window.set_margin(Edge::Top, 0);
         toast_window.set_margin(Edge::Right, 0);
         toast_window.set_keyboard_mode(KeyboardMode::None);
         toast_window.set_monitor(monitor);
@@ -381,7 +382,6 @@ impl Notifications {
         row.set_margin_bottom(8);
         row.set_margin_start(8);
         row.set_margin_end(8);
-
         if let Some(image) = notification_icon(&notif.app_icon) {
             row.append(&image);
         }
@@ -416,6 +416,7 @@ impl Notifications {
         close.set_tooltip_text(Some("Dismiss"));
         let close_fn = self.close_invoker(notif.id);
         close.connect_clicked(move |_| close_fn());
+        attach_hover_reveal(&row, &close);
         row.append(&close);
 
         self.drawer_rows.borrow_mut().push((notif.id, row.clone()));
@@ -437,7 +438,6 @@ impl Notifications {
         row.set_margin_bottom(8);
         row.set_margin_start(8);
         row.set_margin_end(8);
-
         if let Some(image) = notification_icon(&notif.app_icon) {
             row.append(&image);
         }
@@ -474,6 +474,7 @@ impl Notifications {
         close.set_tooltip_text(Some("Dismiss"));
         let close_fn = self.close_invoker(notif.id);
         close.connect_clicked(move |_| close_fn());
+        attach_hover_reveal(&row, &close);
         row.append(&close);
 
         self.toast_box.append(&row);
@@ -482,6 +483,26 @@ impl Notifications {
             .set(self.toast_generation.get().wrapping_add(1));
         self.toast_window.set_visible(true);
     }
+}
+
+/// macOS 27 keeps the dismiss button hidden until the notification card is
+/// hovered.
+fn attach_hover_reveal(row: &gtk::Box, close: &gtk::Button) {
+    close.set_opacity(0.0);
+    let motion = gtk::EventControllerMotion::new();
+    let row_h = row.clone();
+    let close_h = close.clone();
+    motion.connect_enter(move |_, _, _| {
+        row_h.add_css_class("hovered");
+        close_h.set_opacity(1.0);
+    });
+    let row_h = row.clone();
+    let close_h = close.clone();
+    motion.connect_leave(move |_| {
+        row_h.remove_css_class("hovered");
+        close_h.set_opacity(0.0);
+    });
+    row.add_controller(motion);
 }
 
 fn notification_icon(name: &str) -> Option<gtk::Image> {

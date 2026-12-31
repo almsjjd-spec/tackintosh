@@ -34,8 +34,16 @@ pub struct Dock {
     monitor: Option<gtk::gdk::Monitor>,
     /// Thin bottom-edge trigger strip that reveals the dock when auto-hiding.
     trigger_window: Rc<RefCell<Option<gtk::Window>>>,
-    /// Whether an auto-hide timeout is currently pending.
-    hide_pending: Rc<Cell<bool>>,
+    /// Monotonic token that cancels stale hide timers.
+    hide_generation: Rc<Cell<u64>>,
+    /// Pointer is currently over the dock capsule window.
+    pointer_inside: Rc<Cell<bool>>,
+    /// Occlusion explicitly reported by the KWin bridge geometry tracker.
+    explicit_occlusion: Rc<Cell<Option<bool>>>,
+    /// Fallback used until a geometry report arrives: an app window is focused.
+    active_window_present: Rc<Cell<bool>>,
+    /// Dock was temporarily revealed from the bottom-edge trigger.
+    edge_revealed: Rc<Cell<bool>>,
     /// Shared flag checked by the persistent dock enter/leave controllers.
     auto_hide_active: Rc<Cell<bool>>,
 }
@@ -109,7 +117,11 @@ pub fn build_dock(
         auto_hide: false,
         monitor: Some(monitor_clone),
         trigger_window: Rc::new(RefCell::new(None)),
-        hide_pending: Rc::new(Cell::new(false)),
+        hide_generation: Rc::new(Cell::new(0)),
+        pointer_inside: Rc::new(Cell::new(false)),
+        explicit_occlusion: Rc::new(Cell::new(None)),
+        active_window_present: Rc::new(Cell::new(false)),
+        edge_revealed: Rc::new(Cell::new(false)),
         auto_hide_active: Rc::new(Cell::new(false)),
     };
     dock.install_auto_hide_controllers();
@@ -262,7 +274,7 @@ pub fn rebuild_dock(dock: &mut Dock) {
     });
     dock.items_box.add_controller(leave);
 
-    // Re-apply auto-hide when the config changed (e.g. after ReloadConfig).
+    // Re-apply smart hide when the config changed (e.g. after ReloadConfig).
     let new_auto_hide = dock.state.borrow().config.dock_auto_hide;
     if new_auto_hide != dock.auto_hide {
         dock.auto_hide = new_auto_hide;
@@ -271,7 +283,7 @@ pub fn rebuild_dock(dock: &mut Dock) {
                 let display = gtk::gdk::Display::default()
                     .expect("tackintosh-dock: no gdk display");
                 dock.setup_auto_hide(&display, &monitor);
-                dock.hide_dock();
+                dock.apply_smart_hide();
             }
         } else {
             dock.teardown_auto_hide();
@@ -324,6 +336,7 @@ fn dock_item_button(
 
     let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     dot.add_css_class("dock-running-dot");
+    dot.set_halign(gtk::Align::Center);
     // Keep the dot allocated (transparent when not running) so the dock
     // height never jumps when apps launch or quit.
     dot.set_opacity(if running { 1.0 } else { 0.0 });
@@ -541,9 +554,10 @@ impl Dock {
         }
     }
 
-    /// Reveal the dock, hide the edge trigger and cancel any pending auto-hide.
+    /// Reveal the dock, hide the edge trigger and cancel any pending hide.
     pub fn show_dock(&self) {
-        self.hide_pending.set(false);
+        self.cancel_hide_timer();
+        self.edge_revealed.set(false);
         if let Some(trigger) = self.trigger_window.borrow().as_ref() {
             trigger.set_visible(false);
         }
@@ -553,57 +567,151 @@ impl Dock {
 
     /// Hide the dock immediately and re-arm the bottom-edge trigger strip.
     pub fn hide_dock(&self) {
-        self.hide_pending.set(false);
+        self.cancel_hide_timer();
+        self.edge_revealed.set(false);
         self.window.set_visible(false);
-        if let Some(trigger) = self.trigger_window.borrow().as_ref() {
-            trigger.set_visible(true);
-            let _ = trigger.present();
+        if self.auto_hide_active.get() {
+            if let Some(trigger) = self.trigger_window.borrow().as_ref() {
+                trigger.set_visible(true);
+                let _ = trigger.present();
+            }
         }
+    }
+
+    /// Explicit occlusion report from the KWin bridge: `true` when a visible
+    /// application window overlaps the bottom dock zone.
+    pub fn set_occlusion(&self, occluded: bool) {
+        self.explicit_occlusion.set(Some(occluded));
+        self.apply_smart_hide();
+    }
+
+    /// Fallback until the bridge reports geometry: any focused app window
+    /// counts as occluding so the dock still auto-hides with an older bridge.
+    pub fn set_active_window_present(&self, present: bool) {
+        self.active_window_present.set(present);
+        if self.explicit_occlusion.get().is_none() {
+            self.apply_smart_hide();
+        }
+    }
+
+    fn is_occluded(&self) -> bool {
+        self.explicit_occlusion
+            .get()
+            .unwrap_or_else(|| self.active_window_present.get())
+    }
+
+    /// macOS-style smart hide: keep the dock visible on a clear desktop and
+    /// while the pointer is in it; otherwise hide it and reveal it from the
+    /// bottom edge whenever a window overlaps the dock area.
+    fn apply_smart_hide(&self) {
+        if !self.auto_hide_active.get() {
+            return;
+        }
+        if !self.is_occluded() {
+            self.show_dock();
+        } else if !self.pointer_inside.get() && !self.edge_revealed.get() {
+            self.hide_dock();
+        }
+    }
+
+    fn cancel_hide_timer(&self) {
+        self.hide_generation
+            .set(self.hide_generation.get().wrapping_add(1));
     }
 
     /// Install the persistent pointer enter/leave controllers on the dock
     /// window once. The handlers consult `auto_hide_active`, so enabling and
     /// disabling auto-hide never stacks duplicate controllers.
     fn install_auto_hide_controllers(&self) {
-        let pending = Rc::clone(&self.hide_pending);
         let active = Rc::clone(&self.auto_hide_active);
+        let pointer_inside = Rc::clone(&self.pointer_inside);
+        let edge_revealed = Rc::clone(&self.edge_revealed);
         let window = self.window.clone();
-        let trigger_window = Rc::clone(&self.trigger_window);
 
-        // Pointer leaving the dock: schedule a hide after a short grace delay.
-        let leave_pending = Rc::clone(&pending);
-        let leave_active = Rc::clone(&active);
-        let leave_window = window.clone();
-        let leave_trigger = Rc::clone(&trigger_window);
+        // Pointer leaving the dock: hide shortly after, but only if an app
+        // window actually overlaps the dock zone (desktop stays clear).
         let leave = gtk::EventControllerMotion::new();
-        leave.connect_leave(move |_| {
-            arm_hide_timer(
-                leave_active.clone(),
-                leave_pending.clone(),
-                leave_window.clone(),
-                leave_trigger.clone(),
-            );
-        });
+        {
+            let active = Rc::clone(&active);
+            let pointer_inside = Rc::clone(&pointer_inside);
+            let explicit = Rc::clone(&self.explicit_occlusion);
+            let active_present = Rc::clone(&self.active_window_present);
+            let token = Rc::clone(&self.hide_generation);
+            let trigger_window = Rc::clone(&self.trigger_window);
+            let window = window.clone();
+            leave.connect_leave(move |_| {
+                pointer_inside.set(false);
+                if !active.get() {
+                    return;
+                }
+                let occluded = explicit.get().unwrap_or_else(|| active_present.get());
+                token.set(token.get().wrapping_add(1));
+                if !occluded {
+                    if let Some(trigger) = trigger_window.borrow().as_ref() {
+                        trigger.set_visible(false);
+                    }
+                    window.set_visible(true);
+                    return;
+                }
+                // Hide after the macOS-like half-second grace delay.
+                let generation = token.get();
+                let active_t = Rc::clone(&active);
+                let token_t = Rc::clone(&token);
+                let pointer_t = Rc::clone(&pointer_inside);
+                let explicit_t = Rc::clone(&explicit);
+                let active_present_t = Rc::clone(&active_present);
+                let window_t = window.clone();
+                let trigger_t = Rc::clone(&trigger_window);
+                gtk::glib::timeout_add_local_once(
+                    std::time::Duration::from_millis(500),
+                    move || {
+                        if !active_t.get()
+                            || token_t.get() != generation
+                            || pointer_t.get()
+                        {
+                            return;
+                        }
+                        let occluded = explicit_t
+                            .get()
+                            .unwrap_or_else(|| active_present_t.get());
+                        if !occluded {
+                            return;
+                        }
+                        window_t.set_visible(false);
+                        if let Some(trigger) = trigger_t.borrow().as_ref() {
+                            trigger.set_visible(true);
+                            let _ = trigger.present();
+                        }
+                    },
+                );
+            });
+        }
         self.window.add_controller(leave);
 
-        // Pointer (re)entering the dock: cancel any pending hide and make sure
-        // the edge trigger is unmapped while the dock is visible.
-        let enter_pending = Rc::clone(&pending);
-        let enter_active = Rc::clone(&active);
-        let enter_window = window.clone();
-        let enter_trigger = Rc::clone(&trigger_window);
+        // Pointer (re)entering the dock: cancel any pending hide and keep the
+        // capsule mapped while the user interacts with it.
         let enter = gtk::EventControllerMotion::new();
-        enter.connect_enter(move |_, _, _| {
-            if !enter_active.get() {
-                return;
-            }
-            enter_pending.set(false);
-            if let Some(trigger) = enter_trigger.borrow().as_ref() {
-                trigger.set_visible(false);
-            }
-            enter_window.set_visible(true);
-            let _ = enter_window.present();
-        });
+        {
+            let active = Rc::clone(&active);
+            let pointer_inside = Rc::clone(&pointer_inside);
+            let edge_revealed = Rc::clone(&edge_revealed);
+            let token = Rc::clone(&self.hide_generation);
+            let trigger_window = Rc::clone(&self.trigger_window);
+            let window = window.clone();
+            enter.connect_enter(move |_, _, _| {
+                if !active.get() {
+                    return;
+                }
+                pointer_inside.set(true);
+                edge_revealed.set(false);
+                token.set(token.get().wrapping_add(1));
+                if let Some(trigger) = trigger_window.borrow().as_ref() {
+                    trigger.set_visible(false);
+                }
+                window.set_visible(true);
+                let _ = window.present();
+            });
+        }
         self.window.add_controller(enter);
     }
 
@@ -638,32 +746,51 @@ impl Dock {
         trigger_area.set_vexpand(true);
         trigger.set_child(Some(&trigger_area));
         trigger.set_default_size(trigger_width, trigger_height);
-        trigger.set_visible(true);
+        trigger.set_visible(false);
         let _ = trigger.present();
         *self.trigger_window.borrow_mut() = Some(trigger.clone());
 
         let dock_window = self.window.clone();
         let active = Rc::clone(&self.auto_hide_active);
-        let pending = Rc::clone(&self.hide_pending);
-        let trigger_for_enter = trigger.clone();
+        let pointer_inside = Rc::clone(&self.pointer_inside);
+        let edge_revealed = Rc::clone(&self.edge_revealed);
+        let token = Rc::clone(&self.hide_generation);
         let trigger_cell = Rc::clone(&self.trigger_window);
+        let trigger_for_enter = trigger.clone();
         let motion = gtk::EventControllerMotion::new();
         motion.connect_enter(move |_, _, _| {
             if !active.get() {
                 return;
             }
-            pending.set(false);
+            pointer_inside.set(false);
+            edge_revealed.set(true);
+            token.set(token.get().wrapping_add(1));
             trigger_for_enter.set_visible(false);
             dock_window.set_visible(true);
             let _ = dock_window.present();
+
             // If the pointer stays at the bottom edge outside the dock's
-            // width, hide again after the grace delay; entering the dock
-            // cancels this pending hide.
-            arm_hide_timer(
-                active.clone(),
-                pending.clone(),
-                dock_window.clone(),
-                trigger_cell.clone(),
+            // width, slide away again shortly; entering the dock cancels this.
+            let generation = token.get();
+            let active_t = Rc::clone(&active);
+            let token_t = Rc::clone(&token);
+            let pointer_t = Rc::clone(&pointer_inside);
+            let revealed_t = Rc::clone(&edge_revealed);
+            let window_t = dock_window.clone();
+            let trigger_t = Rc::clone(&trigger_cell);
+            gtk::glib::timeout_add_local_once(
+                std::time::Duration::from_millis(900),
+                move || {
+                    if !active_t.get() || token_t.get() != generation || pointer_t.get() {
+                        return;
+                    }
+                    revealed_t.set(false);
+                    window_t.set_visible(false);
+                    if let Some(trigger) = trigger_t.borrow().as_ref() {
+                        trigger.set_visible(true);
+                        let _ = trigger.present();
+                    }
+                },
             );
         });
         trigger.add_controller(motion);
@@ -673,36 +800,12 @@ impl Dock {
     /// Destroy the edge trigger strip and cancel pending auto-hide timers.
     fn teardown_auto_hide(&mut self) {
         self.auto_hide_active.set(false);
-        self.hide_pending.set(false);
+        self.cancel_hide_timer();
+        self.pointer_inside.set(false);
+        self.edge_revealed.set(false);
         if let Some(trigger) = self.trigger_window.borrow_mut().take() {
             trigger.set_visible(false);
             trigger.close();
         }
     }
-}
-
-/// Schedule hiding the dock after a short grace delay unless the pointer
-/// re-enters the dock (which clears `pending`). Also re-shows the bottom-edge
-/// trigger strip so auto-hide can be revealed again.
-fn arm_hide_timer(
-    active: Rc<Cell<bool>>,
-    pending: Rc<Cell<bool>>,
-    window: gtk::Window,
-    trigger_window: Rc<RefCell<Option<gtk::Window>>>,
-) {
-    if !active.get() {
-        return;
-    }
-    pending.set(true);
-    gtk::glib::timeout_add_seconds_local(2, move || {
-        if pending.get() && active.get() {
-            window.set_visible(false);
-            if let Some(trigger) = trigger_window.borrow().as_ref() {
-                trigger.set_visible(true);
-                let _ = trigger.present();
-            }
-        }
-        pending.set(false);
-        gtk::glib::ControlFlow::Break
-    });
 }

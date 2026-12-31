@@ -173,11 +173,9 @@ fn activate(app: &gtk::Application) {
     for tm in &tackmenus {
         tm.window.present();
     }
-    // When dock auto-hide is enabled the dock intentionally starts hidden;
-    // the bottom-edge trigger strip is already presented by build_dock().
-    if !state.borrow().config.dock_auto_hide {
-        dock.borrow().window.present();
-    }
+    // The dock decides visibility from window occlusion (smart hide); present
+    // it here so an empty desktop starts with the dock visible.
+    dock.borrow().window.present();
 
 
     // Launchpad and Spotlight start hidden; they are presented on toggle.
@@ -324,6 +322,11 @@ fn activate(app: &gtk::Application) {
                         tm.set_app_name(&name);
                     }
                     refresh_tackmenu_menus(&mut tackmenus, &state_cmd);
+                    let has_active = state_cmd.borrow().active_window.is_some();
+                    dock_cmd.borrow().set_active_window_present(has_active);
+                }
+                ShellCommand::DockOcclusionChanged { occluded } => {
+                    dock_cmd.borrow().set_occlusion(occluded);
                 }
                 ShellCommand::RunningAppsChanged { app_ids } => {
                     let changed = {
@@ -647,6 +650,20 @@ impl ShellServer {
                 title,
                 window_id,
             })
+            .await;
+        Ok(())
+    }
+
+    /// String-typed dock occlusion notification from the KWin bridge: `"1"`
+    /// when any visible application window overlaps the bottom dock zone.
+    async fn notify_dock_occlusion_joined(&self, occluded: String) -> zbus::fdo::Result<()> {
+        let occluded = matches!(
+            occluded.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes"
+        );
+        let _ = self
+            .cmd_tx
+            .send(ShellCommand::DockOcclusionChanged { occluded })
             .await;
         Ok(())
     }

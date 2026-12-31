@@ -318,7 +318,7 @@ pub fn liquid_glass_css(config: &Config) -> String {
     let dock_dark = lerp(0.24, 0.48, t);
     let panel_dark = lerp(0.30, 0.58, t);
     let overlay_dark = lerp(0.14, 0.40, t);
-    let sidebar_dark = lerp(0.28, 0.62, t);
+    let sidebar_dark = lerp(0.78, 0.96, t);
     let tile_dark = lerp(0.06, 0.12, t);
     let folder_dark = lerp(0.10, 0.16, t);
     // Light appearance (bright frosted glass, soft dark contour).
@@ -326,7 +326,7 @@ pub fn liquid_glass_css(config: &Config) -> String {
     let dock_light = lerp(0.34, 0.62, t);
     let panel_light = lerp(0.50, 0.82, t);
     let overlay_light = lerp(0.24, 0.54, t);
-    let sidebar_light = lerp(0.46, 0.80, t);
+    let sidebar_light = lerp(0.88, 0.98, t);
     let tile_light = lerp(0.30, 0.42, t);
     let folder_light = lerp(0.34, 0.48, t);
 
@@ -358,14 +358,16 @@ pub fn liquid_glass_css(config: &Config) -> String {
 .launchpad-folder-expanded.liquid-glass {{ background-color: rgba(22, 24, 29, {panel_dark:.3}); }}\n\
 .launchpad-folder-popover.liquid-glass.light,\n\
 .launchpad-folder-expanded.liquid-glass.light {{ background-color: rgba(250, 250, 252, {panel_light:.3}); }}\n\
-.tackintosh-spotlight.liquid-glass {{ background-color: rgba(22, 24, 29, {panel_dark:.3}); }}\n\
-.tackintosh-spotlight.liquid-glass.light {{ background-color: rgba(250, 250, 252, {panel_light:.3}); }}\n\
+.tackintosh-spotlight.liquid-glass .spotlight-bar,\n\
+.tackintosh-spotlight.liquid-glass .spotlight-results-panel {{ background-color: rgba(22, 24, 29, {panel_dark:.3}); }}\n\
+.tackintosh-spotlight.liquid-glass.light .spotlight-bar,\n\
+.tackintosh-spotlight.liquid-glass.light .spotlight-results-panel {{ background-color: rgba(250, 250, 252, {panel_light:.3}); }}\n\
 .tackintosh-launchpad-overlay.liquid-glass {{ background-color: rgba(8, 10, 14, {overlay_dark:.3}); }}\n\
 .tackintosh-launchpad-overlay.liquid-glass.light {{ background-color: rgba(244, 246, 250, {overlay_light:.3}); }}\n\
 .settings-sidebar.liquid-glass,\n\
-.navigation-sidebar.liquid-glass {{ background-color: rgba(22, 24, 29, {sidebar_dark:.3}); }}\n\
+.navigation-sidebar.liquid-glass {{ background-color: rgba(44, 44, 48, {sidebar_dark:.3}); }}\n\
 .settings-sidebar.liquid-glass.light,\n\
-.navigation-sidebar.liquid-glass.light {{ background-color: rgba(250, 250, 252, {sidebar_light:.3}); }}\n",
+.navigation-sidebar.liquid-glass.light {{ background-color: rgba(232, 232, 235, {sidebar_light:.3}); }}\n",
         level = config.liquid_glass_level_clamped()
     )
 }
@@ -461,7 +463,7 @@ pinned_dock = ["org.kde.dolphin.desktop"]
 launchpad_order = []
 launchpad_folders = []
 dock_size = 60
-dock_auto_hide = false
+dock_auto_hide = true
 "#;
         let config: Config = toml::from_str(legacy).unwrap();
         assert_eq!(config.glass_mode, GLASS_MODE_LIQUID);

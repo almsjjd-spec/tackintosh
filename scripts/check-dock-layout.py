@@ -15,6 +15,7 @@ tile = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml")
 launchpad_window = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml")
 finder_qml = read("dockfinder/org.tackintosh.dockfinder/contents/ui/main.qml")
 divider_qml = read("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml")
+finder_icon = read("assets/tackintosh-finder.svg")
 downloads_qml = read("dockdownloads/org.tackintosh.dockdownloads/contents/ui/main.qml")
 finder_meta = json.loads(read("dockfinder/org.tackintosh.dockfinder/metadata.json"))
 divider_meta = json.loads(read("dockseparator/org.tackintosh.dockseparator/metadata.json"))
@@ -80,6 +81,9 @@ for token in (
 ):
     assert token in dock_prepare
 assert "kio-extras" in system_prepare and "'kio-extras'" in desktop_pkg
+assert 'install -Dm644 "$ASSETS/tackintosh-finder.svg"' in system_prepare
+assert '"Icon": "tackintosh-finder"' in read("dockfinder/org.tackintosh.dockfinder/metadata.json")
+assert "tackintosh-finder" in finder_qml and "<svg" in finder_icon
 version_inputs = package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split("2>/dev/null", 1)[0]
 for name in ("dockfinder", "dockseparator", "dockdownloads"):
     assert name in version_inputs, f"{name} missing from package version inputs"

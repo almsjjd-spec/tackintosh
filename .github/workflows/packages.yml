@@ -76,6 +76,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             -v "$GITHUB_WORKSPACE/repo-out:/repo-out" \
             -e BUILD_MC="${{ steps.mc.outputs.build }}" \
+            -e MISSION_CENTER_COMMIT="${{ steps.mc.outputs.commit }}" \
             archlinux:latest bash -c '
               set -e
               pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null

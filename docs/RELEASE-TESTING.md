@@ -38,6 +38,8 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update and are added automatically to an existing top panel at login.
 - [ ] Confirm this migration is idempotent (no duplicate applets) and preserves the user's existing panels, widgets, and panel configuration.
 - [ ] Confirm the dock divider, Finder and Trash are added once to an existing dock at login with no duplicates, the Finder Downloads tab lists files, and removing one of them later is not undone.
+- [ ] Confirm the dock migration retries when Plasma has not registered an applet yet or the dock is not available, then records completion only after all three utilities are present.
+- [ ] Confirm Finder thumbnails refresh after scrolling and theme changes, and Downloads paths containing spaces, `#`, `?` or `%` open correctly.
 - [ ] Change a setting away from the Tackintosh default, update, and confirm the user's value is preserved.
 - [ ] Leave a setting at its previous Tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.

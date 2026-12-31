@@ -16,7 +16,7 @@ Usage: tackintosh-iso-test-log {start|stop|status|export}
   export  Copy the session log to the Desktop as one .log file.
 
 The logger records systemd journal messages, kernel messages, hardware and
-system inventory, pacman activity, and service failures. It does not monitor
+system inventory, pacman activity, installer output, and service failures. It does not monitor
 keystrokes or collect personal documents. Review the log for sensitive details
 before sharing it, because diagnostic messages can contain machine information.
 EOF
@@ -96,9 +96,10 @@ case "${1:-}" in
             printf '\n===== live event stream =====\n'
         } >> "$LOG_FILE" 2>&1
 
-        tail -n 0 -F /var/log/pacman.log >> "$LOG_FILE" 2>&1 &
-        pacman_tail_pid=$!
-        trap 'kill "$pacman_tail_pid" 2>/dev/null || true' EXIT
+        tail -n 0 -F /var/log/pacman.log /tmp/tackintosh-installer.log /var/log/Calamares.log \
+            >> "$LOG_FILE" 2>&1 &
+        log_tail_pid=$!
+        trap 'kill "$log_tail_pid" 2>/dev/null || true' EXIT
         exec journalctl -b -f -n 0 --no-pager -o short-iso >> "$LOG_FILE" 2>&1
         ;;
     *)

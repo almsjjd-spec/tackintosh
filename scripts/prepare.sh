@@ -61,6 +61,7 @@ main() {
     step_launchpad
     step_dock_separator
     step_dock_finder
+    step_dock_downloads
     step_controlcenter
     step_tackmenu
     step_themes

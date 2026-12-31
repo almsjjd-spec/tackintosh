@@ -26,6 +26,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
 
 ### Added
+- Live ISO sessions now collect a continuous diagnostic log with boot and kernel events, hardware information, service failures and package-manager activity. Run `sudo tackintosh-iso-test-log export` to save the log to the Desktop for troubleshooting.
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 
 ### Fixed

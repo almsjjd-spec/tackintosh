@@ -363,7 +363,7 @@ if (topPanel) {
 
 def ensure_dock_utilities():
     """Upgrade the managed dock utilities once, without rebuilding the user's panel."""
-    marker = os.path.join(STATE, "dock-utilities-v2")
+    marker = os.path.join(STATE, "dock-utilities-v3")
     if os.path.exists(marker):
         return True
     script = r'''
@@ -406,7 +406,7 @@ if (ready) {
         }
     }
 
-    // Recreate only tackintosh-managed utility applets in the intended order.
+    // Reuse existing managed applets so their per-widget settings survive; remove duplicates only.
     // Other widgets, panels, launchers and user settings are left in place.
     var managed = [
         "org.tackintosh.dockfinder",
@@ -415,10 +415,10 @@ if (ready) {
         "org.kde.plasma.trash"
     ];
     for (var m = 0; m < managed.length; ++m) {
-        var oldWidgets = dock.widgets(managed[m]);
-        for (var n = oldWidgets.length - 1; n >= 0; --n) oldWidgets[n].remove();
+        var existingWidgets = dock.widgets(managed[m]);
+        for (var n = existingWidgets.length - 1; n >= 1; --n) existingWidgets[n].remove();
+        if (existingWidgets.length === 0) dock.addWidget(managed[m]);
     }
-    for (var a = 0; a < managed.length; ++a) dock.addWidget(managed[a]);
 
     // Place Finder immediately before Launchpad, then keep Downloads and Trash
     // immediately after the existing browser/task-manager group.
@@ -612,7 +612,7 @@ def main():
         appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
         applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
         defaults_changed = bool(new_version() and new_version() != applied_version())
-        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v2"))
+        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v3"))
         if not defaults_changed and not applet_missing and not dock_pending:
             return 0
         time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel

@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       rebuild_packages:
-        description: "Build Calamares and Mission Center again instead of using the saved copies"
+        description: "Rebuild Calamares instead of using the saved copy"
         type: boolean
         default: false
 
@@ -38,21 +38,21 @@ jobs:
         with:
           fetch-depth: 0   # full history: the Software Update package's version number comes from it
 
-      # Calamares and Mission Center take the longest to build. Finished copies are saved between
-      # builds. The saved set is replaced every week, and whenever the build scripts change.
+      # Calamares takes the longest to build. Its cache is tied to the pinned AUR source revision
+      # and package build recipe, and is rotated weekly.
       - name: Work out the saved-packages name
         id: pk
         run: echo "week=$(date +%G-W%V)" >> "$GITHUB_OUTPUT"
 
-      - name: Get the saved Calamares and Mission Center packages
+      - name: Get the saved Calamares package
         id: pkrestore
         if: ${{ !inputs.rebuild_packages }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: pkgcache
-          key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
+          key: aur-pkgs-v2-${{ hashFiles('scripts/build-calamares.sh', 'scripts/pins.env') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
           restore-keys: |
-            aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-
+            aur-pkgs-v2-${{ hashFiles('scripts/build-calamares.sh', 'scripts/pins.env') }}-${{ steps.pk.outputs.week }}-
 
       - name: Build the ISO inside an Arch Linux container
         run: |
@@ -70,12 +70,12 @@ jobs:
           ls -la pkgcache || true
 
       # Only saved when something was built fresh (a saved copy that was reused needs no new save).
-      - name: Save the Calamares and Mission Center packages
+      - name: Save the Calamares package
         if: ${{ success() && hashFiles('pkgcache/fresh-build') != '' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: pkgcache
-          key: aur-pkgs-v1-${{ hashFiles('scripts/build-calamares.sh', 'scripts/build-mission-center.sh') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
+          key: aur-pkgs-v2-${{ hashFiles('scripts/build-calamares.sh', 'scripts/pins.env') }}-${{ steps.pk.outputs.week }}-${{ github.run_id }}
 
       - name: Make the results readable
         if: always()

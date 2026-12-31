@@ -9,12 +9,14 @@ url="https://github.com/almsjjd-spec/tackintosh"
 license=('GPL-3.0-only')
 depends=('zram-generator' 'reflector')
 install=tackintosh-performance.install
+source=('10-tackintosh.conf' 'reflector.conf' '10-tackintosh-reflector.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {
-    install -Dm644 "$startdir/10-tackintosh.conf" \
+    install -Dm644 "$srcdir/10-tackintosh.conf" \
         "$pkgdir/usr/lib/systemd/zram-generator.conf.d/10-tackintosh.conf"
-    install -Dm644 "$startdir/reflector.conf" \
+    install -Dm644 "$srcdir/reflector.conf" \
         "$pkgdir/usr/lib/tackintosh/reflector.conf"
-    install -Dm644 "$startdir/10-tackintosh-reflector.conf" \
+    install -Dm644 "$srcdir/10-tackintosh-reflector.conf" \
         "$pkgdir/usr/lib/systemd/system/reflector.service.d/10-tackintosh.conf"
 }

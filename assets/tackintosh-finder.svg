@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79d9ff"/>
+      <stop offset="1" stop-color="#2584e8"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7fdff"/>
+      <stop offset="1" stop-color="#c8e8ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8f7ff"/>
+      <stop offset="1" stop-color="#a8d6f7"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="118" height="118" rx="27" fill="#1266bd" opacity=".22"/>
+  <rect x="7" y="4" width="114" height="116" rx="25" fill="url(#base)"/>
+  <path d="M64 5h32c14 0 25 11 25 25v64c0 14-11 25-25 25H64z" fill="#1765ba" opacity=".22"/>
+  <path d="M64 17v90" stroke="#1765ba" stroke-width="2" opacity=".25"/>
+  <ellipse cx="43" cy="48" rx="5" ry="8" fill="#153d66"/>
+  <ellipse cx="85" cy="48" rx="5" ry="8" fill="#153d66"/>
+  <path d="M31 71c7 16 18 24 33 24s26-8 33-24" fill="none" stroke="#153d66" stroke-width="6" stroke-linecap="round"/>
+  <path d="M64 71c7 16 18 24 33 24" fill="none" stroke="#153d66" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <path d="M18 18h92" stroke="#fff" stroke-width="2" opacity=".24" stroke-linecap="round"/>
+</svg>

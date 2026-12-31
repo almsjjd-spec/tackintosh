@@ -40,7 +40,7 @@ HOW TO EDIT (this comment is not shown to users)
 - About This tackintosh shows the release version (v0.1.2-alpha), and its title is no longer cut off.
 - Plasma's own windows now show a white thumbtack in the Dock instead of the KDE Plasma logo.
 - **Control Center** now looks like the Mac one: Wi-Fi, Bluetooth and Dark Mode in one card, Focus (Do Not Disturb) with Overview and Displays shortcuts, Display and Sound sliders, a Now Playing card with play/pause and next, and a button for System Settings. Controls your computer doesn't have, such as Bluetooth or screen brightness on a desktop PC, stay in place but are greyed out. The popup has one fixed size and can no longer be resized by dragging.
-- **Top bar** now follows the Mac more closely: a search magnifier (opens search) sits next to the Control Center, and the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
+- **Top bar** now follows the Mac more closely: the clipboard icon moves behind the tray arrow. Disks & Devices stays visible.
 - System branding: KDE/Plasma and Arch distribution logos are replaced with the tackintosh logo in supported desktop icon locations and system information tools.
 - New logo and wallpapers: a white tack on a diagonal blend, teal to coral by default and sage to blue for tackintosh alt. If you use your own wallpaper, it stays as it is.
 - Splash screen updates now happen silently. If you chose another splash screen, or turned it off, your choice is kept.

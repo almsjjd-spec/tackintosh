@@ -37,7 +37,11 @@ post_install() {
 
 post_upgrade() {
     activate_zram
-    configure_reflector
+    # Reload changed vendor units without overriding an administrator-disabled timer.
+    if [[ -d /run/systemd/system ]]; then
+        systemctl daemon-reload || \
+            logger -t tackintosh-performance "Could not reload systemd after upgrading performance defaults." || true
+    fi
 }
 
 post_remove() {

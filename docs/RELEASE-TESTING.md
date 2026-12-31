@@ -7,7 +7,7 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Boot the ISO in a legacy BIOS virtual machine.
 - [ ] Boot the ISO in a UEFI virtual machine.
 - [ ] Confirm the live desktop starts and the display, keyboard, pointer and networking work.
-- [ ] Confirm the ISO diagnostic logger is active (`tackintosh-iso-test-log status`); after testing, run `sudo tackintosh-iso-test-log export` to save one `tackintosh-iso-test-*.log` file to the Desktop. The log includes boot journal events, kernel messages, hardware inventory, service failures and pacman activity; it does not monitor keystrokes or collect personal documents. Review it for machine details before sharing.
+- [ ] Confirm the ISO diagnostic logger is active (`tackintosh-iso-test-log status`); after testing, run `sudo tackintosh-iso-test-log export` to save one `tackintosh-iso-test-*.log` file to the Desktop. The log includes boot journal events, kernel messages, hardware inventory, service failures, pacman activity and installer output; it does not monitor keystrokes or collect personal documents. Review it for machine details before sharing.
 - [ ] Open the installer from the desktop and from the application launcher.
 - [ ] Install to a disposable empty virtual disk.
 - [ ] Confirm the installed system boots without the USB attached.

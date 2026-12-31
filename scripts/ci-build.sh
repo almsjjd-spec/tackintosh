@@ -172,6 +172,14 @@ fi
 (cd "$PROFILE/airootfs" && find . -mindepth 1 \( -type f -o -type l \) | sed 's|^\./||' | sort) \
     > "$REPO/build/releng-airootfs.list"
 
+# Capture the exact Mission Center version offered by the Arch repositories used for this ISO.
+MISSION_CENTER_REPO_VERSION="$(pacman -Si mission-center 2>/dev/null | awk '$1 == "Version" { print $3; exit }')"
+if [ -n "$MISSION_CENTER_REPO_VERSION" ]; then
+    log "Mission Center: Arch repository offers $MISSION_CENTER_REPO_VERSION"
+else
+    log "WARNING: Mission Center is not currently available from the configured Arch repositories"
+fi
+
 bash "$REPO/scripts/prepare.sh" "$PROFILE"
 
 # tackintosh-desktop: everything prepare.sh just added (theme, Launchpad, menu, settings, fixes)
@@ -225,6 +233,26 @@ if ! mkarchiso -v -w /tmp/archiso-work -o "$OUT" "$PROFILE" 2>&1 | tee "$OUT/log
     } >> "$REPORT"
     chmod -R a+rX "$OUT"
     exit 1
+fi
+
+# Verify the exact Mission Center package version present in the finished ISO against the
+# Arch repository version observed before profile assembly. A newer repository package is fine.
+AF="/tmp/archiso-work/x86_64/airootfs"
+MISSION_CENTER_ISO_VERSION="$(pacman --root "$AF" -Q mission-center 2>/dev/null | awk '{print $2}')"
+if [ -n "$MISSION_CENTER_REPO_VERSION" ]; then
+    if [ -z "$MISSION_CENTER_ISO_VERSION" ]; then
+        echo "[tackintosh] ERROR: Mission Center was available from Arch but is missing from the ISO" | tee -a "$REPORT"
+        exit 1
+    fi
+    log "Mission Center: ISO contains $MISSION_CENTER_ISO_VERSION (Arch repository offered $MISSION_CENTER_REPO_VERSION)"
+    if [ "$(vercmp "$MISSION_CENTER_ISO_VERSION" "$MISSION_CENTER_REPO_VERSION")" -lt 0 ]; then
+        echo "[tackintosh] ERROR: Mission Center in the ISO is older than the Arch repository version observed during the build" | tee -a "$REPORT"
+        exit 1
+    fi
+elif [ -n "$MISSION_CENTER_ISO_VERSION" ]; then
+    log "Mission Center: ISO contains $MISSION_CENTER_ISO_VERSION (repository version was unavailable for comparison)"
+else
+    log "WARNING: Mission Center is absent from the ISO"
 fi
 
 # Report which global themes System Settings will list (a theme is listed when it has

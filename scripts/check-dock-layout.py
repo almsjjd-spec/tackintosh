@@ -32,6 +32,9 @@ assert "Folder.FolderModel" in finder_qml
 assert "Folder.ItemViewAdapter" in finder_qml
 assert "previews: true" in finder_qml
 assert "adapterIconSize: 128" in finder_qml
+assert "grid.movementStarted.connect(previewAdapter.viewScrolled)" in finder_qml
+assert "Kirigami.Theme.colorsChanged.connect(previewAdapter.adapterPaletteChanged)" in finder_qml
+assert 'encodeURIComponent(path).replace(/%2F/g, "/")' in finder_qml
 assert "grid.currentItem" in finder_qml
 assert "recentFiles.run(index)" in finder_qml
 assert "This section is empty" in finder_qml

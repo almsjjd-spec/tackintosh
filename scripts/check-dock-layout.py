@@ -84,6 +84,7 @@ assert "kio-extras" in system_prepare and "'kio-extras'" in desktop_pkg
 assert 'install -Dm644 "$ASSETS/tackintosh-finder.svg"' in system_prepare
 assert '"Icon": "tackintosh-finder"' in read("dockfinder/org.tackintosh.dockfinder/metadata.json")
 assert "tackintosh-finder" in finder_qml and "<svg" in finder_icon
+assert "taskWidgets[t].remove()" not in defaults, "migration must preserve the Icons-Only Task Manager"
 version_inputs = package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split("2>/dev/null", 1)[0]
 for name in ("dockfinder", "dockseparator", "dockdownloads"):
     assert name in version_inputs, f"{name} missing from package version inputs"
@@ -98,7 +99,8 @@ for token in (
     "TACKINTOSH_DOCK_UTILITIES_READY",
     "TACKINTOSH_DOCK_UTILITIES_PENDING",
     "oldWidgets[n].remove()",
-    "taskWidgets[t].remove()",
+    "keptLaunchers = launchers.filter",
+    'taskWidgets[t].writeConfig("launchers", keptLaunchers)',
     'dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v2"))',
     "finder.index = launchpad.index",
     "divider.index = mainTasks.index + 1",

@@ -362,8 +362,8 @@ if (topPanel) {
 
 
 def ensure_dock_utilities():
-    """Once per account: add the divider, Finder and Trash to an existing dock without rebuilding it."""
-    marker = os.path.join(STATE, "dock-utilities")
+    """Upgrade the managed dock utilities once, without rebuilding the user's panel."""
+    marker = os.path.join(STATE, "dock-utilities-v2")
     if os.path.exists(marker):
         return True
     script = r'''
@@ -375,9 +375,12 @@ for (var i = 0; i < all.length; ++i) {
         break;
     }
 }
-// Do not record completion until Plasma can see every applet and the dock exists.
-// Otherwise a first-login race would permanently skip the migration.
-var required = ["org.tackintosh.dockseparator", "org.tackintosh.dockfinder", "org.kde.plasma.trash"];
+var required = [
+    "org.tackintosh.dockfinder",
+    "org.tackintosh.dockseparator",
+    "org.tackintosh.dockdownloads",
+    "org.kde.plasma.trash"
+];
 var ready = dock !== null && typeof knownWidgetTypes !== "undefined";
 if (ready) {
     for (var j = 0; j < required.length; ++j) {
@@ -388,12 +391,37 @@ if (ready) {
     }
 }
 if (ready) {
-    if (dock.widgets(required[0]).length === 0) dock.addWidget(required[0]);
-    if (dock.widgets(required[1]).length === 0) dock.addWidget(required[1]);
-    if (dock.widgets(required[2]).length === 0) dock.addWidget(required[2]);
-    ready = dock.widgets(required[0]).length > 0
-        && dock.widgets(required[1]).length > 0
-        && dock.widgets(required[2]).length > 0;
+    // Remove the old Ark-only task-manager launcher; it is replaced by Downloads.
+    var taskWidgets = dock.widgets("org.kde.plasma.icontasks");
+    for (var t = taskWidgets.length - 1; t >= 0; --t) {
+        taskWidgets[t].currentConfigGroup = ["General"];
+        var launchers = taskWidgets[t].readConfig("launchers");
+        if (String(launchers).indexOf("org.kde.ark.desktop") >= 0) {
+            taskWidgets[t].remove();
+        }
+    }
+
+    // Recreate only tackintosh-managed utility applets in the intended order.
+    // Other widgets, panels, launchers and user settings are left in place.
+    var managed = [
+        "org.tackintosh.dockfinder",
+        "org.tackintosh.dockseparator",
+        "org.tackintosh.dockdownloads",
+        "org.kde.plasma.trash"
+    ];
+    for (var m = 0; m < managed.length; ++m) {
+        var oldWidgets = dock.widgets(managed[m]);
+        for (var n = oldWidgets.length - 1; n >= 0; --n) oldWidgets[n].remove();
+    }
+    for (var a = 0; a < managed.length; ++a) dock.addWidget(managed[a]);
+
+    ready = true;
+    for (var k = 0; k < managed.length; ++k) {
+        if (dock.widgets(managed[k]).length !== 1) {
+            ready = false;
+            break;
+        }
+    }
 }
 ready ? "TACKINTOSH_DOCK_UTILITIES_READY" : "TACKINTOSH_DOCK_UTILITIES_PENDING";
 '''
@@ -407,7 +435,7 @@ ready ? "TACKINTOSH_DOCK_UTILITIES_READY" : "TACKINTOSH_DOCK_UTILITIES_PENDING";
               and "error" not in (result.stdout + result.stderr).lower())
     except (OSError, subprocess.SubprocessError):
         return False
-    if ok:  # remembered, so a user who later removes one of these is not overruled
+    if ok:
         os.makedirs(STATE, exist_ok=True)
         open(marker, "w").close()
     return ok
@@ -570,7 +598,7 @@ def main():
         return 0
     if mode == "--login":
         # Quietly migrate only settings that still match the previous tackintosh defaults.
-        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet and, once, the dock divider/Finder/Trash are added.
+        # User-edited values/files and the panel layout are never rebuilt; only the missing core Control Center applet and, once, the Finder/divider/Downloads/Trash are added.
         safe = [i for i in items if i["checked"] and i["kind"] != "layout"]
         if safe:
             apply(safe)

@@ -15,10 +15,23 @@ esac
 [ -d /run/archiso ]      && fail "Updates can't be installed in the live session."
 
 if [ "$1" = "channel" ]; then
-    install -d /etc/tackintosh
-    echo "$2" > /etc/tackintosh/channel
-    /usr/lib/tackintosh-update/repo-setup || fail "The update channel could not be changed."
-    # Forget the other channel's package list, or pacman may keep it because it looks newer.
+    install -d /etc/tackintosh || fail "Could not prepare the update-channel setting."
+    channel_tmp="$(mktemp /etc/tackintosh/channel.XXXXXX)" || fail "Could not prepare the update-channel setting."
+    printf '%s\n' "$2" > "$channel_tmp" || {
+        rm -f "$channel_tmp"
+        fail "Could not write the update-channel setting."
+    }
+    if ! TACK_CHANNEL_FILE="$channel_tmp" /usr/lib/tackintosh-update/repo-setup; then
+        rm -f "$channel_tmp"
+        TACK_CHANNEL_FILE=/etc/tackintosh/channel /usr/lib/tackintosh-update/repo-setup || true
+        fail "The update channel could not be changed."
+    fi
+    if ! mv -f "$channel_tmp" /etc/tackintosh/channel; then
+        rm -f "$channel_tmp"
+        TACK_CHANNEL_FILE=/etc/tackintosh/channel /usr/lib/tackintosh-update/repo-setup || true
+        fail "Could not save the update-channel setting."
+    fi
+    # Forget the other channel package list, or pacman may keep it because it looks newer.
     rm -f /var/lib/pacman/sync/tackintosh.db /var/lib/pacman/sync/tackintosh.files
     echo "::done"
     exit 0

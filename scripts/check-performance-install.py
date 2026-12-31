@@ -42,6 +42,6 @@ if not update_pre_remove or "systemctl --global disable tackintosh-update-check.
     errors.append("package removal must disable the daily update-check timer")
 
 if errors:
-    print("\\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
+    print("\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
     sys.exit(1)
 print("Performance and update-check package lifecycle preserve timer intent.")

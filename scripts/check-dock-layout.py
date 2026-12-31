@@ -60,6 +60,8 @@ for token in (
 ):
     assert token in downloads_qml, f"Downloads applet missing {token}"
 assert "Folder.FolderModel" in downloads_qml
+for signal in ("onRowsInserted", "onRowsRemoved", "onRowsMoved", "onLayoutChanged", "onModelReset", "onDataChanged"):
+    assert signal in downloads_qml, f"Downloads icon does not refresh after {signal}"
 assert "org.kde.ark.desktop" not in downloads_qml
 
 # Applet metadata and package integration.

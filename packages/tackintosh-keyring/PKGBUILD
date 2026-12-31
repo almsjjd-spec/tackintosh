@@ -8,10 +8,12 @@ arch=('any')
 url="https://github.com/almsjjd-spec/tackintosh"
 license=('GPL-3.0-or-later')
 install=tackintosh-keyring.install
+source=('tackintosh.gpg' 'tackintosh-trusted')
+sha256sums=('SKIP' 'SKIP')
 
 package() {
-    local key="$startdir/tackintosh.gpg"
-    local trusted="$startdir/tackintosh-trusted"
+    local key="$srcdir/tackintosh.gpg"
+    local trusted="$srcdir/tackintosh-trusted"
     local key_fpr trusted_fpr
 
     [[ -s "$key" ]] || { error "tackintosh.gpg is missing or empty"; return 1; }

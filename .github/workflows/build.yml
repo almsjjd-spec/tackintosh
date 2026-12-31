@@ -12,6 +12,7 @@ on:
       - "launchpad/**"
       - "dockseparator/**"
       - "dockfinder/**"
+      - "dockdownloads/**"
       - "controlcenter/**"
       - "tackmenu/**"
       - "installer/**"

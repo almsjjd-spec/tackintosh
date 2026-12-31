@@ -114,6 +114,7 @@ save_to_cache() {
     f="${files[0]}"
     version="$(pacman -Qp "$f" | awk '{print $2}')"
     sha="$(sha256sum "$f" | awk '{print $1}')"
+    rm -f "$PKGCACHE/$name"-[0-9]*.pkg.tar.*
     cp "$f" "$PKGCACHE/"
     tmp="$CACHE_MANIFEST.tmp"
     if [ -f "$CACHE_MANIFEST" ]; then

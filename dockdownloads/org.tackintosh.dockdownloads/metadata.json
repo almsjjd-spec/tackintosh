@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "tackintosh"}],
+        "Category": "File Management",
+        "Description": "A macOS-style Downloads stack showing the most recently downloaded file",
+        "Icon": "folder-download",
+        "Id": "org.tackintosh.dockdownloads",
+        "License": "GPL-3.0-or-later",
+        "Name": "Downloads",
+        "Version": "1.0",
+        "Website": "https://github.com/almsjjd-spec/tackintosh"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

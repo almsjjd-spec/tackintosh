@@ -396,8 +396,13 @@ if (ready) {
     for (var t = taskWidgets.length - 1; t >= 0; --t) {
         taskWidgets[t].currentConfigGroup = ["General"];
         var launchers = taskWidgets[t].readConfig("launchers");
-        if (String(launchers).indexOf("org.kde.ark.desktop") >= 0) {
-            taskWidgets[t].remove();
+        if (launchers && launchers.length) {
+            var keptLaunchers = launchers.filter(function (launcher) {
+                return String(launcher).indexOf("org.kde.ark.desktop") < 0;
+            });
+            if (keptLaunchers.length !== launchers.length) {
+                taskWidgets[t].writeConfig("launchers", keptLaunchers);
+            }
         }
     }
 

@@ -41,7 +41,6 @@ case "${1:-}" in
         systemctl is-active "$SERVICE" 2>/dev/null || true
         if [[ -f "$LOG_FILE" ]]; then
             printf 'Log: %s\n' "$LOG_FILE"
-            du -h "$LOG_FILE" | awk '{print "Size: " $1}'
         else
             echo "No session log has been created yet."
         fi
@@ -60,6 +59,9 @@ case "${1:-}" in
         fi
         destination="${2:-$target_home/Desktop/tackintosh-iso-test-$(date +%Y%m%d-%H%M%S).log}"
         install -D -m 600 "$LOG_FILE" "$destination"
+        if [[ -n "$target_user" ]]; then
+            chown "$target_user:$(id -gn "$target_user")" "$destination"
+        fi
         sync "$destination" 2>/dev/null || true
         echo "ISO test log exported to: $destination"
         ;;

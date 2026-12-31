@@ -26,6 +26,8 @@ if not errors:
         "journalctl -b --no-pager -o short-iso",
         "journalctl -b -f -n 0 --no-pager -o short-iso",
         "tail -n 0 -F /var/log/pacman.log",
+        "/tmp/tackintosh-installer.log",
+        "/var/log/Calamares.log",
         "lspci -nnk",
         "lsusb",
         "tackintosh-iso-test-log {start|stop|status|export}",

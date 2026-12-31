@@ -12,11 +12,11 @@
 - Inspect the current branch, relevant files, and callers before editing.
 - Keep changes focused. Do not reformat unrelated files or replace working architecture just to make a change easier.
 - Do not commit secrets, private signing keys, credentials, personal data, generated ISO files, or build caches.
-- Do not publish packages or releases from a pull request. The update repository is published only by running the dedicated workflow by hand on `main`.
+- Do not publish packages or releases from a pull request. Every push to `main` automatically runs the testing-channel publisher after validation; stable promotion remains a deliberate manual action.
 - Preserve pinned GitHub Actions commit SHAs unless there is a deliberate, verified dependency update.
 - When changing package contents, inspect the corresponding `PKGBUILD`, install hooks, dependencies, package versioning logic, and update path.
 - Package versions for tackintosh packages are generated from Git history by the build scripts. Do not hard-code version bumps unless the package's versioning design changes intentionally.
-- Treat `scripts/prepare.sh` as the source for live-ISO profile setup. Plasma applets under `launchpad/`, `tackmenu/` and `controlcenter/` are copied into the image there and become part of the desktop package. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
+- Treat `scripts/prepare.sh` and its sourced `scripts/prepare.d/` modules as the live-ISO profile setup. Plasma applets under `launchpad/`, `tackmenu/`, `controlcenter/` and the dock folders are copied into the image there. The desktop package is derived from files it adds; changes can affect both the live image and installed-system updates.
 - Keep live-session/installer-only files out of `tackintosh-desktop` updates unless the packaging exclusions are deliberately changed and tested.
 
 ## Validation: what is enforced
@@ -30,11 +30,12 @@ The `Validate repository` workflow runs on relevant pull requests and pushes to 
 - YAML syntax for GitHub Actions workflow files.
 - Repository-local Markdown links.
 - `docs/CHANGELOG.md` parses with the Software Update app's own parser and is well-formed (dated versions, newest first, no empty releases).
+- Dock/Launchpad wiring, live-ISO logger installation and export, and the update package-signature guard have dedicated static regression checks.
 - namcap packaging findings are reported as advisory, not as a release gate.
 
 The `Build tackintosh ISO` workflow runs on relevant pull requests and manual dispatch. A successful build proves that the ISO build pipeline completed; it does **not** prove that installation, first boot, hardware support, settings migration, or desktop interactions work on real machines.
 
-The `Publish tackintosh updates to testing` workflow publishes the testing channel from `main`, and is started by hand. `Promote to stable` (also by hand) copies testing to stable without rebuilding. It is not a pull-request test and must not be made to publish unreviewed PR content.
+The `Publish tackintosh updates to testing` workflow runs automatically on every push to `main` and can also be started manually. `Promote to stable` is a separate manual action that copies the verified testing channel to stable without rebuilding. Neither workflow runs for pull requests.
 
 Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` are useful but are not a comprehensive regression test suite. Read their current behavior before claiming a check exists. The manual release test matrix is in `docs/RELEASE-TESTING.md`.
 
@@ -53,7 +54,7 @@ Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` a
 - Preserve user customizations during updates. Settings migrations must only replace values that still match known tackintosh defaults, and must retain the existing backup/recovery behavior.
 - Keep changes compatible with the Arch repositories and Plasma version targeted by the current build; verify current package names and APIs rather than relying on old assumptions.
 - For UI changes, inspect the actual QML, Plasma configuration, desktop files and packaging path. A build check cannot validate visual quality or interaction behavior.
-- For installer, boot, partitioning, systemd, pacman and signing changes, state what was and was not tested. Use disposable virtual machines for destructive installation tests.
+- For installer, boot, partitioning, systemd, pacman and signing changes, report completed validation and required manual release checks. Use disposable virtual machines for destructive installation tests.
 
 ## Before finishing a change
 
@@ -63,7 +64,7 @@ Existing build-time checks in `scripts/ci-build.sh` and `scripts/sign-repo.sh` a
 4. For ISO/profile changes, run the ISO build when practical.
 5. For behavior that cannot be tested in CI, list the required manual test instead of implying it passed.
 6. Update README, CONTRIBUTING, SECURITY or other documentation when implementation or guarantees change.
-7. Report changed files, commands actually run, results, and any remaining unverified behavior concisely.
+7. Report changed files, commands actually run, results, and remaining manual release checks concisely.
 
 ---
 name: ponytail

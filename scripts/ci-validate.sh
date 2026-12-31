@@ -70,6 +70,7 @@ check "Changelog format (What's New in Software Update)" python scripts/check-ch
 check "Dock and Launchpad integration wiring" python scripts/check-dock-layout.py
 
 check "Live ISO diagnostic logger wiring" python scripts/check-iso-test-logger.py
+check "Update package-signature enforcement" python scripts/check-update-signature-guard.py
 
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"

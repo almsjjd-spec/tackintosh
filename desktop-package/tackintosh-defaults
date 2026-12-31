@@ -361,6 +361,58 @@ if (topPanel) {
         return False
 
 
+
+def ensure_dock_utilities():
+    """Once per account: add the divider, Finder and Trash to an existing dock without rebuilding it."""
+    marker = os.path.join(STATE, "dock-utilities")
+    if os.path.exists(marker):
+        return True
+    script = r'''
+var dock = null;
+var all = panels();
+for (var i = 0; i < all.length; ++i) {
+    if (all[i].widgets("org.kde.plasma.icontasks").length > 0) {
+        dock = all[i];
+        break;
+    }
+}
+// Do not record completion until Plasma can see every applet and the dock exists.
+// Otherwise a first-login race would permanently skip the migration.
+var required = ["org.tackintosh.dockseparator", "org.tackintosh.dockfinder", "org.kde.plasma.trash"];
+var ready = dock !== null && typeof knownWidgetTypes !== "undefined";
+if (ready) {
+    for (var j = 0; j < required.length; ++j) {
+        if (knownWidgetTypes.indexOf(required[j]) < 0) {
+            ready = false;
+            break;
+        }
+    }
+}
+if (ready) {
+    if (dock.widgets(required[0]).length === 0) dock.addWidget(required[0]);
+    if (dock.widgets(required[1]).length === 0) dock.addWidget(required[1]);
+    if (dock.widgets(required[2]).length === 0) dock.addWidget(required[2]);
+    ready = dock.widgets(required[0]).length > 0
+        && dock.widgets(required[1]).length > 0
+        && dock.widgets(required[2]).length > 0;
+}
+ready ? "TACKINTOSH_DOCK_UTILITIES_READY" : "TACKINTOSH_DOCK_UTILITIES_PENDING";
+'''
+    try:
+        result = subprocess.run(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+             "org.kde.PlasmaShell.evaluateScript", script],
+            capture_output=True, text=True, timeout=30)
+        ok = (result.returncode == 0
+              and "TACKINTOSH_DOCK_UTILITIES_READY" in result.stdout
+              and "error" not in (result.stdout + result.stderr).lower())
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if ok:  # remembered, so a user who later removes one of these is not overruled
+        os.makedirs(STATE, exist_ok=True)
+        open(marker, "w").close()
+    return ok
+
 def apply_scale(scale):
     try:
         out = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=20).stdout
@@ -500,11 +552,14 @@ def main():
         # Migrate after Plasma is ready, but only when defaults changed or a core applet is missing.
         appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
         applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
+        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities"))
         defaults_changed = bool(new_version() and new_version() != applied_version())
-        if not defaults_changed and not applet_missing:
+        if not defaults_changed and not applet_missing and not dock_pending:
             return 0
         time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel
         ensure_control_center()  # adds it if missing and keeps it just before the clock
+        if dock_pending:
+            ensure_dock_utilities()
         if not defaults_changed:
             return 0
     items = find_changes()

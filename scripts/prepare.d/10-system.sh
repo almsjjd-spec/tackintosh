@@ -50,6 +50,7 @@ EOF2
     done
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-logo.svg"
     install -Dm644 "$ASSETS/tackintosh-launchpad.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-launchpad.svg"
+    install -Dm644 "$ASSETS/tackintosh-finder.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-finder.svg"
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/tackintosh/tackintosh-logo.svg"
     if command -v magick >/dev/null 2>&1; then
         magick "$ASSETS/tackintosh-logo.svg" -background none -resize 256x256 "$AIR/usr/share/tackintosh/tackintosh-logo.png"

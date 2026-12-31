@@ -23,7 +23,6 @@ Item {
         if (dnd.inhibited) {
             settings.notificationsInhibitedUntil = undefined;
             if (typeof settings.revokeApplicationInhibitions === "function") settings.revokeApplicationInhibitions();
-            settings.screensMirrored = false;
         } else {
             const until = new Date();
             until.setFullYear(until.getFullYear() + 1);

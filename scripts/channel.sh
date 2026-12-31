@@ -45,13 +45,14 @@ load() {
 save() {
     # One commit without history, so old packages don't pile up in the repository.
     local index tree commit
-    index="$(mktemp -u)"
+    index="$(mktemp)"
+    trap 'rm -f "$index"' EXIT
+    GIT_INDEX_FILE="$index" git -C "$ROOT" read-tree --empty
     GIT_INDEX_FILE="$index" git -C "$ROOT" --work-tree="$(cd "$DIR" && pwd)" add -f -A
     tree="$(GIT_INDEX_FILE="$index" git -C "$ROOT" write-tree)"
     commit="$(git -C "$ROOT" -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
         commit-tree "$tree" -m "Published package channels")"
     git -C "$ROOT" push -qf origin "$commit:refs/heads/$BRANCH"
-    rm -f "$index"
 }
 
 case "${1:-}" in load) load ;; save) save ;; *) die "unknown command: ${1:-}" ;; esac

@@ -68,4 +68,4 @@ CI validates source structure and builds the ISO. It does not replace the follow
 
 ## Release decision
 
-A release candidate is not fully validated merely because the ISO workflow is green. Record failures and known limitations in the release notes. If a test was not performed, mark it **not tested** rather than assuming it passed.
+A release candidate is not fully validated merely because the ISO workflow is green. Record the actual result of each manual check, along with failures and known limitations, in the release notes.

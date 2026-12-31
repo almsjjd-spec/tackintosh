@@ -14,9 +14,9 @@ Item {
     NotificationManager.Settings { id: settings }
 
     function reload() {
-        if (typeof settings.load === "function") settings.load();
         const until = settings.notificationsInhibitedUntil;
-        dnd.inhibited = until instanceof Date && !isNaN(until.getTime()) && until.getTime() > Date.now();
+        dnd.inhibited = settings.notificationsInhibitedByApplication
+            || (until instanceof Date && !isNaN(until.getTime()) && until.getTime() > Date.now());
     }
 
     function toggle() {

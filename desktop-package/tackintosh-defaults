@@ -333,31 +333,44 @@ def ensure_dock_utilities():
     if os.path.exists(marker):
         return True
     script = r'''
-var dock = null, haveTrash = false;
+var dock = null;
 var all = panels();
 for (var i = 0; i < all.length; ++i) {
-    if (!dock && all[i].widgets("org.kde.plasma.icontasks").length > 0)
+    if (all[i].widgets("org.kde.plasma.icontasks").length > 0) {
         dock = all[i];
-    if (all[i].widgets("org.kde.plasma.trash").length > 0)
-        haveTrash = true;
-}
-function known(t) { return typeof knownWidgetTypes === "undefined" || knownWidgetTypes.indexOf(t) >= 0; }
-if (dock) {
-    if (dock.widgets("org.tackintosh.dockfinder").length === 0 && known("org.tackintosh.dockfinder")) {
-        if (dock.widgets("org.tackintosh.dockseparator").length === 0 && known("org.tackintosh.dockseparator"))
-            dock.addWidget("org.tackintosh.dockseparator");
-        dock.addWidget("org.tackintosh.dockfinder");
+        break;
     }
-    if (!haveTrash && known("org.kde.plasma.trash"))
-        dock.addWidget("org.kde.plasma.trash");
 }
+// Do not record completion until Plasma can see every applet and the dock exists.
+// Otherwise a first-login race would permanently skip the migration.
+var required = ["org.tackintosh.dockseparator", "org.tackintosh.dockfinder", "org.kde.plasma.trash"];
+var ready = dock !== null && typeof knownWidgetTypes !== "undefined";
+if (ready) {
+    for (var j = 0; j < required.length; ++j) {
+        if (knownWidgetTypes.indexOf(required[j]) < 0) {
+            ready = false;
+            break;
+        }
+    }
+}
+if (ready) {
+    if (dock.widgets(required[0]).length === 0) dock.addWidget(required[0]);
+    if (dock.widgets(required[1]).length === 0) dock.addWidget(required[1]);
+    if (dock.widgets(required[2]).length === 0) dock.addWidget(required[2]);
+    ready = dock.widgets(required[0]).length > 0
+        && dock.widgets(required[1]).length > 0
+        && dock.widgets(required[2]).length > 0;
+}
+ready ? "TACKINTOSH_DOCK_UTILITIES_READY" : "TACKINTOSH_DOCK_UTILITIES_PENDING";
 '''
     try:
         result = subprocess.run(
             ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
              "org.kde.PlasmaShell.evaluateScript", script],
             capture_output=True, text=True, timeout=30)
-        ok = result.returncode == 0 and "error" not in (result.stdout + result.stderr).lower()
+        ok = (result.returncode == 0
+              and "TACKINTOSH_DOCK_UTILITIES_READY" in result.stdout
+              and "error" not in (result.stdout + result.stderr).lower())
     except (OSError, subprocess.SubprocessError):
         return False
     if ok:  # remembered, so a user who later removes one of these is not overruled

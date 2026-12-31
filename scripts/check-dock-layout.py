@@ -39,7 +39,9 @@ assert "grid.currentItem" in finder_qml
 assert "recentFiles.run(index)" in finder_qml
 assert "This section is empty" in finder_qml
 assert 'dock.addWidget("org.kde.plasma.trash")' in layout
-assert layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
+assert layout.index('dock.addWidget("org.tackintosh.dockfinder")') < layout.index('dock.addWidget("org.tackintosh.dockseparator")') < layout.index('dock.addWidget("org.kde.plasma.trash")')
+assert 'applications:org.kde.ark.desktop' in layout
+assert "dock.height = 76" in layout
 assert 'action.text = "Pin to Dock"' in tile
 launchpad_window = Path("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml").read_text()
 assert "dockDropActive" in launchpad_window

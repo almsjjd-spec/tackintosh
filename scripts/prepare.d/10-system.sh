@@ -191,7 +191,7 @@ step_packages() {
     if pacman -Si kdeplasma-addons >/dev/null 2>&1; then
         echo "kdeplasma-addons" >> "$PROFILE/packages.x86_64"
         LAUNCHER="org.kde.plasma.kickerdash"
-        log "Using the full-screen Application Dashboard as the launcher"
+        log "Application Dashboard available as the fallback launcher"
     else
         warn "kdeplasma-addons not found - using the standard start menu instead"
     fi

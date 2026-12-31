@@ -415,6 +415,32 @@ if (ready) {
     }
     for (var a = 0; a < managed.length; ++a) dock.addWidget(managed[a]);
 
+    // Place Finder immediately before Launchpad, then keep Downloads and Trash
+    // immediately after the existing browser/task-manager group.
+    var finder = dock.widgets("org.tackintosh.dockfinder")[0];
+    var divider = dock.widgets("org.tackintosh.dockseparator")[0];
+    var downloads = dock.widgets("org.tackintosh.dockdownloads")[0];
+    var trash = dock.widgets("org.kde.plasma.trash")[0];
+    var launchpad = null;
+    var widgets = dock.widgets();
+    for (var w = 0; w < widgets.length; ++w) {
+        if (widgets[w].type === "org.tackintosh.launchpad"
+            || widgets[w].type === "org.kde.plasma.kickerdash"
+            || widgets[w].type === "org.kde.plasma.kickoff") {
+            launchpad = widgets[w];
+            break;
+        }
+    }
+    var taskWidgetsAfter = dock.widgets("org.kde.plasma.icontasks");
+    var mainTasks = taskWidgetsAfter.length > 0 ? taskWidgetsAfter[0] : null;
+    if (finder && launchpad) finder.index = launchpad.index;
+    else if (finder && mainTasks) finder.index = mainTasks.index;
+    if (mainTasks && divider && downloads && trash) {
+        divider.index = mainTasks.index + 1;
+        downloads.index = divider.index + 1;
+        trash.index = downloads.index + 1;
+    }
+
     ready = true;
     for (var k = 0; k < managed.length; ++k) {
         if (dock.widgets(managed[k]).length !== 1) {

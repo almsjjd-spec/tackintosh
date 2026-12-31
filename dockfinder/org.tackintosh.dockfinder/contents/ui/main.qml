@@ -53,7 +53,7 @@ PlasmoidItem {
             if (source === "xdg-user-dir DOWNLOAD") {
                 const path = String(data["stdout"] ?? "").trim();
                 if (path.length > 0) {
-                    root.downloadsUrl = "file://" + encodeURI(path);
+                    root.downloadsUrl = "file://" + encodeURIComponent(path).replace(/%2F/g, "/");
                     if (root.activeSection === "downloads") {
                         recentFiles.url = root.downloadsUrl;
                     }
@@ -206,7 +206,11 @@ PlasmoidItem {
                         adapterIconSize: 128
                         adapterVisibleArea: Qt.rect(grid.contentX, grid.contentY,
                                                      grid.contentWidth, grid.contentHeight)
-                        Component.onCompleted: recentFiles.viewAdapter = previewAdapter
+                        Component.onCompleted: {
+                            grid.movementStarted.connect(previewAdapter.viewScrolled);
+                            Kirigami.Theme.colorsChanged.connect(previewAdapter.adapterPaletteChanged);
+                            recentFiles.viewAdapter = previewAdapter;
+                        }
                     }
 
                     delegate: MouseArea {

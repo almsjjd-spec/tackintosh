@@ -49,6 +49,7 @@ if command -v shellcheck >/dev/null 2>&1; then
         set -e
         mapfile -d "" files < <(find scripts -type f -name "*.sh" -print0)
         (("${#files[@]}" == 0)) || shellcheck --severity=error "${files[@]}"
+        shellcheck --severity=error assets/tackintosh-iso-test-log
     '
 else
     echo "::warning::ShellCheck is unavailable; Bash syntax validation still ran"

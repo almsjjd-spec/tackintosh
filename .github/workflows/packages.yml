@@ -36,24 +36,42 @@ jobs:
           LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/repo
         run: bash scripts/channel.sh load state
 
-      - name: Mission Center - reuse the published copy if the AUR version hasn't changed
+      - name: Mission Center - detect the latest AUR revision and reuse only an exact version
         id: mc
         run: |
+          set -euo pipefail
           mkdir -p repo-out
-          source scripts/pins.env
+          commit="$(git ls-remote https://aur.archlinux.org/mission-center.git HEAD | awk 'NR == 1 { print $1 }')"
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve a valid Mission Center AUR HEAD"
+            exit 1
+          fi
           tmp="$(mktemp -d)"
-          ver=""
-          if git clone -q https://aur.archlinux.org/mission-center.git "$tmp" \
-              && git -C "$tmp" checkout -q --detach "$MISSION_CENTER_COMMIT"; then
-            ver="$(awk '$1 == "pkgver" { v = $3 } $1 == "pkgrel" { r = $3 } END { if (v && r) print v "-" r }' "$tmp/.SRCINFO")"
+          git init -q "$tmp"
+          git -C "$tmp" remote add origin https://aur.archlinux.org/mission-center.git
+          git -C "$tmp" fetch -q --depth=1 origin "$commit"
+          git -C "$tmp" checkout -q --detach FETCH_HEAD
+          checked_out="$(git -C "$tmp" rev-parse HEAD)"
+          if [ "$checked_out" != "$commit" ]; then
+            echo "::error::Mission Center checkout does not match the resolved AUR revision"
+            exit 1
+          fi
+          ver="$(awk '$1 == "pkgver" { v = $3 } $1 == "pkgrel" { r = $3 } END { if (v && r) print v "-" r }' "$tmp/.SRCINFO")"
+          if [[ ! "$ver" =~ ^[A-Za-z0-9.+_:-]+$ ]]; then
+            echo "::error::Could not read a valid Mission Center version from AUR .SRCINFO"
+            exit 1
           fi
           file="mission-center-$ver-x86_64.pkg.tar.zst"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
           found="$(ls state/testing/"$file" state/repo/"$file" 2>/dev/null | head -n1 || true)"
-          if [ -n "$ver" ] && [ -n "$found" ]; then
+          if [ -n "$found" ]; then
             cp "$found" repo-out/
             echo "build=0" >> "$GITHUB_OUTPUT"
+            echo "Mission Center $ver already exists; reusing the published archive."
           else
             echo "build=1" >> "$GITHUB_OUTPUT"
+            echo "Mission Center AUR has a new package version: $ver ($commit)."
           fi
 
       - name: Build package archives (without signing credentials)
@@ -63,6 +81,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             -v "$GITHUB_WORKSPACE/repo-out:/repo-out" \
             -e BUILD_MC="${{ steps.mc.outputs.build }}" \
+            -e MISSION_CENTER_COMMIT="${{ steps.mc.outputs.commit }}" \
             archlinux:latest bash -c '
               set -e
               pacman-key --init >/dev/null; pacman-key --populate archlinux >/dev/null

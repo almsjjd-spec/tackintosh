@@ -26,3 +26,16 @@ step_dock_finder() {
     cp -a "$SRC/." "$DST/"
 }
 
+
+# ---------------------------------------------------------------- Downloads dock stack
+step_dock_downloads() {
+    local SRC="$REPO/dockdownloads/org.tackintosh.dockdownloads"
+    if [ ! -f "$SRC/metadata.json" ] || [ ! -f "$SRC/contents/ui/main.qml" ]; then
+        warn "Downloads stack source is incomplete - skipping it"
+        return 0
+    fi
+    log "Adding the macOS-style Downloads dock stack"
+    local DST="$AIR/usr/share/plasma/plasmoids/org.tackintosh.dockdownloads"
+    mkdir -p "$DST"
+    cp -a "$SRC/." "$DST/"
+}

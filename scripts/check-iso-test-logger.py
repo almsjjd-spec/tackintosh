@@ -46,8 +46,8 @@ if not errors:
             errors.append(f"systemd service is missing expected setting: {token}")
 
     for token in (
-        "assets/tackintosh-iso-test-log",
-        "assets/tackintosh-iso-test-log.service",
+        "$ASSETS/tackintosh-iso-test-log",
+        "$ASSETS/tackintosh-iso-test-log.service",
         "multi-user.target.wants/tackintosh-iso-test-log.service",
     ):
         if token not in prepare_text:

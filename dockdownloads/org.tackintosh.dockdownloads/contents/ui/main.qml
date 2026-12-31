@@ -52,6 +52,9 @@ PlasmoidItem {
     Connections {
         target: downloadsModel
         function onRowsInserted() { Qt.callLater(root.refreshLatestIcon); }
+        function onRowsRemoved() { Qt.callLater(root.refreshLatestIcon); }
+        function onRowsMoved() { Qt.callLater(root.refreshLatestIcon); }
+        function onLayoutChanged() { Qt.callLater(root.refreshLatestIcon); }
         function onModelReset() { Qt.callLater(root.refreshLatestIcon); }
         function onDataChanged() { Qt.callLater(root.refreshLatestIcon); }
     }

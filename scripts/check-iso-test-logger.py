@@ -37,6 +37,7 @@ if not errors:
     for token in (
         "ExecStart=/usr/local/bin/tackintosh-iso-test-log daemon",
         "Restart=on-failure",
+        "ConditionPathExists=/run/archiso",
         "WantedBy=multi-user.target",
     ):
         if token not in unit_text:

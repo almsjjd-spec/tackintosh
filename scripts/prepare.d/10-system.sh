@@ -6,7 +6,7 @@ step_branding() {
     log "Branding the profile"
     sed -i -E \
         -e 's|^iso_name=.*|iso_name="tackintosh"|' \
-        -e 's|^iso_label=.*|iso_label="TACKINTOSH_$(date +%Y%m)"|' \
+        -e 's|^iso_label=.*|iso_label="TACK_$(date +%Y%m)"|' \
         -e 's|^iso_publisher=.*|iso_publisher="tackintosh"|' \
         -e 's|^iso_application=.*|iso_application="tackintosh live USB"|' \
         "$PROFILE/profiledef.sh"

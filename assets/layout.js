@@ -93,6 +93,11 @@ safe(function () { dock.opacity = "@PANEL_OPACITY@"; });
 safe(function () { dock.minimumLength = 320; });
 safe(function () { dock.maximumLength = 900; });
 
+// Finder is the first icon, followed by Launchpad and the browser.
+if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
+    dock.addWidget("org.tackintosh.dockfinder");
+}
+
 if (TACKMENU !== LAUNCHER) {
     var launchpad = dock.addWidget(LAUNCHER);
     safe(function () {
@@ -123,12 +128,7 @@ safe(function () {
     tasks.writeConfig("showOnlyCurrentScreen", false);
     tasks.writeConfig("wheelEnabled", false);
     tasks.writeConfig("launchers", [
-        "applications:org.kde.dolphin.desktop",
-        "applications:firefox.desktop",
-        "applications:org.kde.konsole.desktop",
-        "applications:geany.desktop",
-        "applications:org.kde.gwenview.desktop",
-        "applications:systemsettings.desktop"
+        "applications:firefox.desktop"
     ]);
 });
 
@@ -142,11 +142,19 @@ if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
     dock.addWidget("org.tackintosh.dockseparator");
 }
 
-// One Finder-style entry keeps recent items and Downloads together, rather than
-// cluttering the dock with three separate folder icons.
-if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
-    dock.addWidget("org.tackintosh.dockfinder");
-}
+// Archive Manager sits on the utility side of the divider.
+var utilities = dock.addWidget("org.kde.plasma.icontasks");
+safe(function () {
+    utilities.currentConfigGroup = ["General"];
+    utilities.writeConfig("launchers", ["applications:org.kde.ark.desktop"]);
+    utilities.writeConfig("sortingStrategy", 1);
+    utilities.writeConfig("launchInPlace", true);
+    utilities.writeConfig("separateLaunchers", false);
+    utilities.writeConfig("showToolTips", true);
+    utilities.writeConfig("showOnlyCurrentDesktop", false);
+    utilities.writeConfig("showOnlyCurrentActivity", false);
+    utilities.writeConfig("showOnlyCurrentScreen", false);
+});
 
 // Trash stays a native Plasma applet so its full/empty state and empty-trash
 // confirmation follow KDE's file-management behavior.

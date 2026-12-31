@@ -40,7 +40,7 @@ HOW TO EDIT (this comment is not shown to users)
 ### Added
 - **Dock:** right-click an app in Launchpad and pin it to the Dock. The existing Plasma task manager handles pinned launchers, running apps, drag reordering, app context menus and hover previews.
 - **Launchpad:** drag an app to the bottom-edge **Add to Dock** shelf to pin it. The shelf appears with an animation while the grid lifts and neighboring tiles slide aside.
-- **Finder:** one folder icon in the Dock opens an inline browser for Recent Files, Recent Folders and Downloads, with file thumbnails and a larger preview for the selected item.
+- **Finder:** an original blue Finder-style icon opens an inline browser for Recent Files, Recent Folders and Downloads, with file thumbnails and a larger preview for the selected item.
 - **Dock layout:** the compact floating dock places Finder first, then Launchpad and the browser; a visible tackintosh divider separates the app side from the Downloads stack and Trash. The Downloads icon shows the newest file in the Downloads folder and opens a file stack; it is not an Archive Manager launcher. Existing installations receive the managed dock utilities through a one-time migration.
 - **Dock reliability:** the existing-dock migration waits until Plasma has registered Finder, divider, Downloads and Trash, removes the obsolete Ark-only launcher, and confirms the managed applets were added before recording completion. Finder safely encodes Downloads paths containing special characters. The Downloads stack sorts by modification date, newest first, and updates its dock icon as the folder changes.
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that

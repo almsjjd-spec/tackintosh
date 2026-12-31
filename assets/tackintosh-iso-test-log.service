@@ -2,6 +2,7 @@
 Description=Continuous tackintosh live-ISO diagnostic log
 Documentation=https://github.com/almsjjd-spec/tackintosh
 After=systemd-journald.service
+ConditionPathExists=/run/archiso
 Wants=systemd-journald.service
 
 [Service]

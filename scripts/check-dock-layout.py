@@ -15,6 +15,7 @@ tile = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadTile.qml")
 launchpad_window = read("launchpad/org.tackintosh.launchpad/contents/ui/LaunchpadWindow.qml")
 finder_qml = read("dockfinder/org.tackintosh.dockfinder/contents/ui/main.qml")
 divider_qml = read("dockseparator/org.tackintosh.dockseparator/contents/ui/main.qml")
+dnd_qml = read("controlcenter/org.tackintosh.controlcenter/contents/ui/DndSettings.qml")
 finder_icon = read("assets/tackintosh-finder.svg")
 downloads_qml = read("dockdownloads/org.tackintosh.dockdownloads/contents/ui/main.qml")
 finder_meta = json.loads(read("dockfinder/org.tackintosh.dockfinder/metadata.json"))
@@ -87,6 +88,9 @@ assert 'install -Dm644 "$ASSETS/tackintosh-finder.svg"' in system_prepare
 assert '"Icon": "tackintosh-finder"' in read("dockfinder/org.tackintosh.dockfinder/metadata.json")
 assert "tackintosh-finder" in finder_qml and "<svg" in finder_icon
 assert "taskWidgets[t].remove()" not in defaults, "migration must preserve the Icons-Only Task Manager"
+for token in ("settings.notificationsInhibitedByApplication", "settings.notificationsInhibitedUntil",
+              "settings.screensMirrored = false", "onNotificationsInhibitedByApplicationChanged"):
+    assert token in dnd_qml, f"Focus state handling missing {token}"
 version_inputs = package.split('git -C "$REPO" rev-list --count HEAD --', 1)[1].split("2>/dev/null", 1)[0]
 for name in ("dockfinder", "dockseparator", "dockdownloads"):
     assert name in version_inputs, f"{name} missing from package version inputs"

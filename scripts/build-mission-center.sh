@@ -7,9 +7,10 @@ set -euo pipefail
 OUT="${1:?usage: build-mission-center.sh <local-repo-dir>}"
 H=/home/builder
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REQUESTED_MISSION_CENTER_COMMIT="${MISSION_CENTER_COMMIT:-}"
 source "$SCRIPT_DIR/pins.env"
 # The publisher supplies the current AUR HEAD. ISO builds can still use the reviewed pin.
-MISSION_CENTER_COMMIT="${MISSION_CENTER_COMMIT:-$MISSION_CENTER_COMMIT}"
+MISSION_CENTER_COMMIT="${REQUESTED_MISSION_CENTER_COMMIT:-$MISSION_CENTER_COMMIT}"
 if [[ ! "$MISSION_CENTER_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
     echo "ERROR: MISSION_CENTER_COMMIT must be a 40-character AUR commit" >&2
     exit 1

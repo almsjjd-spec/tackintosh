@@ -63,6 +63,12 @@ assert "Kirigami.Theme.textColor" in divider_qml
 
 assert "file://" in finder_qml and "encodeURI(path)" in finder_qml
 assert "def ensure_dock_utilities" in defaults and "ensure_dock_utilities()" in defaults
+assert 'typeof knownWidgetTypes !== "undefined"' in defaults
+assert '"TACKINTOSH_DOCK_UTILITIES_READY"' in defaults
+assert '"TACKINTOSH_DOCK_UTILITIES_PENDING"' in defaults
+assert 'dock.widgets(required[0]).length > 0' in defaults
+assert 'dock.widgets(required[1]).length > 0' in defaults
+assert 'dock.widgets(required[2]).length > 0' in defaults
 assert finder_metadata["KPlugin"]["License"] == metadata["KPlugin"]["License"] == "GPL-3.0-or-later"
 assert "launchpadSurface.height * 0.2" in launchpad_window
 

@@ -38,6 +38,11 @@ HOW TO EDIT (this comment is not shown to users)
 - Software Update now stops without installing anything if package signature checking cannot be turned on.
 
 ### Added
+- **Dock:** right-click an app in Launchpad and pin it to the Dock. The existing Plasma task manager handles pinned launchers, running apps, drag reordering, app context menus and hover previews.
+- **Launchpad:** drag an app to the bottom-edge **Add to Dock** shelf to pin it. The shelf appears with an animation while the grid lifts and neighboring tiles slide aside.
+- **Finder:** one folder icon in the Dock opens an inline browser for Recent Files, Recent Folders and Downloads, with file thumbnails and a larger preview for the selected item.
+- **Dock layout:** the compact floating dock places Finder first, then Launchpad and the browser; a visible tackintosh divider separates them from Archive Manager and Trash. The divider remains available as a reusable widget. Existing installations receive the dock utilities through a one-time, non-destructive migration.
+- **Dock reliability:** the existing-dock migration now waits until Plasma has registered the Finder, divider and Trash applets and confirms they were added before recording completion. Finder refreshes its thumbnail adapter on scrolling/theme changes and safely encodes Downloads paths containing special characters.
 - **What's New** in Software Update: see what has changed in tackintosh, including changes that
   arrive as ordinary updates. It also works offline with the last copy it downloaded.
 - **Control Center:** a core part of the tackintosh desktop, in the top panel. New installations include it by default; existing installations receive it automatically after the desktop update without resetting their panel.

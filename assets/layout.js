@@ -92,7 +92,7 @@ safe(function () {
 // ---- dock ----
 var dock = new Panel();
 dock.location = "bottom";
-dock.height = 64;
+dock.height = 76;
 safe(function () { dock.alignment = "center"; });
 safe(function () { dock.lengthMode = "fit"; });
 safe(function () { dock.floating = true; });
@@ -102,7 +102,12 @@ safe(function () { dock.hiding = "dodgewindows"; });
 safe(function () { dock.opacity = "@PANEL_OPACITY@"; });
 // fallback bounds in case "fit" is not available on this Plasma version
 safe(function () { dock.minimumLength = 320; });
-safe(function () { dock.maximumLength = 900; });
+safe(function () { dock.maximumLength = 760; });
+
+// Finder is the first icon, followed by Launchpad and the browser.
+if (knownWidgetTypes.includes("org.tackintosh.dockfinder")) {
+    dock.addWidget("org.tackintosh.dockfinder");
+}
 
 if (TACKMENU !== LAUNCHER) {
     var launchpad = dock.addWidget(LAUNCHER);
@@ -123,12 +128,47 @@ if (TACKMENU !== LAUNCHER) {
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 safe(function () {
     tasks.currentConfigGroup = ["General"];
+    // Keep the order the user chooses and let a running window occupy its
+    // pinned launcher's position, instead of sorting icons alphabetically.
+    tasks.writeConfig("sortingStrategy", 1); // TaskManager::TasksModel::SortManual
+    tasks.writeConfig("launchInPlace", true);
+    tasks.writeConfig("separateLaunchers", false);
+    tasks.writeConfig("showToolTips", true); // Includes the small window previews.
+    tasks.writeConfig("showOnlyCurrentDesktop", false);
+    tasks.writeConfig("showOnlyCurrentActivity", false);
+    tasks.writeConfig("showOnlyCurrentScreen", false);
+    tasks.writeConfig("wheelEnabled", false);
     tasks.writeConfig("launchers", [
-        "applications:org.kde.dolphin.desktop",
-        "applications:firefox.desktop",
-        "applications:org.kde.konsole.desktop",
-        "applications:geany.desktop",
-        "applications:org.kde.gwenview.desktop",
-        "applications:systemsettings.desktop"
+        "applications:firefox.desktop"
     ]);
 });
+
+// The Icons-Only Task Manager already supplies the real dock behavior: launchers,
+// running-window grouping, drag reordering, context actions and hover previews.
+// Keep those interactions native instead of maintaining a second, competing app model.
+//
+// A real divider (not an invisible panel spacer) separates app launchers from
+// file utilities. The widget is reusable, so users can add more dividers later.
+if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
+    dock.addWidget("org.tackintosh.dockseparator");
+}
+
+// Archive Manager sits on the utility side of the divider.
+var utilities = dock.addWidget("org.kde.plasma.icontasks");
+safe(function () {
+    utilities.currentConfigGroup = ["General"];
+    utilities.writeConfig("launchers", ["applications:org.kde.ark.desktop"]);
+    utilities.writeConfig("sortingStrategy", 1);
+    utilities.writeConfig("launchInPlace", true);
+    utilities.writeConfig("separateLaunchers", false);
+    utilities.writeConfig("showToolTips", true);
+    utilities.writeConfig("showOnlyCurrentDesktop", false);
+    utilities.writeConfig("showOnlyCurrentActivity", false);
+    utilities.writeConfig("showOnlyCurrentScreen", false);
+});
+
+// Trash stays a native Plasma applet so its full/empty state and empty-trash
+// confirmation follow KDE's file-management behavior.
+if (knownWidgetTypes.includes("org.kde.plasma.trash")) {
+    dock.addWidget("org.kde.plasma.trash");
+}

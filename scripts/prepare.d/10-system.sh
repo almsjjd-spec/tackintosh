@@ -147,6 +147,7 @@ step_packages() {
     local PKGS=(
         # desktop
         plasma-desktop sddm sddm-kcm kscreen powerdevil plasma-nm plasma-pa bluedevil bluez bluez-utils
+        kio-extras
         kde-gtk-config breeze-gtk xdg-desktop-portal-kde appmenu-gtk-module qt6-wayland qt6-tools
         # apps
         dolphin konsole geany ark gwenview spectacle firefox

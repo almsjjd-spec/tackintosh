@@ -62,6 +62,13 @@ EOF2
     install -Dm755 "$ASSETS/tackintosh-brand-icons.sh" "$AIR/usr/local/bin/tackintosh-brand-icons"
     install -Dm644 "$ASSETS/tackintosh-brand-icons.hook" "$AIR/etc/pacman.d/hooks/54-tackintosh-brand-icons.hook"
 
+    # Start a continuous diagnostic log automatically in the live ISO session.
+    install -Dm755 "$ASSETS/tackintosh-iso-test-log" "$AIR/usr/local/bin/tackintosh-iso-test-log"
+    install -Dm644 "$ASSETS/tackintosh-iso-test-log.service" "$AIR/usr/lib/systemd/system/tackintosh-iso-test-log.service"
+    mkdir -p "$AIR/etc/systemd/system/multi-user.target.wants"
+    ln -sfn /usr/lib/systemd/system/tackintosh-iso-test-log.service \
+        "$AIR/etc/systemd/system/multi-user.target.wants/tackintosh-iso-test-log.service"
+
     mkdir -p "$AIR/etc"
     echo "tackintosh" > "$AIR/etc/hostname"
     cat > "$AIR/etc/os-release" <<'EOF'

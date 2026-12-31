@@ -581,7 +581,7 @@ def main():
         appletsrc = os.path.join(HOME, ".config/plasma-org.kde.plasma.desktop-appletsrc")
         applet_missing = "org.tackintosh.controlcenter" not in (read_text(appletsrc) or "")
         defaults_changed = bool(new_version() and new_version() != applied_version())
-        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities"))
+        dock_pending = not os.path.exists(os.path.join(STATE, "dock-utilities-v2"))
         if not defaults_changed and not applet_missing and not dock_pending:
             return 0
         time.sleep(8)  # let Plasma finish loading before applying settings or editing its panel

@@ -6,7 +6,11 @@ set -euo pipefail
 
 OUT="${1:?usage: build-mission-center.sh <local-repo-dir>}"
 H=/home/builder
-source "$(dirname "${BASH_SOURCE[0]}")/pins.env"
+MISSION_CENTER_COMMIT="${MISSION_CENTER_COMMIT:-}"
+if [[ ! "$MISSION_CENTER_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: MISSION_CENTER_COMMIT must be the resolved 40-character AUR commit" >&2
+    exit 1
+fi
 
 pacman -S --noconfirm --needed base-devel git sudo
 id builder >/dev/null 2>&1 || useradd -m builder

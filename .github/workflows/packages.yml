@@ -51,6 +51,11 @@ jobs:
           git -C "$tmp" remote add origin https://aur.archlinux.org/mission-center.git
           git -C "$tmp" fetch -q --depth=1 origin "$commit"
           git -C "$tmp" checkout -q --detach FETCH_HEAD
+          checked_out="$(git -C "$tmp" rev-parse HEAD)"
+          if [ "$checked_out" != "$commit" ]; then
+            echo "::error::Mission Center checkout does not match the resolved AUR revision"
+            exit 1
+          fi
           ver="$(awk '$1 == "pkgver" { v = $3 } $1 == "pkgrel" { r = $3 } END { if (v && r) print v "-" r }' "$tmp/.SRCINFO")"
           if [[ ! "$ver" =~ ^[A-Za-z0-9.+_:-]+$ ]]; then
             echo "::error::Could not read a valid Mission Center version from AUR .SRCINFO"

@@ -71,6 +71,7 @@ check "Dock and Launchpad integration wiring" python scripts/check-dock-layout.p
 
 check "Live ISO diagnostic logger wiring" python scripts/check-iso-test-logger.py
 check "Update package-signature enforcement" python scripts/check-update-signature-guard.py
+check "Performance package lifecycle behavior" python scripts/check-performance-install.py
 
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"

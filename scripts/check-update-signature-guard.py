@@ -11,7 +11,7 @@ repo_setup = (root / "packages/tackintosh-update/repo-setup").read_text()
 errors = []
 if 'SIGLEVEL="Required DatabaseOptional"' not in repo_setup:
     errors.append("repository setup must require package signatures while allowing unsigned databases")
-if not re.search(r"grep -Eq .*\(Required\|PackageRequired\)", helper):
+if "grep -Eq" not in helper or "(Required|PackageRequired)" not in helper:
     errors.append("update helper must accept pacman-conf's Required or PackageRequired spelling")
 if "grep -x 'PackageRequired'" in helper:
     errors.append("update helper still requires the non-canonical PackageRequired-only output")

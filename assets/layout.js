@@ -153,19 +153,10 @@ if (knownWidgetTypes.includes("org.tackintosh.dockseparator")) {
     dock.addWidget("org.tackintosh.dockseparator");
 }
 
-// Archive Manager sits on the utility side of the divider.
-var utilities = dock.addWidget("org.kde.plasma.icontasks");
-safe(function () {
-    utilities.currentConfigGroup = ["General"];
-    utilities.writeConfig("launchers", ["applications:org.kde.ark.desktop"]);
-    utilities.writeConfig("sortingStrategy", 1);
-    utilities.writeConfig("launchInPlace", true);
-    utilities.writeConfig("separateLaunchers", false);
-    utilities.writeConfig("showToolTips", true);
-    utilities.writeConfig("showOnlyCurrentDesktop", false);
-    utilities.writeConfig("showOnlyCurrentActivity", false);
-    utilities.writeConfig("showOnlyCurrentScreen", false);
-});
+// The Downloads stack uses the newest file's icon and opens the Downloads folder.
+if (knownWidgetTypes.includes("org.tackintosh.dockdownloads")) {
+    dock.addWidget("org.tackintosh.dockdownloads");
+}
 
 // Trash stays a native Plasma applet so its full/empty state and empty-trash
 // confirmation follow KDE's file-management behavior.

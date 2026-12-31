@@ -16,8 +16,9 @@ Usage: tackintosh-iso-test-log {start|stop|status|export}
   export  Copy the session log to the Desktop as one .log file.
 
 The logger records systemd journal messages, kernel messages, hardware and
-system inventory, pacman activity, and service failures. It does not record
-keystrokes, passwords, browser contents, or personal documents.
+system inventory, pacman activity, and service failures. It does not monitor
+keystrokes or collect personal documents. Review the log for sensitive details
+before sharing it, because diagnostic messages can contain machine information.
 EOF
 }
 

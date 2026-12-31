@@ -23,6 +23,8 @@ runuser -u builder -- env HOME="$H" bash -c "
     git clone -q https://aur.archlinux.org/mission-center.git '$H/aur-mission-center'
     cd '$H/aur-mission-center'
     git checkout -q --detach '$MISSION_CENTER_COMMIT'
+    actual_commit="$(git rev-parse HEAD)"
+    [ "$actual_commit" = '$MISSION_CENTER_COMMIT' ] || { echo "AUR checkout does not match the requested commit" >&2; exit 1; }
     makepkg -s --noconfirm --needed
 "
 

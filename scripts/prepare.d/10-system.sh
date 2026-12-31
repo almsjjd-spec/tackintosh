@@ -129,9 +129,10 @@ Terminal=false
 Categories=System;
 EOF
 
-    # Inter as the default sans-serif font everywhere (Firefox, GTK apps, ...).
+    # Load after Arch's generic font aliases so Inter wins for sans-serif and system-ui.
+    # The 99 prefix is intentional: earlier 60/66 aliases otherwise put Noto Sans first.
     mkdir -p "$AIR/etc/fonts/conf.d"
-    cat > "$AIR/etc/fonts/conf.d/60-tackintosh-inter.conf" <<'EOF'
+    cat > "$AIR/etc/fonts/conf.d/99-tackintosh-inter.conf" <<'EOF'
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>

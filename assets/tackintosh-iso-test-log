@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Collect a complete, local diagnostic log for a tackintosh live-ISO test session.
+set -Eeuo pipefail
+
+LOG_DIR="/var/log/tackintosh-iso-test"
+LOG_FILE="$LOG_DIR/session.log"
+SERVICE="tackintosh-iso-test-log.service"
+
+usage() {
+    cat <<'EOF'
+Usage: tackintosh-iso-test-log {start|stop|status|export}
+
+  start   Start or resume continuous system logging.
+  stop    Stop continuous logging.
+  status  Show logger state and current log size.
+  export  Copy the session log to the Desktop as one .log file.
+
+The logger records systemd journal messages, kernel messages, hardware and
+system inventory, pacman activity, installer output, and service failures. It does not monitor
+keystrokes or collect personal documents. Review the log for sensitive details
+before sharing it, because diagnostic messages can contain machine information.
+EOF
+}
+
+need_root() {
+    if (( EUID != 0 )); then
+        echo "Run this command with sudo." >&2
+        exit 1
+    fi
+}
+
+case "${1:-}" in
+    start)
+        exec sudo systemctl start "$SERVICE"
+        ;;
+    stop)
+        exec sudo systemctl stop "$SERVICE"
+        ;;
+    status)
+        printf 'Logger: '
+        systemctl is-active "$SERVICE" 2>/dev/null || true
+        if [[ -f "$LOG_FILE" ]]; then
+            printf 'Log: %s\n' "$LOG_FILE"
+        else
+            echo "No session log has been created yet."
+        fi
+        ;;
+    export)
+        need_root
+        if [[ ! -s "$LOG_FILE" ]]; then
+            echo "No session log found at $LOG_FILE" >&2
+            exit 1
+        fi
+        target_user="${SUDO_USER:-}"
+        if [[ -n "$target_user" ]]; then
+            target_home="$(getent passwd "$target_user" | cut -d: -f6)"
+        else
+            target_home="$HOME"
+        fi
+        destination="${2:-$target_home/Desktop/tackintosh-iso-test-$(date +%Y%m%d-%H%M%S).log}"
+        install -D -m 600 "$LOG_FILE" "$destination"
+        if [[ -n "$target_user" ]]; then
+            chown "$target_user:$(id -gn "$target_user")" "$destination"
+        fi
+        sync "$destination" 2>/dev/null || true
+        echo "ISO test log exported to: $destination"
+        ;;
+    daemon)
+        need_root
+        mkdir -p "$LOG_DIR"
+        touch /var/log/pacman.log
+        {
+            printf '\n===== tackintosh ISO test session =====\n'
+            printf 'Started: %s\n' "$(date --iso-8601=seconds)"
+            printf 'Kernel: %s\n' "$(uname -a)"
+            printf '\n===== operating system =====\n'
+            cat /etc/os-release 2>/dev/null || true
+            printf '\n===== CPU =====\n'
+            lscpu 2>&1 || true
+            printf '\n===== memory =====\n'
+            free -h 2>&1 || true
+            printf '\n===== disks and filesystems =====\n'
+            lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS,MODEL 2>&1 || true
+            printf '\n===== PCI devices and drivers =====\n'
+            lspci -nnk 2>&1 || true
+            printf '\n===== USB devices =====\n'
+            lsusb 2>&1 || true
+            printf '\n===== network interfaces (addresses only) =====\n'
+            ip -brief address 2>&1 || true
+            printf '\n===== failed systemd units at logger start =====\n'
+            systemctl --failed --no-pager 2>&1 || true
+            printf '\n===== pacman log at logger start =====\n'
+            cat /var/log/pacman.log 2>/dev/null || true
+            printf '\n===== journal history for this boot =====\n'
+            journalctl -b --no-pager -o short-iso 2>&1 || true
+            printf '\n===== live event stream =====\n'
+        } >> "$LOG_FILE" 2>&1
+
+        tail -n 0 -F /var/log/pacman.log /tmp/tackintosh-installer.log /var/log/Calamares.log \
+            >> "$LOG_FILE" 2>&1 &
+        log_tail_pid=$!
+        trap 'kill "$log_tail_pid" 2>/dev/null || true' EXIT
+        exec journalctl -b -f -n 0 --no-pager -o short-iso >> "$LOG_FILE" 2>&1
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac

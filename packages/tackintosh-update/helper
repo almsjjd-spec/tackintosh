@@ -15,10 +15,23 @@ esac
 [ -d /run/archiso ]      && fail "Updates can't be installed in the live session."
 
 if [ "$1" = "channel" ]; then
-    install -d /etc/tackintosh
-    echo "$2" > /etc/tackintosh/channel
-    /usr/lib/tackintosh-update/repo-setup || fail "The update channel could not be changed."
-    # Forget the other channel's package list, or pacman may keep it because it looks newer.
+    install -d /etc/tackintosh || fail "Could not prepare the update-channel setting."
+    channel_tmp="$(mktemp /etc/tackintosh/channel.XXXXXX)" || fail "Could not prepare the update-channel setting."
+    printf '%s\n' "$2" > "$channel_tmp" || {
+        rm -f "$channel_tmp"
+        fail "Could not write the update-channel setting."
+    }
+    if ! TACK_CHANNEL_FILE="$channel_tmp" /usr/lib/tackintosh-update/repo-setup; then
+        rm -f "$channel_tmp"
+        TACK_CHANNEL_FILE=/etc/tackintosh/channel /usr/lib/tackintosh-update/repo-setup || true
+        fail "The update channel could not be changed."
+    fi
+    if ! mv -f "$channel_tmp" /etc/tackintosh/channel; then
+        rm -f "$channel_tmp"
+        TACK_CHANNEL_FILE=/etc/tackintosh/channel /usr/lib/tackintosh-update/repo-setup || true
+        fail "Could not save the update-channel setting."
+    fi
+    # Forget the other channel package list, or pacman may keep it because it looks newer.
     rm -f /var/lib/pacman/sync/tackintosh.db /var/lib/pacman/sync/tackintosh.files
     echo "::done"
     exit 0
@@ -46,8 +59,10 @@ pacman -S --noconfirm --needed tackintosh-keyring \
     || fail "The Tackintosh signing key could not be installed. Check the repository connection and try again."
 /usr/lib/tackintosh-update/repo-setup \
     || fail "Tackintosh package-signature verification could not be enabled."
-pacman-conf --repo=tackintosh SigLevel 2>/dev/null | grep -x 'PackageRequired' >/dev/null \
-    || fail "Package signature checking could not be turned on, so nothing was installed. Please report this."
+siglevel="$(pacman-conf --repo=tackintosh SigLevel 2>/dev/null || true)"
+if ! grep -Eq '(^|[[:space:]])(Required|PackageRequired)([[:space:]]|$)' <<< "$siglevel"; then
+    fail "Package signature checking could not be turned on, so nothing was installed. Please report this."
+fi
 
 # The Arch keyring goes first, so packages signed with new Arch keys are accepted.
 if pacman -Qu archlinux-keyring >/dev/null 2>&1; then

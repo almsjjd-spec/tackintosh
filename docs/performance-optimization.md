@@ -1,6 +1,6 @@
 # tackintosh Performance Optimization Specification
 
-**Status:** The initial ZRAM and automatic mirror-refresh package is implemented on `main`. This document is the ongoing optimization plan; broader hardware benchmarking and release-matrix validation remain future work.  
+**Status:** The initial ZRAM and automatic mirror-refresh package is implemented in the repository. This document is the ongoing optimization plan; broader hardware benchmarking and release-matrix validation remain future work.  
 **Scope:** Existing installations and future ISO images  
 **Principle:** Optimize tackintosh across supported hardware. The maintainer's PC is a test machine, not the hardware specification.
 
@@ -52,7 +52,7 @@ Optional or workload-specific components should not be enabled globally unless r
 
 ### Memory and ZRAM
 
-**Implemented on `main`:** `packages/tackintosh-performance` depends on Arch's `zram-generator` and supplies a vendor configuration under `/usr/lib/systemd/zram-generator.conf.d/`.
+**Implemented in the repository:** `packages/tackintosh-performance` depends on Arch's `zram-generator` and supplies a vendor configuration under `/usr/lib/systemd/zram-generator.conf.d/`.
 
 The current configuration declares `[zram0]` and intentionally relies on zram-generator's upstream sizing default: half of usable RAM, capped at 4096 MiB. Compression algorithm selection is left to the kernel. This is a conservative baseline, not a claim that the setting is optimal for every workload or machine.
 
@@ -170,7 +170,7 @@ A performance change is ready only when:
 
 ## 8. Current repository observations
 
-The following are implemented on `main`:
+The following are implemented in the repository:
 
 - `packages/tackintosh-performance/PKGBUILD` depends on `zram-generator` and `reflector`.
 - `10-tackintosh.conf` enables `zram0` and leaves sizing and compression selection to upstream defaults.
@@ -193,4 +193,4 @@ The current implementation is a baseline, not proof of optimal performance acros
 6. Document a clear user-facing disable and rollback procedure.
 7. Publish performance claims only with repeatable methodology and hardware details.
 
-**Current status:** the initial package and its ZRAM/mirror-refresh configuration are present on `main`. Broader hardware benchmarking and the release gates above remain outstanding.
+**Current status:** the initial package and its ZRAM/mirror-refresh configuration are present in the repository. Broader hardware benchmarking and the release gates above remain outstanding.

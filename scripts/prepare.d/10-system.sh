@@ -50,6 +50,7 @@ EOF2
     done
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-logo.svg"
     install -Dm644 "$ASSETS/tackintosh-launchpad.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-launchpad.svg"
+    install -Dm644 "$ASSETS/tackintosh-finder.svg" "$AIR/usr/share/icons/hicolor/scalable/apps/tackintosh-finder.svg"
     install -Dm644 "$ASSETS/tackintosh-logo.svg" "$AIR/usr/share/tackintosh/tackintosh-logo.svg"
     if command -v magick >/dev/null 2>&1; then
         magick "$ASSETS/tackintosh-logo.svg" -background none -resize 256x256 "$AIR/usr/share/tackintosh/tackintosh-logo.png"
@@ -60,6 +61,13 @@ EOF2
     fi
     install -Dm755 "$ASSETS/tackintosh-brand-icons.sh" "$AIR/usr/local/bin/tackintosh-brand-icons"
     install -Dm644 "$ASSETS/tackintosh-brand-icons.hook" "$AIR/etc/pacman.d/hooks/54-tackintosh-brand-icons.hook"
+
+    # Start a continuous diagnostic log automatically in the live ISO session.
+    install -Dm755 "$ASSETS/tackintosh-iso-test-log" "$AIR/usr/local/bin/tackintosh-iso-test-log"
+    install -Dm644 "$ASSETS/tackintosh-iso-test-log.service" "$AIR/usr/lib/systemd/system/tackintosh-iso-test-log.service"
+    mkdir -p "$AIR/etc/systemd/system/multi-user.target.wants"
+    ln -sfn /usr/lib/systemd/system/tackintosh-iso-test-log.service \
+        "$AIR/etc/systemd/system/multi-user.target.wants/tackintosh-iso-test-log.service"
 
     mkdir -p "$AIR/etc"
     echo "tackintosh" > "$AIR/etc/hostname"
@@ -148,6 +156,7 @@ step_packages() {
     local PKGS=(
         # desktop
         plasma-desktop sddm sddm-kcm kscreen powerdevil plasma-nm plasma-pa bluedevil bluez bluez-utils
+        kio-extras
         kde-gtk-config breeze-gtk xdg-desktop-portal-kde appmenu-gtk-module qt6-wayland qt6-tools
         # apps
         dolphin konsole geany ark gwenview spectacle firefox

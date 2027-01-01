@@ -28,6 +28,7 @@ check "Bash syntax" bash -c '
     while IFS= read -r -d "" file; do
         bash -n "$file"
     done < <(find . -path ./.git -prune -o -type f \( -name "*.sh" -o -name PKGBUILD \) -print0)
+    bash -n assets/tackintosh-iso-test-log
 '
 
 check "PKGBUILD metadata and dependency resolution" python scripts/check-package-deps.py
@@ -48,6 +49,7 @@ if command -v shellcheck >/dev/null 2>&1; then
         set -e
         mapfile -d "" files < <(find scripts -type f -name "*.sh" -print0)
         (("${#files[@]}" == 0)) || shellcheck --severity=error "${files[@]}"
+        shellcheck --severity=error assets/tackintosh-iso-test-log
     '
 else
     echo "::warning::ShellCheck is unavailable; Bash syntax validation still ran"
@@ -64,6 +66,12 @@ check "GitHub Actions YAML syntax" ruby -e '
 check "Local Markdown links" python scripts/check-doc-links.py
 
 check "Changelog format (What's New in Software Update)" python scripts/check-changelog.py
+
+check "Dock and Launchpad integration wiring" python scripts/check-dock-layout.py
+
+check "Live ISO diagnostic logger wiring" python scripts/check-iso-test-logger.py
+check "Update package-signature enforcement" python scripts/check-update-signature-guard.py
+check "Performance package lifecycle behavior" python scripts/check-performance-install.py
 
 if [ "$failures" -ne 0 ]; then
     echo "::error::$failures validation check(s) failed"

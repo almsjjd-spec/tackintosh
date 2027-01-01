@@ -14,15 +14,16 @@ Item {
     NotificationManager.Settings { id: settings }
 
     function reload() {
-        if (typeof settings.load === "function") settings.load();
         const until = settings.notificationsInhibitedUntil;
-        dnd.inhibited = until instanceof Date && !isNaN(until.getTime()) && until.getTime() > Date.now();
+        dnd.inhibited = settings.notificationsInhibitedByApplication
+            || (until instanceof Date && !isNaN(until.getTime()) && until.getTime() > Date.now());
     }
 
     function toggle() {
         if (dnd.inhibited) {
             settings.notificationsInhibitedUntil = undefined;
             if (typeof settings.revokeApplicationInhibitions === "function") settings.revokeApplicationInhibitions();
+            // Clear the current mirrored-screen inhibition; KDE recalculates it on the next screen change.
             settings.screensMirrored = false;
         } else {
             const until = new Date();
@@ -31,6 +32,19 @@ Item {
         }
         settings.save();
         reload();
+    }
+
+    Connections {
+        target: settings
+        function onSettingsChanged() { dnd.reload(); }
+        function onNotificationsInhibitedByApplicationChanged() { dnd.reload(); }
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: dnd.reload()
     }
 
     Component.onCompleted: reload()

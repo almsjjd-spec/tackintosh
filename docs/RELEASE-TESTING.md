@@ -7,6 +7,7 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Boot the ISO in a legacy BIOS virtual machine.
 - [ ] Boot the ISO in a UEFI virtual machine.
 - [ ] Confirm the live desktop starts and the display, keyboard, pointer and networking work.
+- [ ] Confirm the ISO diagnostic logger is active (`tackintosh-iso-test-log status`); after testing, run `sudo tackintosh-iso-test-log export` to save one `tackintosh-iso-test-*.log` file to the Desktop. The log includes boot journal events, kernel messages, hardware inventory, service failures, pacman activity and installer output; it does not monitor keystrokes or collect personal documents. Review it for machine details before sharing.
 - [ ] Open the installer from the desktop and from the application launcher.
 - [ ] Install to a disposable empty virtual disk.
 - [ ] Confirm the installed system boots without the USB attached.
@@ -38,6 +39,11 @@ CI validates source structure and builds the ISO. It does not replace the follow
 - [ ] Apply a tackintosh desktop update and confirm the desktop package installs cleanly.
 - [ ] Confirm the Control Center applet and its runtime utilities arrive through the desktop package update and are added automatically to an existing top panel at login.
 - [ ] Confirm this migration is idempotent (no duplicate applets) and preserves the user's existing panels, widgets, and panel configuration.
+- [ ] Confirm Finder, divider, the Downloads stack and Trash are added once to an existing dock at login; confirm the obsolete Ark-only launcher is removed without changing unrelated launchers or widgets.
+- [ ] Confirm the dock migration retries when Plasma has not registered an applet yet or the dock is not available, then records completion only after all four managed applets are present.
+- [ ] Confirm Finder thumbnails refresh after scrolling and theme changes, and Finder Downloads paths containing spaces, `#`, `?` or `%` open correctly.
+- [ ] Confirm the Downloads dock icon uses the newest downloaded file's icon, changes after a new download, and falls back to the Downloads folder icon when the folder is empty.
+- [ ] Open the Downloads stack; confirm files are newest-first, double-click opens a file, and **Open in Finder** opens the Downloads folder.
 - [ ] Change a setting away from the tackintosh default, update, and confirm the user's value is preserved.
 - [ ] Leave a setting at its previous tackintosh default, update, and confirm the new default is applied.
 - [ ] Confirm migration backups appear under `~/.local/share/tackintosh/settings-backups/`.
@@ -62,4 +68,4 @@ CI validates source structure and builds the ISO. It does not replace the follow
 
 ## Release decision
 
-A release candidate is not fully validated merely because the ISO workflow is green. Record failures and known limitations in the release notes. If a test was not performed, mark it **not tested** rather than assuming it passed.
+A release candidate is not fully validated merely because the ISO workflow is green. Record the actual result of each manual check, along with failures and known limitations, in the release notes.

@@ -57,6 +57,8 @@ comm -23 "$WORK/all.list" "$WORK/releng.list" | grep -vE \
     -e '^usr/local/bin/tackintosh-(create-liveuser|installer|post-install|firstboot)$' \
     -e '^usr/share/tackintosh/calamares/' \
     -e '^usr/local/bin/tackintosh-hide-stock$' \
+    -e '^usr/local/bin/tackintosh-iso-test-log$' \
+    -e '^usr/lib/systemd/system/tackintosh-iso-test-log\.service$' \
     -e '^etc/pacman\.d/hooks/50-tackintosh-hide-stock\.hook$' \
     -e '^usr/share/applications/tackintosh-installer\.desktop$' \
     > "$WORK/files.list" || true
@@ -100,7 +102,7 @@ fi
 sed -n 's/^SCALE=//p' "$REPO/assets/tackintosh-default-scale.sh" | head -n1 > "$D/scale"
 
 # ---- 3. the package
-n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu desktop-package \
+n="$(git -C "$REPO" rev-list --count HEAD -- assets launchpad controlcenter tackmenu dockseparator dockfinder dockdownloads desktop-package \
         VERSION scripts/prepare.sh scripts/prepare.d scripts/pins.env scripts/build-desktop-package.sh 2>/dev/null || echo 0)"
 VER="1.0.${n:-0}"
 echo "$VER" > "$D/version"

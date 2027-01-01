@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "tackintosh contributors"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "A subtle divider for the tackintosh dock",
+        "Icon": "filename-divider",
+        "Id": "org.tackintosh.dockseparator",
+        "License": "GPL-3.0-or-later",
+        "Name": "Dock Divider",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

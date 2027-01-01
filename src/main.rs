@@ -395,10 +395,10 @@ fn configure_gtk_settings() {
     let Some(settings) = gtk::Settings::default() else { return; };
     // Prefer a colorful macOS-like icon theme when present; fall back gracefully.
     let icon_candidates = [
-        "WhiteSur-dark",
-        "WhiteSur",
         "MacTahoe-dark",
         "MacTahoe",
+        "WhiteSur-dark",
+        "WhiteSur",
         "McMojave-circle-dark",
         "Papirus-Dark",
         "Papirus",

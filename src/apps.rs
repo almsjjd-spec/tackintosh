@@ -255,6 +255,23 @@ pub fn bundled_icon_image(file_name: &str, pixel_size: i32) -> Option<gtk::Image
     Some(image)
 }
 
+/// Build a bundled macOS app icon inside a fixed-size squircle container.
+/// The source PNG includes macOS icon padding/shadow, so the artwork is scaled
+/// slightly past the container and clipped to keep visual parity with SVGs.
+pub fn bundled_icon_widget(file_name: &str, pixel_size: i32) -> Option<gtk::Widget> {
+    let path = bundled_icon_path(file_name)?;
+    let wrapper = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    wrapper.add_css_class("bundled-app-icon");
+    wrapper.set_size_request(pixel_size, pixel_size);
+    wrapper.set_halign(gtk::Align::Center);
+    wrapper.set_valign(gtk::Align::Center);
+    wrapper.set_overflow(gtk::Overflow::Hidden);
+    let image = gtk::Image::from_file(path.to_string_lossy().as_ref());
+    image.set_pixel_size(((pixel_size as f64) * 1.16).round() as i32);
+    wrapper.append(&image);
+    Some(wrapper.upcast())
+}
+
 /// Build a full-color icon widget with a crisp gradient squircle + first-letter
 /// fallback when the icon name does not resolve in the current icon theme.
 /// Resolved icons are wrapped in a rounded squircle container so mixed

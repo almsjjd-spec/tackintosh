@@ -137,6 +137,7 @@ fn push_role(
     seen: &mut std::collections::HashSet<String>,
     candidates: &[&str],
     label_override: Option<&str>,
+    bundled_icon: Option<&str>,
     pixel_size: i32,
 ) {
     let state = dock.state.borrow();
@@ -148,6 +149,7 @@ fn push_role(
                     &app.desktop_id,
                     label,
                     app.icon.as_deref().unwrap_or(""),
+                    bundled_icon,
                     state.is_running(&app.desktop_id),
                     pixel_size,
                     &dock.apps,
@@ -188,12 +190,15 @@ pub fn rebuild_dock(dock: &mut Dock) {
     let launchpad_id = "org.tackintosh.launchpad".to_string();
     seen.insert(launchpad_id.clone());
 
-    // macOS-style lineup: Launchpad, Finder, Firefox, Terminal, Geany,
+    // macOS-style lineup: Finder, Launchpad, Browser, Terminal, Geany,
     // Photos (Gwenview), System Settings, OpenCode.
+    push_role(dock, &mut seen, &["org.kde.dolphin.desktop", "org.gnome.Nautilus.desktop", "thunar.desktop", "nautilus.desktop"], Some("Finder"), Some("apps/finder.png"), pixel_size);
+
     let (launchpad_button, launchpad_dot) = dock_item_button(
         &launchpad_id,
         "Launchpad",
         "view-app-grid-symbolic",
+        Some("apps/launchpad.png"),
         dock.state.borrow().is_running(&launchpad_id),
         pixel_size,
         &dock.apps,
@@ -209,13 +214,12 @@ pub fn rebuild_dock(dock: &mut Dock) {
         base_icon_px: pixel_size,
     });
 
-    push_role(dock, &mut seen, &["org.kde.dolphin.desktop", "org.gnome.Nautilus.desktop", "thunar.desktop", "nautilus.desktop"], Some("Finder"), pixel_size);
-    push_role(dock, &mut seen, &["firefox.desktop", "org.mozilla.firefox.desktop", "zen-browser.desktop", "app.zen_browser.zen.desktop", "chromium.desktop", "google-chrome.desktop"], None, pixel_size);
-    push_role(dock, &mut seen, &["org.kde.konsole.desktop", "kitty.desktop", "Alacritty.desktop", "com.mitchellh.ghostty.desktop"], None, pixel_size);
-    push_role(dock, &mut seen, &["tackintosh-geany.desktop", "geany.desktop", "org.geany.geany.desktop"], None, pixel_size);
-    push_role(dock, &mut seen, &["org.kde.gwenview.desktop", "gwenview.desktop", "org.gnome.eog.desktop", "eog.desktop"], Some("Photos"), pixel_size);
-    push_role(dock, &mut seen, &["tackintosh-settings.desktop", "systemsettings.desktop", "org.kde.systemsettings.desktop", "gnome-control-center.desktop"], None, pixel_size);
-    push_role(dock, &mut seen, &["ai.opencode.desktop.desktop", "ai.opencode.desktop", "opencode.desktop"], None, pixel_size);
+    push_role(dock, &mut seen, &["firefox.desktop", "org.mozilla.firefox.desktop", "zen-browser.desktop", "app.zen_browser.zen.desktop", "chromium.desktop", "google-chrome.desktop"], None, Some("apps/safari.png"), pixel_size);
+    push_role(dock, &mut seen, &["org.kde.konsole.desktop", "kitty.desktop", "Alacritty.desktop", "com.mitchellh.ghostty.desktop"], None, Some("apps/terminal.png"), pixel_size);
+    push_role(dock, &mut seen, &["tackintosh-geany.desktop", "geany.desktop", "org.geany.geany.desktop"], None, None, pixel_size);
+    push_role(dock, &mut seen, &["org.kde.gwenview.desktop", "gwenview.desktop", "org.gnome.eog.desktop", "eog.desktop"], Some("Photos"), Some("apps/photos.png"), pixel_size);
+    push_role(dock, &mut seen, &["tackintosh-settings.desktop", "systemsettings.desktop", "org.kde.systemsettings.desktop", "gnome-control-center.desktop"], None, Some("apps/system-settings.png"), pixel_size);
+    push_role(dock, &mut seen, &["ai.opencode.desktop.desktop", "ai.opencode.desktop", "opencode.desktop"], None, None, pixel_size);
 
     // Honour any additional user-pinned apps.
     for desktop_id in &config.pinned_dock {
@@ -229,6 +233,7 @@ pub fn rebuild_dock(dock: &mut Dock) {
             desktop_id,
             &app.name,
             app.icon.as_deref().unwrap_or(""),
+            None,
             dock.state.borrow().is_running(desktop_id),
             pixel_size,
             &dock.apps,
@@ -296,6 +301,7 @@ fn dock_item_button(
     desktop_id: &str,
     label: &str,
     icon_name: &str,
+    bundled_icon: Option<&str>,
     running: bool,
     pixel_size: i32,
     apps: &AppRegistry,
@@ -314,24 +320,28 @@ fn dock_item_button(
     column.set_halign(gtk::Align::Center);
     column.set_valign(gtk::Align::Center);
 
-    // Crisp full-color squircle icon (supports theme names and absolute paths).
+    // Crisp full-color squircle icon (bundled macOS asset or theme icon).
     let icon_px = pixel_size.clamp(DOCK_SIZE_MIN, DOCK_SIZE_MAX);
-    let image: gtk::Widget = if desktop_id == "org.tackintosh.launchpad" {
-        // Prefer bundled colorful Launchpad icon, then theme icons.
-        let mut bundled: Option<std::path::PathBuf> = apps::bundled_icon_path("launchpad.svg");
-        if bundled.is_none() {
-            bundled = Some(std::path::PathBuf::from("assets/icons/launchpad.svg")).filter(|p| p.is_file());
-        }
-        if let Some(p) = bundled {
-            let img = gtk::Image::from_file(p.to_string_lossy().as_ref());
-            img.set_pixel_size(icon_px);
-            img.upcast()
-        } else {
-            apps::icon_widget("rocket", label, icon_px, &["view-app-grid-symbolic", "applications-all", "application-x-executable"])
-        }
-    } else {
-        apps::icon_widget(icon_name, label, icon_px, &["application-x-executable", "application-x-desktop"])
-    };
+    let image: gtk::Widget = bundled_icon
+        .and_then(|file| apps::bundled_icon_widget(file, icon_px))
+        .unwrap_or_else(|| {
+            if desktop_id == "org.tackintosh.launchpad" {
+                // Prefer bundled colorful Launchpad icon, then theme icons.
+                let mut bundled: Option<std::path::PathBuf> = apps::bundled_icon_path("launchpad.svg");
+                if bundled.is_none() {
+                    bundled = Some(std::path::PathBuf::from("assets/icons/launchpad.svg")).filter(|p| p.is_file());
+                }
+                if let Some(p) = bundled {
+                    let img = gtk::Image::from_file(p.to_string_lossy().as_ref());
+                    img.set_pixel_size(icon_px);
+                    img.upcast()
+                } else {
+                    apps::icon_widget("rocket", label, icon_px, &["view-app-grid-symbolic", "applications-all", "application-x-executable"])
+                }
+            } else {
+                apps::icon_widget(icon_name, label, icon_px, &["application-x-executable", "application-x-desktop"])
+            }
+        });
     column.append(&image);
 
     let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);

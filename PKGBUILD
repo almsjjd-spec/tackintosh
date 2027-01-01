@@ -35,11 +35,16 @@ package() {
     install -Dm644 assets/wallpapers/tackintosh-alt.jpg "$pkgdir/usr/share/tackintosh-shell/wallpapers/tackintosh-alt.jpg"
     install -Dm644 assets/wallpapers/golden-gate.svg "$pkgdir/usr/share/tackintosh-shell/wallpapers/golden-gate.svg"
 
-    # Bundled macOS-style glyphs (menu bar status icons, Apple logo, Launchpad)
+    # Bundled macOS-style glyphs (menu bar status icons, Apple logo, Launchpad,
+    # and macOS 27 app artwork for the smart dock)
     install -d "$pkgdir/usr/share/tackintosh-shell/icons"
     for icon in assets/icons/*.svg; do
         install -Dm644 "$icon" "$pkgdir/usr/share/tackintosh-shell/icons/$(basename "$icon")"
     done
+    if [[ -d assets/icons/apps ]]; then
+        install -d "$pkgdir/usr/share/tackintosh-shell/icons/apps"
+        install -m644 assets/icons/apps/*.png "$pkgdir/usr/share/tackintosh-shell/icons/apps/"
+    fi
 
     # Desktop entries
     install -Dm644 tackintosh-settings.desktop   "$pkgdir/usr/share/applications/tackintosh-settings.desktop"

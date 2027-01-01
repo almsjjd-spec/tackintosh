@@ -455,6 +455,7 @@ fn show_dock_context_menu(
     state: &Rc<RefCell<ShellState>>,
     cmd_tx: AsyncSender<ShellCommand>,
 ) {
+    let popup_cmd_tx = cmd_tx.clone();
     let popover = popover_with_parent(button.upcast_ref::<gtk::Widget>());
     popover.set_position(gtk::PositionType::Bottom);
 
@@ -526,6 +527,9 @@ fn show_dock_context_menu(
     }
 
     popover.set_child(Some(&box_));
+    let _ = popup_cmd_tx.try_send(ShellCommand::OverlayOpened(
+        crate::state::OverlayKind::Menu,
+    ));
     popover.popup();
 }
 

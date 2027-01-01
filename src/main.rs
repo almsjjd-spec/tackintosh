@@ -17,7 +17,7 @@ use tackintosh_shell::{
     launchpad::Launchpad,
     notifications::{NotificationServer, NotificationSignal, Notifications},
     spotlight::Spotlight,
-    state::{ShellCommand, ShellState},
+    state::{OverlayKind, ShellCommand, ShellState},
     tackmenu::build_tackmenu_bar,
     wallpaper::{build_wallpaper_window, Wallpaper},
     window_tracker,
@@ -198,10 +198,43 @@ fn activate(app: &gtk::Application) {
         while let Ok(cmd) = cmd_rx.recv().await {
             match cmd {
                 ShellCommand::ToggleLaunchpad => {
-                    launchpad_cmd.borrow_mut().toggle();
+                    let visible = launchpad_cmd.borrow().is_visible();
+                    if visible {
+                        launchpad_cmd.borrow_mut().hide();
+                    } else {
+                        close_other_overlays(
+                            OverlayKind::Launchpad,
+                            &spotlight_cmd,
+                            &launchpad_cmd,
+                            &notifications_cmd,
+                            &tackmenus,
+                        );
+                        launchpad_cmd.borrow_mut().show();
+                    }
                 }
                 ShellCommand::ToggleSpotlight => {
-                    spotlight_cmd.borrow_mut().toggle();
+                    let visible = spotlight_cmd.borrow().is_visible();
+                    if visible {
+                        spotlight_cmd.borrow_mut().hide();
+                    } else {
+                        close_other_overlays(
+                            OverlayKind::Spotlight,
+                            &spotlight_cmd,
+                            &launchpad_cmd,
+                            &notifications_cmd,
+                            &tackmenus,
+                        );
+                        spotlight_cmd.borrow_mut().show();
+                    }
+                }
+                ShellCommand::OverlayOpened(kind) => {
+                    close_other_overlays(
+                        kind,
+                        &spotlight_cmd,
+                        &launchpad_cmd,
+                        &notifications_cmd,
+                        &tackmenus,
+                    );
                 }
                 ShellCommand::ReloadConfig => {
                     reload_config(
@@ -533,6 +566,30 @@ fn setup_app_actions(app: &gtk::Application, state: Rc<RefCell<ShellState>>) {
         edit_redo,
         help_contents,
     ]);
+}
+
+/// Dismiss every shell overlay except the kind about to be shown, so
+/// Spotlight, Launchpad, Control Center, Notification Center and menu bar
+/// popovers never stack on top of each other.
+fn close_other_overlays(
+    kind: OverlayKind,
+    spotlight: &Rc<RefCell<Spotlight>>,
+    launchpad: &Rc<RefCell<Launchpad>>,
+    notifications: &Rc<RefCell<Notifications>>,
+    tackmenus: &[tackintosh_shell::tackmenu::TackMenu],
+) {
+    if kind != OverlayKind::Spotlight && spotlight.borrow().is_visible() {
+        spotlight.borrow_mut().hide();
+    }
+    if kind != OverlayKind::Launchpad && launchpad.borrow().is_visible() {
+        launchpad.borrow_mut().hide_immediate();
+    }
+    if kind != OverlayKind::Notifications && notifications.borrow().is_visible() {
+        notifications.borrow_mut().hide_drawer();
+    }
+    for tm in tackmenus {
+        tm.dismiss_overlays_for(kind);
+    }
 }
 
 fn reload_config(

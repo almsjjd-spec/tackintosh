@@ -19,11 +19,22 @@ pub struct ActiveWindowInfo {
     pub window_id: u32,
 }
 
+/// Shell overlays that must be mutually exclusive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverlayKind {
+    Spotlight,
+    Launchpad,
+    ControlCenter,
+    Notifications,
+    Menu,
+}
+
 /// Commands carried from the background D-Bus thread to the GTK main thread.
 #[derive(Debug, Clone)]
 pub enum ShellCommand {
     ToggleLaunchpad,
     ToggleSpotlight,
+    OverlayOpened(OverlayKind),
     ReloadConfig,
     RebuildUI,
     AppMenuRegistered {

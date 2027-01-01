@@ -77,24 +77,28 @@ impl Notifications {
         signal_tx: async_channel::Sender<NotificationSignal>,
     ) -> Self {
         // --- Slide-in right drawer ---
+        // Full-surface click catcher: the drawer card sits top-right, while
+        // the transparent rest of the surface dismisses it on outside click.
         let drawer_window = gtk::Window::new();
         drawer_window.set_decorated(false);
         drawer_window.init_layer_shell();
         drawer_window.set_layer(Layer::Overlay);
         drawer_window.set_anchor(Edge::Top, true);
+        drawer_window.set_anchor(Edge::Bottom, true);
+        drawer_window.set_anchor(Edge::Left, true);
         drawer_window.set_anchor(Edge::Right, true);
-        // Layer-shell offsets by the 36px menu bar exclusive zone, so a small
-        // top margin floats the compact Notification Center card just below it.
-        drawer_window.set_margin(Edge::Top, 8);
-        drawer_window.set_margin(Edge::Right, 10);
         drawer_window.set_keyboard_mode(KeyboardMode::None);
         drawer_window.set_monitor(monitor);
-        drawer_window.set_default_size(340, -1);
         drawer_window.set_visible(false);
 
         let drawer_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        drawer_box.set_hexpand(true);
+        drawer_box.set_hexpand(false);
         drawer_box.set_vexpand(false);
+        drawer_box.set_halign(gtk::Align::End);
+        drawer_box.set_valign(gtk::Align::Start);
+        drawer_box.set_margin_top(8);
+        drawer_box.set_margin_end(10);
+        drawer_box.set_size_request(340, -1);
         drawer_box.add_css_class("tackintosh-popover");
         drawer_box.add_css_class("notification-drawer");
         apply_glass_classes(&drawer_box, config);
@@ -139,6 +143,27 @@ impl Notifications {
             }
         });
         drawer_window.add_controller(key);
+
+        // Click outside the notification card dismisses the drawer.
+        let click_window = drawer_window.clone();
+        let click_box = drawer_box.clone();
+        let click_visible = Rc::clone(&visible_flag);
+        let outside_click = gtk::GestureClick::new();
+        outside_click.set_propagation_phase(gtk::PropagationPhase::Capture);
+        outside_click.connect_pressed(move |_, _, x, y| {
+            let inside = click_box
+                .compute_bounds(&click_window)
+                .map(|bounds| {
+                    bounds.contains_point(&gtk::graphene::Point::new(x as f32, y as f32))
+                })
+                .unwrap_or(false);
+            if !inside {
+                click_window.set_keyboard_mode(KeyboardMode::None);
+                click_window.set_visible(false);
+                click_visible.set(false);
+            }
+        });
+        drawer_window.add_controller(outside_click);
 
         // --- Top-right toast banner ---
         let toast_window = gtk::Window::new();

@@ -33,6 +33,7 @@ pub struct TackMenu {
     system_popover: gtk::Popover,
     menu_signature: Option<String>,
     pub popovers: Vec<gtk::Popover>,
+    cmd_tx: async_channel::Sender<ShellCommand>,
 }
 
 pub fn build_tackmenu_bar(
@@ -96,7 +97,11 @@ pub fn build_tackmenu_bar(
     glass_widgets.push(system_box.upcast());
     system_button.connect_clicked({
         let system_popover = system_popover.clone();
+        let cmd_tx = cmd_tx.clone();
         move |_| {
+            let _ = cmd_tx.try_send(ShellCommand::OverlayOpened(
+                crate::state::OverlayKind::Menu,
+            ));
             system_popover.popup();
         }
     });
@@ -147,7 +152,14 @@ pub fn build_tackmenu_bar(
         cc_btn_closed.remove_css_class("cc-open");
     });
     let cc_closure = cc.clone();
+    let cc_cmd_tx = cmd_tx.clone();
     cc_button.connect_clicked(move |_| {
+        let opening = !cc_closure.borrow().is_visible();
+        if opening {
+            let _ = cc_cmd_tx.try_send(ShellCommand::OverlayOpened(
+                crate::state::OverlayKind::ControlCenter,
+            ));
+        }
         cc_closure.borrow_mut().toggle();
     });
 
@@ -161,9 +173,9 @@ pub fn build_tackmenu_bar(
     spotlight_button.set_tooltip_text(Some("Spotlight Search"));
     let spotlight_icon = status_image("system-search-symbolic", "search.svg", 20);
     spotlight_button.set_child(Some(&spotlight_icon));
-    let cmd_tx = cmd_tx.clone();
+    let spotlight_cmd_tx = cmd_tx.clone();
     spotlight_button.connect_clicked(move |_| {
-        let _ = cmd_tx.try_send(ShellCommand::ToggleSpotlight);
+        let _ = spotlight_cmd_tx.try_send(ShellCommand::ToggleSpotlight);
     });
     bar.append(&spotlight_button);
 
@@ -178,7 +190,14 @@ pub fn build_tackmenu_bar(
     let clock_gesture = gtk::GestureClick::new();
     clock_gesture.set_propagation_phase(gtk::PropagationPhase::Bubble);
     let nc = notifications.clone();
+    let nc_cmd_tx = cmd_tx.clone();
     clock_gesture.connect_pressed(move |_, _, _, _| {
+        let opening = !nc.borrow().is_visible();
+        if opening {
+            let _ = nc_cmd_tx.try_send(ShellCommand::OverlayOpened(
+                crate::state::OverlayKind::Notifications,
+            ));
+        }
         nc.borrow_mut().toggle_drawer();
     });
     clock.add_controller(clock_gesture);
@@ -208,6 +227,7 @@ pub fn build_tackmenu_bar(
         system_popover,
         menu_signature: None,
         popovers: Vec::new(),
+        cmd_tx: cmd_tx.clone(),
     };
     tackmenu.refresh_global_menu(&state);
     tackmenu
@@ -223,6 +243,20 @@ impl TackMenu {
             self.bar.add_css_class("light");
         } else if !light && has_light {
             self.bar.remove_css_class("light");
+        }
+    }
+
+    /// Dismiss every overlay owned by this menu bar except the one about to
+    /// open, so only a single shell overlay is ever visible at a time.
+    pub fn dismiss_overlays_for(&self, kind: crate::state::OverlayKind) {
+        if kind != crate::state::OverlayKind::ControlCenter {
+            self.control_center.borrow_mut().hide();
+        }
+        if kind != crate::state::OverlayKind::Menu {
+            self.system_popover.popdown();
+            for popover in &self.menu_popovers {
+                popover.popdown();
+            }
         }
     }
 
@@ -342,7 +376,11 @@ impl TackMenu {
                 apply_glass_classes(&popover_box, &config);
                 self.menu_glass_widgets.push(popover_box.upcast());
                 let popover_clone = popover.clone();
+                let popover_cmd_tx = self.cmd_tx.clone();
                 item.connect_clicked(move |_| {
+                    let _ = popover_cmd_tx.try_send(ShellCommand::OverlayOpened(
+                        crate::state::OverlayKind::Menu,
+                    ));
                     popover_clone.popup();
                 });
                 self.menu_box.append(&item);
@@ -359,7 +397,11 @@ impl TackMenu {
                 apply_glass_classes(&popover_box, &config);
                 self.menu_glass_widgets.push(popover_box.upcast());
                 let popover_clone = popover.clone();
+                let popover_cmd_tx = self.cmd_tx.clone();
                 item.connect_clicked(move |_| {
+                    let _ = popover_cmd_tx.try_send(ShellCommand::OverlayOpened(
+                        crate::state::OverlayKind::Menu,
+                    ));
                     popover_clone.popup();
                 });
                 self.menu_box.append(&item);

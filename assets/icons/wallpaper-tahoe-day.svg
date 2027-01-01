@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="68" viewBox="0 0 104 68">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D9BF4"/><stop offset="0.5" stop-color="#8FD0F9"/><stop offset="1" stop-color="#C8EFF5"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FD0CE"/><stop offset="1" stop-color="#0C7B97"/></linearGradient>
+  </defs>
+  <rect width="104" height="68" fill="url(#sky)"/>
+  <path d="M0 38c22-5 46-5 72-2 12 1 22 4 32 8v24H0z" fill="url(#water)"/>
+  <path d="M0 38c22-5 46-5 72-3" stroke="#E7FCFF" stroke-width="1.5" fill="none" opacity="0.7"/>
+  <g fill="#E3E8E4"><ellipse cx="14" cy="56" rx="11" ry="5"/><ellipse cx="30" cy="49" rx="9" ry="4"/><ellipse cx="45" cy="58" rx="12" ry="5"/></g>
+  <g fill="#58666B"><ellipse cx="14" cy="60" rx="11" ry="4"/><ellipse cx="30" cy="53" rx="9" ry="3"/><ellipse cx="45" cy="62" rx="12" ry="4"/></g>
+  <g fill="#7BCB8C" opacity="0.85"><circle cx="86" cy="36" r="5"/><circle cx="91" cy="34" r="4"/><circle cx="82" cy="40" r="4"/></g>
+</svg>

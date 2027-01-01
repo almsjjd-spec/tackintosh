@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="68" viewBox="0 0 104 68">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151526"/><stop offset="0.6" stop-color="#3B1E4F"/><stop offset="1" stop-color="#8E2B5E"/></linearGradient></defs>
+  <rect width="104" height="68" fill="url(#sky)"/>
+  <g fill="#151524">
+    <rect x="4" y="26" width="13" height="42"/><rect x="21" y="36" width="11" height="32"/><rect x="36" y="18" width="14" height="50"/><rect x="54" y="32" width="12" height="36"/><rect x="70" y="22" width="15" height="46"/><rect x="89" y="38" width="15" height="30"/>
+  </g>
+  <g fill="#FF5FCB"><rect x="8" y="31" width="3" height="4"/><rect x="12" y="38" width="3" height="4"/><rect x="25" y="41" width="3" height="4"/><rect x="74" y="27" width="3" height="4"/><rect x="80" y="34" width="3" height="4"/></g>
+  <g fill="#5FE7FF"><rect x="40" y="24" width="3" height="4"/><rect x="46" y="36" width="3" height="4"/><rect x="58" y="38" width="3" height="4"/><rect x="93" y="43" width="3" height="4"/></g>
+  <path d="M0 58c30-5 64-4 104 2" stroke="#FF6BB5" stroke-width="1.4" fill="none" opacity="0.65"/>
+</svg>

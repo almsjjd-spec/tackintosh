@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="68" viewBox="0 0 104 68">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6A15C"/><stop offset="0.55" stop-color="#F8CFA0"/><stop offset="1" stop-color="#7B8BA0"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8797A5"/><stop offset="1" stop-color="#4D5E70"/></linearGradient>
+  </defs>
+  <rect width="104" height="68" fill="url(#sky)"/>
+  <circle cx="27" cy="34" r="11" fill="#FFF0CF" opacity="0.85"/>
+  <path d="M0 46c22-3 46-1 66 3 14 3 24 7 38 12v7H0z" fill="url(#sea)"/>
+  <g fill="#8E3E3C">
+    <path d="M58 47V26h4v21zM78 47V30h4v17z"/>
+    <path d="M46 31c16-7 34-7 58 2v2c-22-8-40-8-58-2z"/>
+    <path d="M50 42c18-5 34-4 50 2v2c-18-5-34-6-50-2z"/>
+    <path d="M58 21l4-7 4 7zM78 25l4-7 4 7z"/>
+    <path d="M44 48V34M92 50V33" stroke="#8E3E3C" stroke-width="2.4"/>
+  </g>
+  <path d="M0 51c14-5 23-9 34-13 7 5 3 11-5 16-8 5-18 9-29 14z" fill="#2D2D35"/>
+</svg>

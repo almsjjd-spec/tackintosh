@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F08B"/><stop offset="1" stop-color="#82C86A"/></linearGradient>
+  </defs>
+  <circle cx="22" cy="22" r="22" fill="url(#g)"/>
+  <path d="M11 38c1.6-7.4 6.2-10.6 11-10.6S31.4 30.6 33 38z" fill="#F5F0E6"/>
+  <ellipse cx="22" cy="22.4" rx="10.2" ry="11.6" fill="#F0B56F"/>
+  <path d="M11.4 20.4c.2-7.6 4.8-11.8 10.6-11.8s10.4 4.2 10.6 11.8c-3.4-2.4-6.4-4-10.6-4s-7.2 1.6-10.6 4z" fill="#4C3424"/>
+  <circle cx="14.3" cy="22" r="2.6" fill="#F0B56F"/><circle cx="29.7" cy="22" r="2.6" fill="#F0B56F"/>
+  <ellipse cx="18.1" cy="21.2" rx="1.25" ry="1.45" fill="#2C211B"/>
+  <ellipse cx="25.9" cy="21.2" rx="1.25" ry="1.45" fill="#2C211B"/>
+  <path d="M18.4 26.6c2.2 2.4 5.0 2.4 7.2 0-1.0 3.2-2.2 4.4-3.6 4.4s-2.6-1.2-3.6-4.4z" fill="#8E3A37"/>
+  <path d="M20.0 27.5h4.0" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+</svg>

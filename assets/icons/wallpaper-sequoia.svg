@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="68" viewBox="0 0 104 68">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B5CD8"/><stop offset="0.5" stop-color="#2E8FFF"/><stop offset="1" stop-color="#D62FBF"/></linearGradient>
+  </defs>
+  <rect width="104" height="68" fill="url(#bg)"/>
+  <g opacity="0.86">
+    <path d="M52 68L-8 10l18-10z" fill="#FF8A3D"/>
+    <path d="M52 68L8 0h22z" fill="#FFD25A"/>
+    <path d="M52 68L30 0h20z" fill="#FF66B8"/>
+    <path d="M52 68L50 0h18z" fill="#B56BFF"/>
+    <path d="M52 68L68 0h16z" fill="#4D8CFF"/>
+    <path d="M52 68L84 0h14z" fill="#31D4C4"/>
+    <path d="M52 68L98 4l10 8z" fill="#7EF0C0"/>
+    <path d="M52 68L108 12v20z" fill="#F8FF9E"/>
+  </g>
+  <path d="M52 68L0 32l4 36z" fill="#E2342F" opacity="0.65"/>
+  <path d="M52 68L88 68l14-22z" fill="#6A4BFF" opacity="0.5"/>
+</svg>

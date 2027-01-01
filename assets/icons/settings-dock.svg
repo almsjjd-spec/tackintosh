@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <defs>
-    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4AA8FF"/>
-      <stop offset="1" stop-color="#0B5CFF"/>
-    </linearGradient>
-  </defs>
-  <rect width="16" height="16" rx="4.2" fill="url(#a)"/>
-  <rect x="2.4" y="5.4" width="11.2" height="5.2" rx="2.6" fill="#FFFFFF"/>
-  <rect x="4.2" y="7.1" width="1.9" height="1.8" rx="0.5" fill="#0B5CFF"/>
-  <rect x="7.0" y="7.1" width="1.9" height="1.8" rx="0.5" fill="#0B5CFF"/>
-  <rect x="9.8" y="7.1" width="1.9" height="1.8" rx="0.5" fill="#0B5CFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3D"/><stop offset="1" stop-color="#0B0B0D"/></linearGradient></defs>
+  <rect width="32" height="32" rx="7.8" fill="url(#g)"/>
+  <rect x="7.0" y="8.6" width="18.0" height="14.8" rx="3.0" fill="none" stroke="#fff" stroke-width="2.1"/>
+  <rect x="9.8" y="18.5" width="9.0" height="2.5" rx="1.25" fill="#fff"/>
+  <circle cx="21.6" cy="19.75" r="1.25" fill="#fff"/>
 </svg>

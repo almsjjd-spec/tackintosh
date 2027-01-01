@@ -1,0 +1,848 @@
+/* Tackintosh System Settings — macOS 27 "Golden Gate" visual system.
+ *
+ * Layout mirrors macOS 27 System Settings: a 232px translucent sidebar with
+ * traffic lights, search pill, Memoji-style account header and grouped
+ * colorful navigation icons; a white (or deep graphite) content pane with a
+ * capsule back/forward control, 17px page title, and inset #F7F7F7 cards with
+ * 12px continuous corners. The base palette is Dark; .light overrides below
+ * reproduce the light appearance from the Golden Gate reference captures.
+ */
+
+window.settings-window {
+  background-color: transparent;
+  color: #F5F5F7;
+  font-family: "Inter", "SF Pro Text", "Noto Sans", "Cantarell", sans-serif;
+}
+
+scrollbar {
+  background-color: transparent;
+  border: none;
+}
+scrollbar slider {
+  min-width: 6px;
+  min-height: 32px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22);
+  border: none;
+}
+scrolledwindow,
+viewport,
+stack {
+  background-color: transparent;
+}
+
+/* ---------- Window frame ---------- */
+.settings-outer {
+  padding: 12px;
+  background-color: transparent;
+}
+.settings-shell {
+  border-radius: 18px;
+  background-color: transparent;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+window.settings-window.light .settings-shell {
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.26), 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- Sidebar ---------- */
+.settings-sidebar {
+  background-color: #29292C;
+  background-image: none;
+  color: #F5F5F7;
+  border-radius: 18px 0 0 18px;
+  border-right: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 232px;
+}
+
+.settings-sidebar-top {
+  background-color: transparent;
+}
+
+.traffic-light {
+  min-width: 13px;
+  min-height: 13px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background-image: none;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.30);
+}
+.traffic-red { background-color: #FF5F57; }
+.traffic-yellow { background-color: #FEBC2E; }
+.traffic-green { background-color: #28C840; }
+.traffic-light:hover {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
+}
+
+.settings-search-wrap {
+  padding: 10px 12px 0 12px;
+}
+entry.settings-search {
+  min-height: 28px;
+  border-radius: 999px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #F5F5F7;
+  box-shadow: none;
+}
+entry.settings-search:focus {
+  border-color: rgba(10, 132, 255, 0.75);
+  background-color: rgba(255, 255, 255, 0.11);
+}
+.settings-search text {
+  color: #F5F5F7;
+  font-size: 14px;
+}
+.settings-search placeholder {
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 14px;
+}
+.settings-search image {
+  color: rgba(255, 255, 255, 0.52);
+  margin-right: 5px;
+}
+
+.settings-account {
+  padding: 16px 16px 10px 16px;
+}
+.settings-avatar-img {
+  border-radius: 999px;
+}
+.settings-account-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #F5F5F7;
+}
+.settings-account-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.settings-nav {
+  padding-top: 2px;
+}
+.settings-nav-gap {
+  background-color: transparent;
+}
+.settings-nav-button {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 0 8px;
+  min-height: 32px;
+  margin: 1px 0;
+  box-shadow: none;
+  color: #F2F2F7;
+}
+.settings-nav-button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.settings-nav-button.active {
+  background-color: #0A84FF;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.0));
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+.settings-nav-button.active:hover {
+  background-color: #1A8FFF;
+}
+.settings-nav-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+}
+.settings-nav-button.active .settings-nav-label {
+  font-weight: 700;
+}
+.settings-empty-search {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.48);
+  padding: 18px 8px;
+}
+
+/* ---------- Content pane & header ---------- */
+.settings-content {
+  background-color: #1E1E20;
+  border-radius: 0 18px 18px 0;
+  color: #F5F5F7;
+}
+.settings-page-header {
+  padding: 9px 20px 8px 8px;
+}
+.settings-page-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #F5F5F7;
+}
+.settings-nav-pill {
+  min-height: 36px;
+  padding: 0 1px;
+  border-radius: 999px;
+  background-color: #2C2C2E;
+  background-image: none;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+}
+.settings-nav-arrow {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  min-width: 35px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  color: #F5F5F7;
+}
+.settings-nav-arrow:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.settings-nav-arrow:disabled {
+  color: rgba(255, 255, 255, 0.26);
+}
+.settings-nav-divider {
+  min-width: 1px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Cards & rows ---------- */
+.settings-card {
+  background-color: #2A2A2D;
+  border: none;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: none;
+}
+.settings-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #F5F5F7;
+}
+.settings-row {
+  min-height: 38px;
+  padding: 0 10px;
+}
+.settings-row-tall {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  min-height: 0;
+}
+.settings-row-appearance {
+  min-height: 0;
+  padding: 9px 10px 9px 10px;
+}
+.settings-row-lg {
+  min-height: 0;
+  padding: 13px 10px 11px 10px;
+}
+.settings-style-row {
+  min-height: 0;
+  padding: 16px 10px 15px 10px;
+}
+.settings-row-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #F5F5F7;
+}
+.settings-row-subtitle {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.52);
+}
+.settings-value {
+  font-size: 13px;
+  color: #F5F5F7;
+}
+.settings-card-separator {
+  min-height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: none;
+}
+.settings-slider-end {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+/* ---------- Controls ---------- */
+.settings-stepper {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #3A3A3D;
+  color: #F5F5F7;
+  box-shadow: none;
+}
+.settings-stepper:hover {
+  background-color: #48484C;
+}
+.settings-stepper image {
+  color: #E5E5EA;
+}
+
+switch.settings-switch {
+  min-width: 42px;
+  min-height: 25px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: rgba(120, 120, 128, 0.38);
+  border: none;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.10);
+  padding: 0;
+}
+switch.settings-switch:checked {
+  background-color: #0A84FF;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.10), inset 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+switch.settings-switch > slider {
+  min-width: 21px;
+  min-height: 21px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #FFFFFF;
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.30), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  margin: 2px;
+}
+
+checkbutton.settings-check {
+  font-size: 12px;
+  color: #F5F5F7;
+  padding: 0;
+  margin: 0;
+}
+checkbutton.settings-check check {
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 5px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: none;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  margin-right: 6px;
+}
+checkbutton.settings-check check:checked {
+  background-color: #0A84FF;
+  color: #FFFFFF;
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+scale.settings-scale {
+  padding: 0;
+  margin: 0;
+}
+scale.settings-scale > trough {
+  min-height: 4px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.17);
+  border: none;
+  box-shadow: none;
+}
+scale.settings-scale > trough > highlight,
+scale.settings-scale > trough > fill {
+  min-height: 4px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #0A84FF;
+  border-color: #0A84FF;
+}
+scale.settings-scale > trough > slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: -8px;
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+scale.settings-scale > trough > slider:hover,
+scale.settings-scale > trough > slider:active {
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+
+.liquid-glass-scale > trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.17);
+  border: none;
+  box-shadow: none;
+}
+.liquid-glass-scale > trough > highlight,
+.liquid-glass-scale > trough > fill {
+  min-height: 6px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #0A84FF;
+  border-color: #0A84FF;
+}
+.liquid-glass-scale > trough > slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: -7px;
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+
+.settings-pill-button {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.10);
+  color: #F5F5F7;
+  border: none;
+  border-radius: 6px;
+  min-height: 22px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.settings-pill-button:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.settings-keycap {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+/* ---------- Appearance preview tiles ---------- */
+.settings-tile-button {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 10px;
+  color: #F5F5F7;
+}
+.settings-tile-button:hover {
+  background-color: transparent;
+}
+.settings-tile-frame {
+  padding: 3px;
+  border-radius: 10px;
+}
+.settings-tile-button.active .settings-tile-frame {
+  box-shadow: 0 0 0 2px #0A84FF;
+}
+.settings-tile-image {
+  border-radius: 6px;
+}
+.settings-tile-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.58);
+}
+.settings-tile-button.active .settings-tile-label,
+.settings-style-tile.active .settings-tile-label {
+  color: #F5F5F7;
+  font-weight: 700;
+}
+
+.settings-lg-preview {
+  border-radius: 10px;
+  background-color: #8BB6D8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+.settings-lg-picture {
+  border-radius: 10px;
+}
+.settings-lg-chip {
+  min-width: 36px;
+  min-height: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.26));
+  background-color: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.settings-lg-search-chip {
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.28));
+  background-color: rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.settings-lg-search-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(29, 29, 31, 0.62);
+}
+.settings-lg-caption {
+  min-height: 28px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.0));
+  background-color: #E9E5DF;
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+}
+.settings-lg-caption-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1D1D1F;
+}
+.settings-glass-end {
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+}
+.settings-glass-end-light {
+  background-color: #F4F4F6;
+  border-color: #C6C6CA;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(0, 0, 0, 0.10);
+}
+.settings-glass-end-dark {
+  background-color: #75757A;
+  border-color: #5C5C61;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+/* Palette swatches */
+.settings-color-row {
+  min-height: 62px;
+  padding: 6px 10px;
+}
+.settings-swatch {
+  min-width: 31px;
+  min-height: 31px;
+  padding: 2px;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+.settings-swatch:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.settings-swatch.active {
+  box-shadow: 0 0 0 2px #2A2A2D, 0 0 0 4px #0A84FF;
+}
+.settings-swatch-dot {
+  border-radius: 999px;
+}
+.swatch-blue { background-color: #007AFF; }
+.swatch-purple { background-color: #AF52DE; }
+.swatch-pink { background-color: #FF2D92; }
+.swatch-red { background-color: #FF3B30; }
+.swatch-orange { background-color: #FF9500; }
+.swatch-yellow { background-color: #FFCC00; }
+.swatch-green { background-color: #34C759; }
+.swatch-graphite { background-color: #8E8E93; }
+.swatch-violet { background-color: #97A1F5; }
+.settings-swatch-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.60);
+}
+.settings-grad-dot {
+  border-radius: 999px;
+  background-image: linear-gradient(135deg, #FF8E8E 0%, #B567FF 50%, #55C8FF 100%);
+}
+.settings-folder-dot {
+  border-radius: 999px;
+  background-color: #007AFF;
+}
+
+/* Icon & widget style tiles */
+.settings-style-tile {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 12px;
+}
+.settings-style-frame {
+  padding: 3px;
+  border-radius: 12px;
+}
+.settings-style-tile.active .settings-style-frame {
+  box-shadow: 0 0 0 2px #0A84FF;
+}
+
+/* ---------- Desktop & Dock ---------- */
+.settings-dock-sliders {
+  padding: 8px 10px 6px 10px;
+}
+
+/* ---------- Wallpaper ---------- */
+.settings-wallpaper-preview {
+  border-radius: 10px;
+  background-color: #2C2C2E;
+}
+.settings-wallpaper-prebic {
+  border-radius: 10px;
+}
+.settings-section-divider {
+  min-height: 1px;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: none;
+}
+.settings-wp-heading {
+  margin-top: 2px;
+}
+.settings-show-all {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.46);
+}
+.settings-wp-tile {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 9px;
+}
+.settings-wp-frame {
+  padding: 2px;
+  border-radius: 9px;
+}
+.settings-wp-tile.active .settings-wp-frame {
+  background-color: #F5F5F7;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.settings-wp-thumb {
+  border-radius: 7px;
+  background-color: #1C1C1E;
+}
+.settings-wp-label {
+  font-size: 11px;
+  color: #E5E5EA;
+}
+.settings-wp-badge {
+  min-width: 13px;
+  min-height: 13px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 0;
+}
+.settings-wp-badge-label {
+  font-size: 7px;
+  font-weight: 700;
+  color: #1D1D1F;
+}
+.settings-add-photo {
+  min-width: 104px;
+  min-height: 82px;
+  padding: 8px;
+  border-radius: 8px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+.settings-add-photo:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+.settings-add-photo-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ==========================================================================
+ * Light appearance — matches the macOS 27 Golden Gate reference captures.
+ * ========================================================================== */
+window.settings-window.light {
+  color: #1D1D1F;
+}
+window.settings-window.light scrollbar slider {
+  background-color: rgba(0, 0, 0, 0.20);
+}
+window.settings-window.light .settings-sidebar {
+  background-color: #EDEDEC;
+  background-image: none;
+  color: #1D1D1F;
+  border-right: none;
+}
+window.settings-window.light entry.settings-search {
+  background-color: rgba(0, 0, 0, 0.055);
+  border-color: rgba(0, 0, 0, 0.07);
+  color: #1D1D1F;
+}
+window.settings-window.light entry.settings-search:focus {
+  background-color: rgba(0, 0, 0, 0.075);
+  border-color: rgba(0, 112, 245, 0.65);
+}
+window.settings-window.light .settings-search text {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-search placeholder {
+  color: rgba(0, 0, 0, 0.42);
+}
+window.settings-window.light .settings-search image {
+  color: rgba(0, 0, 0, 0.44);
+}
+window.settings-window.light .settings-account-name {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-account-sub {
+  color: rgba(0, 0, 0, 0.44);
+}
+window.settings-window.light .settings-nav-button {
+  color: rgba(0, 0, 0, 0.86);
+}
+window.settings-window.light .settings-nav-button:hover {
+  background-color: rgba(0, 0, 0, 0.055);
+}
+window.settings-window.light .settings-nav-button.active {
+  background-color: #0070F5;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.0));
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+window.settings-window.light .settings-nav-button.active:hover {
+  background-color: #1780FF;
+}
+window.settings-window.light .settings-empty-search {
+  color: rgba(0, 0, 0, 0.44);
+}
+window.settings-window.light .settings-content {
+  background-color: #FFFFFF;
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-page-title {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-nav-pill {
+  background-color: #F2F2F4;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+window.settings-window.light .settings-nav-arrow {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-nav-arrow:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+window.settings-window.light .settings-nav-arrow:disabled {
+  color: rgba(0, 0, 0, 0.25);
+}
+window.settings-window.light .settings-nav-divider {
+  background-color: rgba(0, 0, 0, 0.16);
+}
+window.settings-window.light .settings-card {
+  background-color: #F7F7F7;
+}
+window.settings-window.light .settings-section-title {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-row-title {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-row-subtitle {
+  color: #86868B;
+}
+window.settings-window.light .settings-value {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-card-separator {
+  background-color: rgba(0, 0, 0, 0.085);
+}
+window.settings-window.light .settings-slider-end {
+  color: #86868B;
+}
+window.settings-window.light .settings-stepper {
+  background-color: #E7E7EA;
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-stepper:hover {
+  background-color: #DCDCE0;
+}
+window.settings-window.light .settings-stepper image {
+  color: #3A3A3C;
+}
+window.settings-window.light switch.settings-switch {
+  background-color: rgba(120, 120, 128, 0.27);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+window.settings-window.light switch.settings-switch:checked {
+  background-color: #0A84FF;
+}
+window.settings-window.light checkbutton.settings-check {
+  color: #1D1D1F;
+}
+window.settings-window.light checkbutton.settings-check check {
+  background-color: rgba(0, 0, 0, 0.10);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+window.settings-window.light checkbutton.settings-check check:checked {
+  background-color: #0070F5;
+}
+window.settings-window.light scale.settings-scale > trough,
+window.settings-window.light .liquid-glass-scale > trough {
+  background-color: rgba(120, 120, 128, 0.23);
+}
+window.settings-window.light .settings-pill-button {
+  background-color: #ECECEF;
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-pill-button:hover {
+  background-color: #E2E2E6;
+}
+window.settings-window.light .settings-keycap {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.72);
+}
+window.settings-window.light .settings-tile-button {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-tile-label {
+  color: rgba(0, 0, 0, 0.52);
+}
+window.settings-window.light .settings-tile-button.active .settings-tile-label,
+window.settings-window.light .settings-style-tile.active .settings-tile-label {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-swatch:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+window.settings-window.light .settings-swatch.active {
+  box-shadow: 0 0 0 2px #F7F7F7, 0 0 0 4px #0070F5;
+}
+window.settings-window.light .settings-swatch-label {
+  color: #6E6E73;
+}
+window.settings-window.light .settings-section-divider {
+  background-color: rgba(0, 0, 0, 0.085);
+}
+window.settings-window.light .settings-show-all {
+  color: #86868B;
+}
+window.settings-window.light .settings-wp-label {
+  color: #1D1D1F;
+}
+window.settings-window.light .settings-add-photo {
+  background-color: #EFEFF1;
+  border-color: rgba(0, 0, 0, 0.04);
+}
+window.settings-window.light .settings-add-photo:hover {
+  background-color: #E7E7EA;
+}
+window.settings-window.light .settings-add-photo-label {
+  color: #8E8E93;
+}
+window.settings-window.light .settings-wallpaper-preview {
+  background-color: #E5E5EA;
+}
+window.settings-window.light .settings-tile-button.active .settings-tile-frame,
+window.settings-window.light .settings-style-tile.active .settings-style-frame {
+  box-shadow: 0 0 0 2px #0070F5;
+}

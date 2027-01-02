@@ -20,7 +20,6 @@ HOW TO EDIT (this comment is not shown to users)
 
 ## Unreleased
 
-
 ## v0.1.2-alpha - December 2026
 
 ### Fixed
@@ -33,6 +32,7 @@ HOW TO EDIT (this comment is not shown to users)
 - Vim is hidden from the application menu by default but stays installed. To show it again, run `sudo tackintosh-vim show` in a terminal.
 - ISO builds now use a date-based filename (`tackintosh-x86_64-YYYY-MM-DD.iso`) instead of a version number.
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
+- nvtop, GNOME-GTK-Theme-Setting and tackintosh Settings Update are hidden from Launchpad while remaining installed.
 
 ### Added
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.

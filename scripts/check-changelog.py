@@ -40,6 +40,10 @@ if text and not releases:
     errors.append("Software Update would find no entries (needs a '## ' release heading, "
                   "a '### ' category and '- ' lines)")
 
+# Accept stable and prerelease labels, with or without the conventional leading "v".
+# The updater displays the version exactly as written, so preserve the original label.
+VERSION = re.compile(r"v?\d+(?:\.\d+)+(?:-[0-9A-Za-z][0-9A-Za-z.+-]*)?")
+
 # Every '## ' heading outside comments must be 'Unreleased' or a version with a date.
 body = re.sub(r"<!--.*?-->", "", text, flags=re.S)
 seen, versions, unreleased = set(), [], 0
@@ -56,15 +60,17 @@ for line in body.splitlines():
         if unreleased > 1:
             errors.append("there is more than one 'Unreleased' section")
         continue
-    if not re.fullmatch(r"\d+(\.\d+)+", version):
-        errors.append(f"heading '## {title}' is not 'Unreleased' or a version like '1.0.1 - December 2026'")
+    if not VERSION.fullmatch(version):
+        errors.append(f"heading '## {title}' is not 'Unreleased' or a version like "
+                      "'v0.1.2-alpha - December 2026'")
         continue
     if not date:
         errors.append(f"release {version} has no date (write '## {version} - December 2026')")
     if version in seen:
         errors.append(f"release {version} appears twice")
     seen.add(version)
-    versions.append((tuple(int(p) for p in version.split(".")), version))
+    numeric = tuple(int(p) for p in re.match(r"v?(\d+(?:\.\d+)+)", version).group(1).split("."))
+    versions.append((numeric, version))
     if not any(r["version"] == version for r in releases):
         errors.append(f"release {version} has no entries under it")
 

@@ -48,6 +48,19 @@ for f in /usr/share/applications/*.desktop; do
 done
 echo "[tackintosh] hidden from the app grid: $hidden programs"
 
+# These utilities are never part of the tackintosh app grid, even if the keep-list changes.
+for f in /usr/share/applications/*.desktop; do
+    [ -f "$f" ] || continue
+    if grep -Eiq '^(Name|Name\[[^]]+\])=.*(nvtop|GNOME-GTK-Theme-Setting)' "$f"; then
+        if grep -q '^NoDisplay=' "$f"; then
+            sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$f"
+        else
+            sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$f"
+        fi
+        echo "[tackintosh] explicitly hidden utility: $(basename "$f")"
+    fi
+done
+
 # --- 4. installer: our settings replace Calamares' example ones everywhere, so the stock
 #        "Install System" entry (now hidden) can never start with the wrong modules.
 if [ -d /usr/share/tackintosh/calamares ] && [ -d /etc/calamares ]; then

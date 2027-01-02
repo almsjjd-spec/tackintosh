@@ -13,6 +13,15 @@
     <entry name="folders" type="String">
       <default></default>
     </entry>
+    <entry name="lastTheme" type="String">
+      <default></default>
+    </entry>
+    <entry name="sortMode" type="String">
+      <default></default>
+    </entry>
+    <entry name="uses" type="String">
+      <default></default>
+    </entry>
     <entry name="hidden" type="String">
       <default></default>
     </entry>

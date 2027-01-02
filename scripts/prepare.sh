@@ -61,6 +61,7 @@ main() {
     step_launchpad
     step_controlcenter
     step_tackmenu
+    log "Final panel launcher: $LAUNCHER"
     step_themes
     step_prune_themes
     step_config

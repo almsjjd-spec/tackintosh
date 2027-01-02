@@ -11,10 +11,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
+import org.kde.layershell as LayerShell
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
 
@@ -40,6 +43,45 @@ PlasmoidItem {
     // The name shown when you hover over the icon, like for the other dock apps.
     toolTipMainText: "Launchpad"
     toolTipSubText: ""
+
+    readonly property bool dark: Kirigami.Theme.textColor.hslLightness > 0.5
+
+    // Ids of the apps that can be uninstalled, filled in each time Launchpad opens.
+    property var removable: ({})
+    readonly property string uninstaller: "bash '" + Qt.resolvedUrl("../scripts/uninstall.sh").toString().replace("file://", "") + "' "
+
+    function desktopId(key) {
+        const id = key.replace(/^applications:/, "");
+        return /^[A-Za-z0-9._-]+\.desktop$/.test(id) ? id : "";
+    }
+
+    P5Support.DataSource {
+        id: commands
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            if (source === launchpad.uninstaller + "list") {
+                const found = {};
+                String(data["stdout"] ?? "").split("\n").filter(id => id !== "").forEach(id => {
+                    found[id] = true;
+                    found["applications:" + id] = true;
+                });
+                launchpad.removable = found;
+            }
+            disconnectSource(source);
+        }
+    }
+
+    // A theme switch resets the desktop icon layout, so put tackintosh's back afterwards.
+    function themeChanged() {
+        const now = dark ? "dark" : "light";
+        if (Plasmoid.configuration.lastTheme === now) return;
+        if (Plasmoid.configuration.lastTheme !== "") {
+            commands.connectSource("sleep 3; /usr/bin/tackintosh-desktop-icons --apply");
+        }
+        Plasmoid.configuration.lastTheme = now;
+    }
+    onDarkChanged: Qt.callLater(themeChanged)
 
     // The flat, sorted list of every installed application.
     property var allApps: null
@@ -94,9 +136,19 @@ PlasmoidItem {
             rootModel: rootModelInstance
             runnerModel: runnerModelInstance
             appsModel: launchpad.allApps
+            dark: launchpad.dark
+            removable: launchpad.removable
+            onUninstallRequested: key => {
+                const id = launchpad.desktopId(key);
+                if (id !== "") commands.connectSource(launchpad.uninstaller + "remove " + id);
+            }
             savedLayout: Plasmoid.configuration.slots
             savedFolders: Plasmoid.configuration.folders
             savedHidden: Plasmoid.configuration.hidden
+            sortMode: Plasmoid.configuration.sortMode
+            savedUses: Plasmoid.configuration.uses
+            onSortEdited: mode => Plasmoid.configuration.sortMode = mode
+            onUsesEdited: usesJson => Plasmoid.configuration.uses = usesJson
             onLayoutEdited: layout => Plasmoid.configuration.slots = layout
             onFoldersEdited: foldersJson => Plasmoid.configuration.folders = foldersJson
             onHiddenEdited: hiddenJson => Plasmoid.configuration.hidden = hiddenJson
@@ -113,17 +165,61 @@ PlasmoidItem {
 
             readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
-            readonly property Kicker.DashboardWindow window: windowComponent.status === Component.Ready
-                ? windowComponent.createObject(button, { visualParent: button }) as Kicker.DashboardWindow
+            readonly property LaunchpadWindow window: windowComponent.status === Component.Ready
+                ? windowComponent.createObject(button, { visualParent: button }) as LaunchpadWindow
                 : null
 
             // A square cell, as thick as the dock.
             Layout.minimumWidth: vertical ? 0 : height
             Layout.minimumHeight: vertical ? width : 0
 
+            // A Dock that is hiding from a window comes back while Launchpad is open.
+            readonly property bool gridShown: window !== null && window.visible
+            onGridShownChanged: Plasmoid.status = gridShown
+                ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
+
+            // While Launchpad is open the Dock moves one layer above it, so it stays sharp
+            // and clickable, and then goes back to where it was.
+            property var liftedDock: null
+            property int dockLayer: 0
+
+            function liftDock(up: bool): void {
+                if (up) {
+                    const dock = button.Window.window;
+                    if (liftedDock || !dock || !button.window || !button.window.visible || button.window.dockSpace <= 0) return;
+                    liftedDock = dock;
+                    dockLayer = dock.LayerShell.Window.layer;
+                    dock.LayerShell.Window.layer = LayerShell.Window.LayerOverlay;
+                    // The new layer takes effect with the Dock's next frame.
+                    dock.update();
+                } else if (liftedDock) {
+                    liftedDock.LayerShell.Window.layer = dockLayer;
+                    liftedDock.update();
+                    liftedDock = null;
+                }
+            }
+
+            Connections {
+                target: button.window
+                function onVisibleChanged() {
+                    if (button.window.visible) {
+                        Qt.callLater(button.liftDock, true);
+                    } else {
+                        button.liftDock(false);
+                    }
+                }
+            }
+            Component.onDestruction: liftDock(false)
+
             function toggleGrid(): void {
                 if (window) {
-                    window.toggle();
+                    // The panel window's height is the space the Dock takes, floating gap included.
+                    window.dockSpace = Plasmoid.location === PlasmaCore.Types.BottomEdge && button.Window.window
+                        ? button.Window.window.height : 0;
+                    if (!window.visible) {
+                        commands.connectSource(launchpad.uninstaller + "list");
+                    }
+                    window.toggleAnimated();
                 }
             }
 
@@ -159,6 +255,18 @@ PlasmoidItem {
                 width: height
                 source: Plasmoid.icon || "plasma"
                 active: mouseArea.containsMouse
+            }
+
+            // The open dot under the icon. A widget gets none from the task manager.
+            Rectangle {
+                visible: button.gridShown
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 1
+                width: 5
+                height: width
+                radius: width / 2
+                color: Kirigami.Theme.textColor
             }
 
             // Dragging a dock app shows two icons: the real one sliding along the dock and a
@@ -217,5 +325,8 @@ PlasmoidItem {
         }
     }
 
-    Component.onCompleted: findAllApps()
+    Component.onCompleted: {
+        findAllApps();
+        Qt.callLater(themeChanged);
+    }
 }

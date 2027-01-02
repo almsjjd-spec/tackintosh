@@ -19,6 +19,15 @@ MouseArea {
     property int iconSize: 64
 
     property bool held: false
+    property bool draggable: false
+    property color surface: Qt.rgba(0.16, 0.16, 0.18, 0.92)
+    property color ink: "white"
+    property color outline: Qt.rgba(0, 0, 0, 0.55)
+    pressAndHoldInterval: 640
+    property bool editing: false
+    property bool focused: false
+    property bool merging: false
+    signal heldLong()
     // Prevents the click emitted after a completed drag from opening the folder.
     property bool dragOccurred: false
     property point start
@@ -33,7 +42,7 @@ MouseArea {
     signal extraAction(string actionId, var actionArgument)
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    preventStealing: true
+    preventStealing: draggable
     hoverEnabled: true
 
     onPressed: mouse => {
@@ -43,8 +52,16 @@ MouseArea {
             held = false;
         }
     }
+    onPressAndHold: mouse => {
+        if (mouse.button !== Qt.LeftButton || held) {
+            mouse.accepted = false;
+            return;
+        }
+        dragOccurred = true;
+        heldLong();
+    }
     onPositionChanged: mouse => {
-        if (!(pressedButtons & Qt.LeftButton)) return;
+        if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
         held = true;
         dragOccurred = true;
@@ -94,14 +111,29 @@ MouseArea {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
-        color: "white"
-        opacity: tile.pressed ? 0.22 : (tile.containsMouse ? 0.12 : 0)
+        color: tile.ink
+        opacity: tile.pressed || tile.merging ? 0.22 : (tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
     ColumnLayout {
+        id: face
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
+        scale: tile.pressed && !tile.held ? 0.92 : 1
+        opacity: tile.pressed && !tile.held ? 0.85 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
+
+        // Jiggle while editing; each tile gets its own speed so they are out of step.
+        SequentialAnimation on rotation {
+            running: tile.editing && !tile.held && tile.visible
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) face.rotation = 0
+            PauseAnimation { duration: Math.floor(Math.random() * 90) }
+            NumberAnimation { to: -1.6; duration: 67 }
+            NumberAnimation { to: 1.6; duration: 133 }
+            NumberAnimation { to: 0; duration: 67 }
+        }
 
         Item {
             Layout.fillHeight: true
@@ -112,9 +144,9 @@ MouseArea {
                 width: tile.iconSize
                 height: tile.iconSize
                 radius: width * 0.22
-                color: Qt.rgba(1, 1, 1, 0.22)
+                color: tile.surface
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.3)
+                border.color: Qt.alpha(tile.ink, 0.2)
 
                 Grid {
                     anchors.centerIn: parent
@@ -139,11 +171,13 @@ MouseArea {
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
-            maximumLineCount: 2
-            wrapMode: Text.Wrap
+            maximumLineCount: 1
+            style: Text.Raised
+            color: tile.ink
+            styleColor: tile.outline
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.name

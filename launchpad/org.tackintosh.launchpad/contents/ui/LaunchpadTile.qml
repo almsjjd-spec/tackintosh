@@ -22,7 +22,17 @@ MouseArea {
     property int iconSize: 64
 
     property bool draggable: false
+    property bool holdable: false
+    property bool removable: false
+    signal uninstall()
     property bool held: false
+    property color ink: "white"
+    property color outline: Qt.rgba(0, 0, 0, 0.55)
+    pressAndHoldInterval: 640
+    property bool editing: false
+    property bool focused: false
+    property bool merging: false
+    signal heldLong()
     // Prevents the click emitted after a completed drag from launching the app.
     property bool dragOccurred: false
     property point start
@@ -50,6 +60,15 @@ MouseArea {
             held = false;
         }
     }
+    onPressAndHold: mouse => {
+        // Not a hold for this tile (search, open folder, picking apps): let it stay a click.
+        if (mouse.button !== Qt.LeftButton || held || !holdable) {
+            mouse.accepted = false;
+            return;
+        }
+        dragOccurred = true;
+        heldLong();
+    }
     onPositionChanged: mouse => {
         if (!draggable || !(pressedButtons & Qt.LeftButton)) return;
         if (!held && Math.abs(mouse.x - start.x) + Math.abs(mouse.y - start.y) < 12) return;
@@ -73,6 +92,7 @@ MouseArea {
     // Starts the app.
     function activate() {
         if (sourceModel && sourceModel.trigger(index, "", null)) {
+            launchFeedback.restart();
             launched();
         }
     }
@@ -104,7 +124,7 @@ MouseArea {
             menu.open(mouse.x, mouse.y);
             return;
         }
-        if (dragOccurred) return;
+        if (dragOccurred || editing) return;
         activate();
     }
 
@@ -128,32 +148,91 @@ MouseArea {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         radius: 16
-        color: "white"
-        opacity: tile.pressed ? 0.22 : (tile.selected ? 0.2 : (tile.containsMouse ? 0.12 : 0))
+        color: tile.ink
+        opacity: tile.pressed || tile.merging ? 0.22 : (tile.selected || tile.focused ? 0.2 : (tile.containsMouse ? 0.12 : 0))
     }
 
     ColumnLayout {
+        id: face
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
+        scale: tile.pressed && !tile.held ? 0.92 : 1
+        opacity: tile.pressed && !tile.held ? 0.85 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
+
+        // Jiggle while editing; each tile gets its own speed so they are out of step.
+        SequentialAnimation on rotation {
+            running: tile.editing && !tile.held && tile.visible
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) face.rotation = 0
+            PauseAnimation { duration: Math.floor(Math.random() * 90) }
+            NumberAnimation { to: -1.6; duration: 67 }
+            NumberAnimation { to: 1.6; duration: 133 }
+            NumberAnimation { to: 0; duration: 67 }
+        }
 
         Item {
             Layout.fillHeight: true
             Layout.fillWidth: true
 
+            Rectangle {
+                anchors.centerIn: parent
+                width: tile.iconSize * 1.3
+                height: width
+                radius: width * 0.22
+                color: Qt.rgba(1, 1, 1, 0.22)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.35)
+                opacity: tile.merging ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+            }
+
             Kirigami.Icon {
+                id: appIcon
                 anchors.centerIn: parent
                 width: tile.iconSize
                 height: tile.iconSize
                 source: tile.model.decoration
                 animated: false
+                scale: (tile.merging ? 1.15 : 1) * pop
+                property real pop: 1
+
+                // The icon pops as its app starts.
+                SequentialAnimation {
+                    id: launchFeedback
+                    NumberAnimation { target: appIcon; property: "pop"; to: 1.3; duration: 140; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: appIcon; property: "pop"; to: 1; duration: 140 }
+                }
+            }
+
+            // The remove badge at the icon's top-left corner while jiggling.
+            Rectangle {
+                visible: tile.editing && tile.removable
+                x: Math.max(0, parent.width / 2 - tile.iconSize / 2 - width * 0.35)
+                y: Math.max(0, parent.height / 2 - tile.iconSize / 2 - height * 0.35)
+                width: Math.max(20, Math.round(tile.iconSize * 0.3))
+                height: width
+                radius: width / 2
+                color: "#e8e8ed"
+
+                PlasmaComponents.Label {
+                    anchors.centerIn: parent
+                    text: "\u00d7"
+                    color: "#1d1d1f"
+                    font.bold: true
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: tile.uninstall()
+                }
             }
 
             // The tick circle shown while picking apps for a folder.
             Rectangle {
                 visible: tile.selectMode
                 x: parent.width / 2 + tile.iconSize / 2 - width * 0.7
-                y: parent.height / 2 - tile.iconSize / 2 - height * 0.3
+                y: Math.max(0, parent.height / 2 - tile.iconSize / 2 - height * 0.3)
                 width: Math.max(20, Math.round(tile.iconSize * 0.3))
                 height: width
                 radius: width / 2
@@ -176,11 +255,13 @@ MouseArea {
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
-            maximumLineCount: 2
-            wrapMode: Text.Wrap
+            maximumLineCount: 1
+            style: Text.Raised
+            color: tile.ink
+            styleColor: tile.outline
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: tile.model.display ?? ""

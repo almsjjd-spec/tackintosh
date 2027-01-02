@@ -51,17 +51,13 @@ EOF
 }
 
 # ---------------------------------------------------------------- installer (Calamares)
-# Adds the task manager (Mission Center) if it was built; Ctrl+Shift+Esc opens it, like on Windows.
+# Adds the official Arch Mission Center package; Ctrl+Shift+Esc opens it, like on Windows.
 step_taskmanager() {
-    local LOCAL_REPO="$REPO/build/localrepo"
-    if ! ls "$LOCAL_REPO"/mission-center-*.pkg.tar.* >/dev/null 2>&1; then
-        warn "Mission Center was not built - the ISO has no Windows-style task manager"
+    if ! pacman -Si mission-center >/dev/null 2>&1; then
+        warn "Mission Center is not available in the configured Arch repositories"
         return 0
     fi
-    log "Adding the task manager (Mission Center)"
-    if ! grep -q '^\[tackintosh-local\]' "$PROFILE/pacman.conf"; then
-        printf '\n[tackintosh-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$LOCAL_REPO" >> "$PROFILE/pacman.conf"
-    fi
+    log "Adding Mission Center from the official Arch repositories"
     printf 'mission-center\n' >> "$PROFILE/packages.x86_64"
     mkdir -p "$AIR/etc/skel/.config"
     printf '\n[services][io.missioncenter.MissionCenter.desktop]\n_launch=Ctrl+Shift+Esc\n' \

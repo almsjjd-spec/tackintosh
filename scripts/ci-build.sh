@@ -31,51 +31,108 @@ mkdir -p "$REPO/build"
 cp -r /usr/share/archiso/configs/releng "$PROFILE"
 sed -i 's/^CheckSpace/#CheckSpace/' "$PROFILE/pacman.conf"
 
-# ---- slow packages (Calamares and Mission Center come from the AUR and take a long time to build)
-# A finished copy of each is kept between builds (the workflow saves ./pkgcache). A saved copy is
-# only used when it still installs on today's Arch and none of its libraries went missing;
-# otherwise the package is built again from scratch. FORCE_REBUILD=1 always builds again.
+# ---- Calamares is the only slow external package kept in the build cache.
+# Its cache entry is valid only for the exact pinned AUR commit and exact package checksum.
+source "$REPO/scripts/pins.env"
 PKGCACHE="$REPO/pkgcache"
 LOCAL="$REPO/build/localrepo"
-mkdir -p "$PKGCACHE" "$OUT/logs"
-rm -f "$PKGCACHE/fresh-build"     # a marker from an older build must not count as new
+CACHE_MANIFEST="$PKGCACHE/manifest"
+mkdir -p "$PKGCACHE" "$OUT/logs" "$LOCAL"
+rm -f "$PKGCACHE/fresh-build"
 
-# cached_ok <package>: prints the reason and returns 1 if the saved copy cannot be used.
+expected_source_commit() {
+    case "$1" in
+        calamares) printf '%s' "$CALAMARES_COMMIT" ;;
+        *) return 1 ;;
+    esac
+}
+
 cached_ok() {
-    local name="$1" f p missing=""
-    if [ "${FORCE_REBUILD:-0}" = "1" ]; then echo "a fresh build was requested"; return 1; fi
-    f="$(ls "$PKGCACHE/$name"-[0-9]*.pkg.tar.* 2>/dev/null | head -n1 || true)"
-    if [ -z "$f" ]; then echo "no saved copy yet"; return 1; fi
+    local name="$1" f entry cached_name cached_commit cached_version cached_sha
+    local expected_commit package_info missing=""
+    local files=()
+
+    if [ "${FORCE_REBUILD:-0}" = "1" ]; then
+        echo "a fresh build was requested"
+        return 1
+    fi
+    expected_commit="$(expected_source_commit "$name")"
+    shopt -s nullglob
+    files=( "$PKGCACHE/$name"-[0-9]*.pkg.tar.* )
+    shopt -u nullglob
+    if [ "${#files[@]}" -ne 1 ] || [ ! -f "$CACHE_MANIFEST" ]; then
+        echo "no single package with a source manifest is cached"
+        return 1
+    fi
+    f="${files[0]}"
+    entry="$(awk -v n="$name" '$1 == n { print; exit }' "$CACHE_MANIFEST")"
+    if [ -z "$entry" ]; then
+        echo "the cache has no source record"
+        return 1
+    fi
+    read -r cached_name cached_commit cached_version cached_sha <<< "$entry"
+    if [ "$cached_commit" != "$expected_commit" ]; then
+        echo "the cached package was built from a different AUR commit"
+        return 1
+    fi
+    if ! printf '%s  %s\n' "$cached_sha" "$f" | sha256sum -c --status; then
+        echo "the cached package checksum does not match its manifest"
+        return 1
+    fi
+    package_info="$(pacman -Qp "$f" 2>/dev/null || true)"
+    if [ "$package_info" != "$name $cached_version" ]; then
+        echo "the cached package metadata does not match its manifest"
+        return 1
+    fi
     if ! pacman -U --noconfirm --needed "$f" >"$OUT/logs/cache-$name.log" 2>&1; then
-        echo "the saved copy no longer installs on the current Arch"; return 1
+        echo "the saved copy no longer installs on the current Arch"
+        return 1
     fi
     while IFS= read -r p; do
         [ -f "$p" ] && [ ! -L "$p" ] || continue
         head -c 4 "$p" 2>/dev/null | grep -q 'ELF' || continue
         if ldd "$p" 2>/dev/null | grep -q 'not found'; then missing="$p"; break; fi
     done < <(pacman -Qlq "$name" 2>/dev/null)
-    if [ -n "$missing" ]; then echo "the saved copy needs a library that Arch has since changed ($missing)"; return 1; fi
+    if [ -n "$missing" ]; then
+        echo "the saved copy needs a library that Arch has since changed ($missing)"
+        return 1
+    fi
+    log "Calamares cache: verified $cached_version from pinned AUR commit $cached_commit"
     return 0
 }
 
-# save_to_cache <package>: keeps the freshly built package for the next build.
 save_to_cache() {
-    local name="$1" f
+    local name="$1" f version sha tmp
+    local files=()
+    shopt -s nullglob
+    files=( "$LOCAL/$name"-[0-9]*.pkg.tar.* )
+    shopt -u nullglob
+    if [ "${#files[@]}" -ne 1 ]; then
+        echo "[tackintosh] ERROR: expected exactly one $name package, found ${#files[@]}" | tee -a "$REPORT"
+        return 1
+    fi
+    f="${files[0]}"
+    version="$(pacman -Qp "$f" | awk '{print $2}')"
+    sha="$(sha256sum "$f" | awk '{print $1}')"
     rm -f "$PKGCACHE/$name"-[0-9]*.pkg.tar.*
-    for f in "$LOCAL/$name"-[0-9]*.pkg.tar.*; do
-        [ -f "$f" ] && cp "$f" "$PKGCACHE/"
-    done
+    cp "$f" "$PKGCACHE/"
+    tmp="$CACHE_MANIFEST.tmp"
+    if [ -f "$CACHE_MANIFEST" ]; then
+        awk -v n="$name" '$1 != n' "$CACHE_MANIFEST" > "$tmp"
+    else
+        : > "$tmp"
+    fi
+    printf '%s %s %s %s\n' "$name" "$(expected_source_commit "$name")" "$version" "$sha" >> "$tmp"
+    mv "$tmp" "$CACHE_MANIFEST"
     touch "$PKGCACHE/fresh-build"
+    log "Saved Calamares $version with source commit and SHA-256 recorded"
 }
 
-# The installer (Calamares) is not in Arch's normal repositories, so build it from the AUR.
-# If that fails, the build stops.
 if reason="$(cached_ok calamares)"; then
-    mkdir -p "$LOCAL"
     cp "$PKGCACHE"/calamares-[0-9]*.pkg.tar.* "$LOCAL/"
-    log "Installer (Calamares): using the copy saved from an earlier build ($(basename "$(ls "$PKGCACHE"/calamares-[0-9]*.pkg.tar.* | head -n1)"))"
+    log "Installer (Calamares): using verified cached package ($(basename "$(ls "$LOCAL"/calamares-[0-9]*.pkg.tar.* | head -n1)"))"
 else
-    log "Installer (Calamares): building it from the AUR ($reason)"
+    log "Installer (Calamares): rebuilding from pinned AUR source ($reason)"
     if bash "$REPO/scripts/build-calamares.sh" "$LOCAL" > "$OUT/logs/calamares-build.log" 2>&1; then
         log "Installer package built"
         save_to_cache calamares
@@ -88,25 +145,8 @@ else
     fi
 fi
 
-# The task manager (Mission Center) also comes from the AUR. If it fails, the build stops.
-if reason="$(cached_ok mission-center)"; then
-    mkdir -p "$LOCAL"
-    cp "$PKGCACHE"/mission-center-[0-9]*.pkg.tar.* "$LOCAL/"
-    log "Task manager (Mission Center): using the copy saved from an earlier build ($(basename "$(ls "$PKGCACHE"/mission-center-[0-9]*.pkg.tar.* | head -n1)"))"
-else
-    log "Task manager (Mission Center): building it from the AUR ($reason)"
-    if bash "$REPO/scripts/build-mission-center.sh" "$LOCAL" > "$OUT/logs/mission-center-build.log" 2>&1; then
-        log "Task manager package built"
-        save_to_cache mission-center
-    else
-        {
-            echo "[tackintosh] ERROR: the task manager could not be built. Last 30 lines of its log:"
-            tail -n 30 "$OUT/logs/mission-center-build.log"
-        } | tee -a "$REPORT"
-        exit 1
-    fi
-fi
-
+# Mission Center is in Arch's official repositories. Do not build or cache the obsolete AUR copy.
+log "Mission Center: using the official Arch repository package"
 # tackintosh's own packages (Software Update). Small and quick, so built fresh every time.
 log "tackintosh packages (Software Update): building them"
 if bash "$REPO/scripts/build-tackintosh-packages.sh" "$LOCAL" "${TACK_GITHUB_REPO:-almsjjd-spec/tackintosh}" \
@@ -131,6 +171,14 @@ fi
 # tackintosh's own files apart from them.
 (cd "$PROFILE/airootfs" && find . -mindepth 1 \( -type f -o -type l \) | sed 's|^\./||' | sort) \
     > "$REPO/build/releng-airootfs.list"
+
+# Capture the exact Mission Center version offered by the Arch repositories used for this ISO.
+MISSION_CENTER_REPO_VERSION="$(pacman -Si mission-center 2>/dev/null | awk '$1 == "Version" { print $3; exit }')"
+if [ -n "$MISSION_CENTER_REPO_VERSION" ]; then
+    log "Mission Center: Arch repository offers $MISSION_CENTER_REPO_VERSION"
+else
+    log "WARNING: Mission Center is not currently available from the configured Arch repositories"
+fi
 
 bash "$REPO/scripts/prepare.sh" "$PROFILE"
 
@@ -185,6 +233,26 @@ if ! mkarchiso -v -w /tmp/archiso-work -o "$OUT" "$PROFILE" 2>&1 | tee "$OUT/log
     } >> "$REPORT"
     chmod -R a+rX "$OUT"
     exit 1
+fi
+
+# Verify the exact Mission Center package version present in the finished ISO against the
+# Arch repository version observed before profile assembly. A newer repository package is fine.
+AF="/tmp/archiso-work/x86_64/airootfs"
+MISSION_CENTER_ISO_VERSION="$(pacman --root "$AF" -Q mission-center 2>/dev/null | awk '{print $2}')"
+if [ -n "$MISSION_CENTER_REPO_VERSION" ]; then
+    if [ -z "$MISSION_CENTER_ISO_VERSION" ]; then
+        echo "[tackintosh] ERROR: Mission Center was available from Arch but is missing from the ISO" | tee -a "$REPORT"
+        exit 1
+    fi
+    log "Mission Center: ISO contains $MISSION_CENTER_ISO_VERSION (Arch repository offered $MISSION_CENTER_REPO_VERSION)"
+    if [ "$(vercmp "$MISSION_CENTER_ISO_VERSION" "$MISSION_CENTER_REPO_VERSION")" -lt 0 ]; then
+        echo "[tackintosh] ERROR: Mission Center in the ISO is older than the Arch repository version observed during the build" | tee -a "$REPORT"
+        exit 1
+    fi
+elif [ -n "$MISSION_CENTER_ISO_VERSION" ]; then
+    log "Mission Center: ISO contains $MISSION_CENTER_ISO_VERSION (repository version was unavailable for comparison)"
+else
+    log "WARNING: Mission Center is absent from the ISO"
 fi
 
 # Report which global themes System Settings will list (a theme is listed when it has

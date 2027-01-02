@@ -19,6 +19,7 @@ step_launchpad() {
     mkdir -p "$DST"
     cp -a "$SRC/." "$DST/"
     LAUNCHER="org.tackintosh.launchpad"
+    log "Selected panel launcher: Launchpad ($LAUNCHER)"
 }
 
 # ---------------------------------------------------------------- Control Center

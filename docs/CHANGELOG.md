@@ -29,9 +29,16 @@ HOW TO EDIT (this comment is not shown to users)
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
 
 ### Added
+- Launchpad **Sort By**: Manual Order, Name (A to Z or Z to A), Folders First and Most Used. Your choice is ticked, remembered and applied as apps change. It is also on each app's right-click menu.
+- Launchpad: hold an app outside an open folder and the folder closes, so you can drop the app anywhere on the grid.
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 
 ### Fixed
+- Launchpad: other pages no longer flash while you drag an app.
+- Launchpad: clicking the background while icons jiggle stops the jiggling instead of closing Launchpad.
+- Launchpad: two folders can no longer have the same name.
+- Launchpad: an open folder now dims the area around the Dock too, and apps behind it no longer light up under the pointer.
+- Launchpad: **Uninstall** now appears in the live session.
 - Updates no longer hide apps you installed yourself or remove wallpapers you added.
 - Software Update no longer fails because tackintosh-performance tried to install a reflector configuration file already owned by Arch's reflector package. tackintosh now keeps its mirror settings in a separate vendor configuration and applies them through a systemd service drop-in.
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.
@@ -47,6 +54,21 @@ HOW TO EDIT (this comment is not shown to users)
 - **About This tackintosh:** the first item in the tackintosh menu. It shows your computer's model, processor, graphics, memory, name and tackintosh version, with a **More Info** button for the full system details.
 
 ### Changed
+- Launchpad opens with a smoother zoom, now zooms out as it closes, and has a slightly softer dark background.
+- Launchpad is always seven columns by five rows, shrinking icons to fit, and has a rounded search field.
+- Drag one app onto another in Launchpad to make a folder; right-click > **New Folder** still works.
+- Press and hold an icon, or hold Alt, to make Launchpad icons jiggle. Icons can only be moved while jiggling; click **Done** to stop.
+- Uninstall apps from Launchpad with the **×** on a jiggling icon or from its right-click menu.
+- Launchpad folders show four apps per page, can have apps dragged out of them, and dissolve when one app is left.
+- Launchpad follows the light or dark theme, and shows a dot in the Dock while open.
+- Launchpad now blurs the whole screen, with no gap around the Dock.
+- Desktop icons keep their right-to-left columns when you switch between light and dark.
+- The installer follows the light or dark theme and uses tackintosh colours.
+- The wallpapers have a fine grain that reduces colour banding.
+- Turn Launchpad pages by dragging sideways, move between apps with the arrow keys, and spread your fingers to close it on supported devices.
+- Folders grow out of their icon when opened, and an app's icon pops as it starts.
+- Launchpad icons press in when clicked, names sit on one line with a soft shadow, the grid blurs behind an open folder, and Tab and the arrow keys also work inside folders.
+- The Dock stays visible and clickable while Launchpad is open.
 - Software Update no longer appears in Launchpad. Open it from the logo menu in the top bar.
 - The Search magnifier is hidden from the top bar for now, which closes the gap next to Control Center.
 - Control Center has a new sliders icon in the top bar, with less space around it.

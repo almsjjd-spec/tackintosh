@@ -11,7 +11,8 @@ HOW TO EDIT (this comment is not shown to users)
 - Write for ordinary desktop users: what they will notice, not how the code changed.
 - Skip internal cleanups, routine dependency bumps and anything users cannot notice.
 - To publish a release, rename "## Unreleased" to "## <version> - <Month YYYY>" (for example
-  "## 1.0.1 - December 2026") and add a fresh, empty "## Unreleased" above it.
+  "## v0.1.2-alpha - December 2026" or "## 1.0.1 - December 2026") and add a fresh, empty
+  "## Unreleased" above it.
 - Headings: "## " starts a release, "### " starts a category (Added, Changed, Fixed, Improved,
   Security, or any name you like), "- " is one change. Newest release first.
 - In text, only **bold** and `code` are formatted. Links are shown as plain text.

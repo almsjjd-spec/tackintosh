@@ -301,10 +301,11 @@ def apply_layout(backup):
 
 
 def ensure_control_center():
-    """Make sure the top panel has the search magnifier and the Control Center, just before the clock (like the Mac).
+    """Add Control Center on first migration and place it immediately before the clock.
 
-    Adds it when missing and moves it in front of the clock when an earlier update left it last.
-    Nothing else in the user's panel is rebuilt or reset."""
+    Do not reposition an applet that already exists: its current position may be the
+    user's deliberate choice. This is a one-time insertion repair, not a panel reset.
+    """
     script = r'''
 var currentPanels = panels();
 var topPanel = null;
@@ -315,6 +316,7 @@ for (var i = 0; i < currentPanels.length; ++i) {
     }
 }
 function find(type) {
+    if (!topPanel) return null;
     var list = topPanel.widgets();
     for (var j = 0; j < list.length; ++j)
         if (list[j].type === type) return list[j];
@@ -322,35 +324,20 @@ function find(type) {
 }
 if (topPanel) {
     var cc = find("org.tackintosh.controlcenter");
-    if (!cc) cc = topPanel.addWidget("org.tackintosh.controlcenter");
+    var added = false;
+    if (!cc) {
+        cc = topPanel.addWidget("org.tackintosh.controlcenter");
+        added = true;
+    }
     var clock = find("org.kde.plasma.digitalclock");
-    try {
-        if (cc && clock && cc.index > clock.index) cc.index = clock.index;
-    } catch (e) {}
-    // Search magnifier just before the Control Center.
-    try {
-        var search = find("org.tackintosh.search");
-        if (!search) search = topPanel.addWidget("org.tackintosh.search");
-        cc = find("org.tackintosh.controlcenter");
-        if (search && cc && search.index > cc.index) search.index = cc.index;
-    } catch (e) {}
-    // Clipboard goes behind the tray arrow (only added to the hidden list, nothing else is changed).
-    try {
-        var tray = find("org.kde.plasma.systemtray");
-        var trayId = tray ? tray.readConfig("SystrayContainmentId") : "";
-        var trayContainment = trayId ? desktopById(trayId) : null;
-        if (trayContainment) {
-            trayContainment.currentConfigGroup = ["General"];
-            var hidden = String(trayContainment.readConfig("hiddenItems") || "").split(",").filter(function (x) { return x; });
-            var shown = String(trayContainment.readConfig("shownItems") || "").split(",");
-            if (hidden.indexOf("org.kde.plasma.clipboard") < 0 && shown.indexOf("org.kde.plasma.clipboard") < 0) {
-                hidden.push("org.kde.plasma.clipboard");
-                trayContainment.writeConfig("hiddenItems", hidden);
-            }
-        }
-    } catch (e) {}
+    // Only place a newly-added applet. Existing applets may have been moved by the user.
+    if (added && cc && clock) {
+        try {
+            cc.index = clock.index;
+        } catch (e) {}
+    }
 }
-'''
+''';
     try:
         result = subprocess.run(
             ["qdbus6", "org.kde.plasmashell", "/PlasmaShell",

@@ -21,6 +21,9 @@ HOW TO EDIT (this comment is not shown to users)
 ## Unreleased
 
 ### Fixed
+- When an update first adds Control Center to an existing top panel, it is placed immediately to the left of the clock. Existing Control Center placement is preserved, so a manually rearranged panel is not moved back.
+
+### Fixed
 - Inter is now the default for generic sans-serif and system-ui font requests across apps, instead of being overridden by Arch's later Noto Sans aliases.
 
 ### Changed

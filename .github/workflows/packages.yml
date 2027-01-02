@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: publish-repo
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:

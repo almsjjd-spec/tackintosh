@@ -145,6 +145,10 @@ PlasmoidItem {
             savedLayout: Plasmoid.configuration.slots
             savedFolders: Plasmoid.configuration.folders
             savedHidden: Plasmoid.configuration.hidden
+            sortMode: Plasmoid.configuration.sortMode
+            savedUses: Plasmoid.configuration.uses
+            onSortEdited: mode => Plasmoid.configuration.sortMode = mode
+            onUsesEdited: usesJson => Plasmoid.configuration.uses = usesJson
             onLayoutEdited: layout => Plasmoid.configuration.slots = layout
             onFoldersEdited: foldersJson => Plasmoid.configuration.folders = foldersJson
             onHiddenEdited: hiddenJson => Plasmoid.configuration.hidden = hiddenJson

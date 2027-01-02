@@ -38,6 +38,20 @@ function newFolderId() {
     return "f" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
 }
 
+// Is another folder already called this? (case and outer spaces ignored)
+function nameTaken(folders, name, exceptId) {
+    const wanted = (name || "").trim().toLowerCase();
+    return Object.keys(folders).some(id => id !== exceptId && String(folders[id].name).trim().toLowerCase() === wanted);
+}
+
+// "New Folder", then "New Folder 2", "New Folder 3", ...
+function uniqueName(folders, name, exceptId) {
+    const clean = (name || "").trim() || "Folder";
+    let result = clean;
+    for (let n = 2; nameTaken(folders, result, exceptId); ++n) result = clean + " " + n;
+    return result;
+}
+
 // Brings saved slots and folders in line with the apps that exist right now.
 //   order:  the ids of the installed apps, in their normal order.
 //   hiddenIn: ids of apps hidden from the Launchpad (they get no slot and no folder).
@@ -143,7 +157,7 @@ function makeFolder(slots, folders, keys, id, name) {
     if (chosen.length === 0) {
         return { slots: s, folders: f };
     }
-    f[id] = { name: (name || "").trim() || "Folder", apps: chosen };
+    f[id] = { name: uniqueName(f, name, id), apps: chosen };
     const at = s[chosen[0]];
     chosen.forEach(k => { delete s[k]; });
     s["folder:" + id] = at;
@@ -194,4 +208,19 @@ function sortByName(slots, names, descending) {
         result[k] = i;
     });
     return result;
+}
+
+// The grid in the order the chosen sort asks for. mode "" keeps the hand-made order;
+// "az", "za", "folders" (folders first) and "used" (most opened first) sort it.
+function sortSlots(slots, names, mode, uses) {
+    if (!mode) return slots;
+    if (mode === "za") return sortByName(slots, names, true);
+    const byName = sortByName(slots, names, false);
+    if (mode !== "folders" && mode !== "used") return byName;
+    const ranked = {};
+    for (const k in byName) {
+        const rank = mode === "used" ? -(uses[k] || 0) : (k.indexOf("folder:") === 0 ? 0 : 1);
+        ranked[k] = rank * 100000 + byName[k];
+    }
+    return compact(ranked);
 }

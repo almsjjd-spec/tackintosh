@@ -25,9 +25,16 @@ HOW TO EDIT (this comment is not shown to users)
 - Developer, camera test and other unneeded tools are no longer listed as apps, and new installations leave out Vim, lftp and nvtop.
 
 ### Added
+- Launchpad **Sort By**: Manual Order, Name (A to Z or Z to A), Folders First and Most Used. Your choice is ticked, remembered and applied as apps change. It is also on each app's right-click menu.
+- Launchpad: hold an app outside an open folder and the folder closes, so you can drop the app anywhere on the grid.
 - Arch mirrors are now refreshed automatically using recently synchronized HTTPS mirrors, ranked by measured download speed. Mirror checks prefer IPv4 and allow longer connection and download timeouts for slower international routes. The existing mirrorlist stays in place if a refresh cannot complete.
 
 ### Fixed
+- Launchpad: other pages no longer flash while you drag an app.
+- Launchpad: clicking the background while icons jiggle stops the jiggling instead of closing Launchpad.
+- Launchpad: two folders can no longer have the same name.
+- Launchpad: an open folder now dims the area around the Dock too, and apps behind it no longer light up under the pointer.
+- Launchpad: **Uninstall** now appears in the live session.
 - Updates no longer hide apps you installed yourself or remove wallpapers you added.
 - Software Update no longer fails because tackintosh-performance tried to install a reflector configuration file already owned by Arch's reflector package. tackintosh now keeps its mirror settings in a separate vendor configuration and applies them through a systemd service drop-in.
 - Pressing the Super (Windows) key now activates Launchpad through Plasma's application-launcher shortcut.

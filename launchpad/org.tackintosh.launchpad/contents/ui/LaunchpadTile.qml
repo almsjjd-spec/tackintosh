@@ -153,6 +153,7 @@ MouseArea {
     }
 
     ColumnLayout {
+        id: face
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
@@ -164,7 +165,7 @@ MouseArea {
         SequentialAnimation on rotation {
             running: tile.editing && !tile.held && tile.visible
             loops: Animation.Infinite
-            alwaysRunToEnd: true
+            onRunningChanged: if (!running) face.rotation = 0
             PauseAnimation { duration: Math.floor(Math.random() * 90) }
             NumberAnimation { to: -1.6; duration: 67 }
             NumberAnimation { to: 1.6; duration: 133 }

@@ -55,17 +55,57 @@ Kicker.DashboardWindow {
 
     property int folderPage: 0
 
-    // An app dragged out of the open folder lands on the spot under the pointer.
-    function dropFromFolder(tile, key, px, py) {
+    // "" keeps the hand-made order; see Arrange.sortSlots for the others.
+    property string sortMode: ""
+    property string savedUses: ""
+    signal sortEdited(string mode)
+    signal usesEdited(string usesJson)
+    // Why the last folder name was refused.
+    property string nameError: ""
+    onRenamingChanged: if (renaming) nameError = ""
+
+    // The tile being dragged (drawn by a copy above everything), and whether an app has been
+    // held outside its folder long enough for the folder to get out of the way.
+    property Item dragTile: null
+    property point ghostPoint: Qt.point(0, 0)
+    property bool draggingOut: false
+
+    function moveGhost(tile, px, py) {
+        dragTile = tile;
+        ghostPoint = tile.mapToItem(content, px, py);
+    }
+
+    function outsideFolder(tile, px, py) {
         const p = tile.mapToItem(folderPanel, px, py);
-        if (p.x >= 0 && p.y >= 0 && p.x <= folderPanel.width && p.y <= folderPanel.height) return;
-        const q = tile.mapToItem(grid, px, py);
-        const col = Math.max(0, Math.min(columns - 1, Math.floor(q.x / cellW)));
-        const row = Math.max(0, Math.min(rowCount - 1, Math.floor(q.y / cellH)));
-        const left = Arrange.removeFromFolder(slotOf, folders, key);
-        openFolder = "";
-        commit({ slots: Arrange.move(left.slots, key, grid.currentPage * perPage + row * columns + col),
-                 folders: left.folders });
+        return p.x < 0 || p.y < 0 || p.x > folderPanel.width || p.y > folderPanel.height;
+    }
+
+    // An app being dragged inside an open folder. Held outside it for a moment, the folder
+    // closes and the drag carries on over the grid.
+    function folderDrag(tile, px, py) {
+        moveGhost(tile, px, py);
+        if (draggingOut) {
+            hoverGrid(tile, tile.key, px, py);
+            return;
+        }
+        dragPoint = tile.mapToItem(grid, px, py);
+        if (!outsideFolder(tile, px, py)) leaveTimer.stop();
+        else if (!leaveTimer.running) leaveTimer.start();
+        const q = tile.mapToItem(folderFlow, px, py);
+        tile.dragX = q.x - tile.width / 2;
+        tile.dragY = q.y - tile.height / 2;
+    }
+
+    function dropFromFolder(tile, key, px, py) {
+        leaveTimer.stop();
+        if (!draggingOut) {
+            if (!outsideFolder(tile, px, py)) {
+                endDrag();
+                return;
+            }
+            hoverGrid(tile, key, px, py);
+        }
+        dropItem(key);
     }
 
     required property Kicker.RootModel rootModel
@@ -199,7 +239,7 @@ Kicker.DashboardWindow {
         folders = r.folders;
         folderOf = r.folderOf;
         folderIds = r.folderIds;
-        slotOf = r.slots;
+        slotOf = sortSlots(r.slots);
         if (folders[openFolder] === undefined) openFolder = "";
         revision += 1;
         ready = true;
@@ -255,8 +295,12 @@ Kicker.DashboardWindow {
 
     function renameFolder(id, name) {
         if (folders[id] === undefined) return;
-        const clean = (name || "").trim() || "Folder";
+        const clean = (name || "").trim() || Arrange.uniqueName(folders, "Folder", id);
         if (folders[id].name === clean) return;
+        if (Arrange.nameTaken(folders, clean, id)) {
+            nameError = "There is already a folder called \u201c" + clean + "\u201d.";
+            return;
+        }
         commit({ slots: slotOf, folders: Arrange.renameFolder(folders, id, clean) });
     }
 
@@ -266,15 +310,44 @@ Kicker.DashboardWindow {
         commit({ slots: left.slots, folders: left.folders, hidden: hiddenKeys.concat([key]) });
     }
 
-    // Puts the apps and folders in order of their names.
-    function sortByName(descending) {
+    function sortSlots(slots) {
+        if (sortMode === "") return slots;
         const names = {};
+        const saved = Arrange.parse(savedUses);
+        const uses = Object.assign({}, saved);
         for (let i = 0; i < keys.count; ++i) {
             const o = keys.objectAt(i);
             if (o) names[o.key] = o.model.display;
         }
-        folderIds.forEach(id => { names["folder:" + id] = folders[id].name; });
-        commit({ slots: Arrange.sortByName(slotOf, names, descending), folders: folders });
+        folderIds.forEach(id => {
+            names["folder:" + id] = folders[id].name;
+            uses["folder:" + id] = folders[id].apps.reduce((sum, k) => sum + (saved[k] || 0), 0);
+        });
+        return Arrange.sortSlots(slots, names, sortMode, uses);
+    }
+
+    function setSort(mode) {
+        sortMode = mode;
+        sortEdited(mode);
+        commit({ slots: slotOf, folders: folders });
+    }
+
+    function countUse(key) {
+        const uses = Arrange.parse(savedUses);
+        uses[key] = (uses[key] || 0) + 1;
+        usesEdited(JSON.stringify(uses));
+    }
+
+    // The "Sort By" submenu, with a tick after the choice in use.
+    function sortMenu() {
+        const choices = [["", "Manual Order"], ["az", "Name (A to Z)"], ["za", "Name (Z to A)"],
+                         ["folders", "Folders First"], ["used", "Most Used"]];
+        return {
+            text: "Sort By",
+            icon: "view-sort",
+            subActions: choices.map(c => ({ text: c[1] + (sortMode === c[0] ? "  \u2713" : ""),
+                                            actionId: "_lp_sort_" + c[0] }))
+        };
     }
 
     function showHiddenApps() {
@@ -308,20 +381,32 @@ Kicker.DashboardWindow {
         }
     }
 
-    // Keeps a dragged tile under the pointer and turns the page when it nears a side.
-    function dragMove(tile, px, py) {
+    // The grid side of a drag: where the item would land, and page turns near a side.
+    function hoverGrid(tile, key, px, py) {
         const p = tile.mapToItem(grid, px, py);
-        dragKey = tile.key;
+        dragKey = key;
         dragPoint = p;
         grid.dragging = true;
         grid.edge = p.x < cellW * 0.25 ? -1 : (p.x > grid.width - cellW * 0.25 ? 1 : 0);
-        const q = tile.mapToItem(strip, px, py);
-        tile.dragX = q.x - tile.width / 2;
-        tile.dragY = q.y - tile.height / 2;
         updateDrag();
     }
 
+    // Keeps a dragged tile under the pointer.
+    function dragMove(tile, px, py) {
+        moveGhost(tile, px, py);
+        const q = tile.mapToItem(strip, px, py);
+        hoverGrid(tile, tile.key, px, py);
+        tile.dragX = q.x - tile.width / 2;
+        tile.dragY = q.y - tile.height / 2;
+    }
+
     function endDrag() {
+        leaveTimer.stop();
+        if (draggingOut) {
+            openFolder = "";
+            draggingOut = false;
+        }
+        dragTile = null;
         dragKey = "";
         dragTarget = -1;
         mergeKey = "";
@@ -331,19 +416,27 @@ Kicker.DashboardWindow {
         grid.edge = 0;
     }
 
-    // Letting go: the item settles into the spot that was opened for it.
+    // Letting go: the item settles into the spot that was opened for it. An app that came
+    // from a folder leaves the folder first.
     function dropItem(key) {
         const onto = mergeKey;
         const target = pendingSlot >= 0 ? pendingSlot : dragTarget;
+        const fromFolder = folderOf[key] !== undefined;
+        const base = fromFolder ? Arrange.removeFromFolder(slotOf, folders, key)
+                                : { slots: slotOf, folders: folders };
         if (onto.startsWith("folder:")) {
-            addToFolder(key, onto.slice(7));
+            if (base.folders[onto.slice(7)] !== undefined) {
+                commit(Arrange.addToFolder(base.slots, base.folders, key, onto.slice(7)));
+            }
         } else if (onto !== "") {
             // Just after the other app, so the new folder takes that app's place.
-            const slots = Object.assign({}, slotOf);
+            const slots = Object.assign({}, base.slots);
             slots[key] = slots[onto] + 0.5;
-            commit(Arrange.makeFolder(slots, folders, [onto, key], Arrange.newFolderId(), "New Folder"));
+            commit(Arrange.makeFolder(slots, base.folders, [onto, key], Arrange.newFolderId(), "New Folder"));
         } else if (target >= 0) {
-            moveItem(key, target);
+            commit({ slots: Arrange.move(base.slots, key, target), folders: base.folders });
+        } else if (fromFolder) {
+            commit(base);
         }
         endDrag();
         grid.snapTo(grid.currentPage);
@@ -403,6 +496,7 @@ Kicker.DashboardWindow {
         if (removable[key] === true) {
             list.push({ text: "Uninstall", icon: "edit-delete", actionId: "_lp_uninstall" });
         }
+        list.push(sortMenu());
         return list;
     }
 
@@ -418,7 +512,9 @@ Kicker.DashboardWindow {
     }
 
     function appAction(key, actionId, actionArgument) {
-        if (actionId === "_lp_tofolder") {
+        if (actionId.startsWith("_lp_sort_")) {
+            setSort(actionId.slice(9));
+        } else if (actionId === "_lp_tofolder") {
             addToFolder(key, actionArgument);
         } else if (actionId === "_lp_unfolder") {
             removeFromFolder(key);
@@ -438,14 +534,7 @@ Kicker.DashboardWindow {
             text: "New Folder",
             icon: "folder-new",
             actionId: "_lp_newfolder"
-        }, {
-            text: "Sort By",
-            icon: "view-sort",
-            subActions: [
-                { text: "Name (A to Z)", icon: "view-sort-ascending", actionId: "_lp_sort_az" },
-                { text: "Name (Z to A)", icon: "view-sort-descending", actionId: "_lp_sort_za" }
-            ]
-        }];
+        }, sortMenu()];
         if (hiddenKeys.length > 0) {
             list.push({ type: "separator" });
             list.push({ text: "Show Hidden Apps (" + hiddenKeys.length + ")", icon: "view-visible", actionId: "_lp_unhide" });
@@ -456,10 +545,8 @@ Kicker.DashboardWindow {
     function backgroundAction(actionId) {
         if (actionId === "_lp_newfolder") {
             startSelecting();
-        } else if (actionId === "_lp_sort_az") {
-            sortByName(false);
-        } else if (actionId === "_lp_sort_za") {
-            sortByName(true);
+        } else if (actionId.startsWith("_lp_sort_")) {
+            setSort(actionId.slice(9));
         } else if (actionId === "_lp_unhide") {
             showHiddenApps();
         }
@@ -564,6 +651,7 @@ Kicker.DashboardWindow {
 
     onOpenFolderChanged: {
         renaming = false;
+        nameError = "";
         kbFolder = -1;
         folderPage = 0;
         // Keys go to the folder while it is open, then back to the search box.
@@ -577,6 +665,7 @@ Kicker.DashboardWindow {
         endDrag();
         cancelSelecting();
         openFolder = "";
+        if (visible && sortMode === "used") rebuild();
         editing = false;
         confirmKey = "";
         kbSlot = -1;
@@ -625,6 +714,8 @@ Kicker.DashboardWindow {
             if (mouse.button === Qt.RightButton) {
                 backgroundMenu.actionList = root.backgroundActions();
                 backgroundMenu.open(mouse.x, mouse.y);
+            } else if (root.editing) {
+                root.editing = false;
             } else {
                 root.dismiss();
             }
@@ -641,7 +732,20 @@ Kicker.DashboardWindow {
         Timer {
             id: reorderTimer
             interval: 250
-            onTriggered: root.dragTarget = root.pendingSlot
+            // A sorted grid puts everything back in order, so no gap is opened in it.
+            onTriggered: if (root.sortMode === "") root.dragTarget = root.pendingSlot
+        }
+
+        Timer {
+            id: leaveTimer
+            interval: 500
+            onTriggered: {
+                if (!root.dragTile) return;
+                root.draggingOut = true;
+                root.dragKey = root.dragTile.key;
+                grid.dragging = true;
+                root.updateDrag();
+            }
         }
 
         Instantiator {
@@ -788,15 +892,31 @@ Kicker.DashboardWindow {
                 onClicked: root.editing = false
             }
 
+            // The tile being dragged, drawn above the clipped pages and the folder.
+            ShaderEffectSource {
+                z: 40
+                sourceItem: root.dragTile
+                visible: root.dragTile !== null
+                hideSource: true
+                width: root.cellW
+                height: root.cellH
+                x: root.ghostPoint.x - width / 2
+                y: root.ghostPoint.y - height / 2
+                scale: 1.12
+                opacity: 0.92
+            }
+
             // Asks before anything is removed.
             Rectangle {
                 anchors.fill: parent
+                anchors.bottomMargin: -root.dockSpace
                 visible: root.confirmKey !== ""
                 z: 50
                 color: Qt.rgba(0, 0, 0, 0.35)
 
                 MouseArea {
                     anchors.fill: parent
+                    hoverEnabled: true
                     acceptedButtons: Qt.AllButtons
                     onWheel: wheel => wheel.accepted = true
                 }
@@ -868,8 +988,8 @@ Kicker.DashboardWindow {
                     id: grid
 
                     anchors.fill: parent
-                    // Not while dragging, so the icon stays visible outside the grid.
-                    clip: !dragging
+                    // Always, so the neighbouring pages never show beside this one.
+                    clip: true
 
                     property int currentPage: 0
                     property bool dragging: false
@@ -921,10 +1041,6 @@ Kicker.DashboardWindow {
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
-                                z: held ? 5 : 0
-                                // the dragged app is lifted a little and follows the pointer
-                                scale: held ? 1.12 : 1
-                                opacity: held ? 0.92 : (root.dragKey !== "" && Math.floor(slot / root.perPage) !== grid.currentPage ? 0 : 1)
                                 draggable: root.editing && !root.selecting
                                 holdable: !root.selecting
                                 removable: root.removable[key] === true
@@ -942,7 +1058,10 @@ Kicker.DashboardWindow {
                                 extraActions: root.appExtras(key)
 
                                 onToggled: root.toggleSelected(key)
-                                onLaunched: root.dismiss()
+                                onLaunched: {
+                                    root.countUse(key);
+                                    root.dismiss();
+                                }
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                                 onDragged: (px, py) => root.dragMove(appTile, px, py)
                                 onDropped: (px, py) => root.dropItem(key)
@@ -956,12 +1075,6 @@ Kicker.DashboardWindow {
                                 Behavior on y {
                                     enabled: !appTile.held
                                     NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
-                                }
-                                Behavior on scale {
-                                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                                }
-                                Behavior on opacity {
-                                    NumberAnimation { duration: 140 }
                                 }
                             }
                         }
@@ -983,9 +1096,7 @@ Kicker.DashboardWindow {
                                 height: root.cellH
                                 x: held ? dragX : Math.floor(slot / root.perPage) * grid.width + (slot % root.columns) * root.cellW
                                 y: held ? dragY : Math.floor((slot % root.perPage) / root.columns) * root.cellH
-                                z: held ? 5 : 0
-                                scale: held ? 1.12 : 1
-                                opacity: root.selecting ? 0.4 : (held ? 0.92 : (root.dragKey !== "" && Math.floor(slot / root.perPage) !== grid.currentPage ? 0 : 1))
+                                opacity: root.selecting ? 0.4 : 1
                                 enabled: !root.selecting
                                 draggable: root.editing
                                 ink: root.ink
@@ -1016,9 +1127,6 @@ Kicker.DashboardWindow {
                                 Behavior on y {
                                     enabled: !folderTile.held
                                     NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
-                                }
-                                Behavior on scale {
-                                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                                 }
                                 Behavior on opacity {
                                     NumberAnimation { duration: 140 }
@@ -1223,7 +1331,7 @@ Kicker.DashboardWindow {
                 // Kept while closing, so the folder can shrink back with its apps in it.
                 property string shownFolder: ""
                 readonly property bool open: root.openFolder !== "" && !root.searching
-                property real progress: open ? 1 : 0
+                property real progress: open && !root.draggingOut ? 1 : 0
                 Behavior on progress { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Connections {
                     target: root
@@ -1243,6 +1351,7 @@ Kicker.DashboardWindow {
 
                 Rectangle {
                     anchors.fill: parent
+                    anchors.bottomMargin: -root.dockSpace
                     color: "black"
                     opacity: 0.3 * folderView.progress
                 }
@@ -1250,6 +1359,8 @@ Kicker.DashboardWindow {
                 // Clicking outside the folder closes the folder (not the whole launcher).
                 MouseArea {
                     anchors.fill: parent
+                    anchors.bottomMargin: -root.dockSpace
+                    hoverEnabled: true
                     onClicked: root.openFolder = ""
                 }
 
@@ -1317,7 +1428,18 @@ Kicker.DashboardWindow {
                         onEditingFinished: {
                             root.renaming = false;
                             root.renameFolder(root.openFolder, text);
+                            const f = root.folders[root.openFolder];
+                            if (f) text = f.name;
                         }
+                    }
+
+                    PlasmaComponents.Label {
+                        anchors.top: nameField.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: root.nameError !== ""
+                        text: root.nameError
+                        textFormat: Text.PlainText
+                        color: root.ink
                     }
 
                     // Click the name to change it.
@@ -1354,8 +1476,6 @@ Kicker.DashboardWindow {
                                 visible: pos >= 0 && (held || Math.floor(pos / 4) === root.folderPage)
                                 x: held ? dragX : (pos % 2) * root.cellW
                                 y: held ? dragY : Math.floor((pos % 4) / 2) * root.cellH
-                                z: held ? 5 : 0
-                                scale: held ? 1.12 : 1
                                 width: root.cellW
                                 height: root.cellH
                                 sourceModel: root.appsModel
@@ -1370,14 +1490,14 @@ Kicker.DashboardWindow {
                                 outline: root.outline
 
                                 onHeldLong: root.editing = true
-                                onDragged: (px, py) => {
-                                    const q = folderApp.mapToItem(folderFlow, px, py);
-                                    dragX = q.x - width / 2;
-                                    dragY = q.y - height / 2;
-                                }
+                                onDragged: (px, py) => root.folderDrag(folderApp, px, py)
                                 onDropped: (px, py) => root.dropFromFolder(folderApp, key, px, py)
+                                onDragCanceled: root.endDrag()
                                 onUninstall: root.askUninstall(key, model.display)
-                                onLaunched: root.dismiss()
+                                onLaunched: {
+                                    root.countUse(key);
+                                    root.dismiss();
+                                }
                                 onExtraAction: (actionId, actionArgument) => root.appAction(key, actionId, actionArgument)
                             }
                         }

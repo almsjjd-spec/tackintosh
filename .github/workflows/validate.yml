@@ -16,21 +16,6 @@ on:
       - "docs/**"
       - "*.md"
       - "README*"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/**"
-      - "scripts/**"
-      - "packages/**"
-      - "desktop-package/**"
-      - "assets/**"
-      - "launchpad/**"
-      - "controlcenter/**"
-      - "tackmenu/**"
-      - "installer/**"
-      - "docs/**"
-      - "*.md"
-      - "README*"
   workflow_dispatch:
   workflow_call:
 
